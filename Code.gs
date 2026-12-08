@@ -171,7 +171,9 @@ function verifierCode(email, code, prenom) {
     }
     supprimerLignes('Codes', [ex._ligne]);
     if (!lire('Eleves').some(function (r) { return r.email === email; })) {
-      ajouter('Eleves', { email: email, prenom: txt(prenom, 40) || email.split('@')[0], role: 'eleve', actif: 'oui', ajoute_le: new Date().toISOString() });
+      const pn = txt(prenom, 40) || email.split('@')[0];
+      ajouter('Eleves', { email: email, prenom: pn, role: 'eleve', actif: 'oui', ajoute_le: new Date().toISOString() });
+      try { MailApp.sendEmail(norm(COACH_EMAIL), 'Prépa Physique : ' + pn + ' vient de s’inscrire', pn + ' (' + email + ') vient de créer son compte sur l’appli Prépa Physique.'); } catch (e) {}
     }
     const token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
     ajouter('Connexions', { token: hash(token), email: email, cree_le: String(Date.now()) });

@@ -71,6 +71,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .dayhead{font-size:14px;font-weight:800;color:var(--mute);margin:18px 2px 8px}.dayhead.today{color:var(--acc)}.dayhead.soon{color:#7fb2ff}
 .pasthead{font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:800;color:var(--mute);margin:28px 2px 0;padding-top:14px;border-top:1px solid var(--line)}
 .card.soon{border-color:rgba(127,178,255,.35);background:linear-gradient(135deg,rgba(127,178,255,.08),var(--card) 60%)}
+.sc1{margin:12px 0 0;padding:12px;font-size:16px}
 .h2sec{font-size:20px;font-weight:900;margin:26px 0 10px}
 .circ{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:18px;padding:10px;margin-bottom:12px;background:rgba(255,214,10,.03)}
 .circ .card{margin-bottom:8px}.circh{display:flex;align-items:center;gap:10px;padding:4px 6px 10px;cursor:pointer}.circh b{font-size:17px}.circh .num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card2);font-weight:900;flex:none}
@@ -370,7 +371,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-21';
+const APP_V = '2026-12-08-22';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1663,16 +1664,17 @@ function vScores(sid) {
       <input class="tin big" data-sc="${esc(x.id)}" data-f="reps" inputmode="numeric" value="${v.reps || ''}" placeholder="${ph.reps || '0'}"><i>reps</i></div>
       ${x.type === 'charge' ? `<div class="plates" style="margin:8px 0 0" id="pl-${esc(x.id)}">${plates(x, v.poids || ph.poids) ? '= ' + plates(x, v.poids || ph.poids) : ''}</div>` : ''}`;
     return `<div class="card ${v.on ? '' : 'off'}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${targetHTML(x, !!circOf(x))}</div>
-      <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp : ''}</div>`;
+      <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ghost' : ''} sc1" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? '✓ Enregistré · mettre à jour' : 'Valider'}</button>` : ''}</div>`;
   }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <h1 class="h1">Mes performances</h1>
-    ${rows}<button class="btn big" data-act="saveScores">✓ Enregistrer mes performances</button>`;
+    ${rows}<button class="btn big" data-act="saveScores">Tout enregistrer</button>`;
 }
-async function saveScores() {
+async function saveScores(only) {
   const s = findSeance(SC.sid); if (!s) return;
   const R = allResults(); let n = 0;
   for (const x of s.exercices) {
+    if (only && x.id !== only) continue;
     const v0 = SC.v[x.id], ph = v0.ph || {};
     if (!v0.on) continue;
     const v = { reps: num(v0.reps), duree: num(v0.duree), poids: v0.poids === '' ? num(ph.poids) : num(v0.poids) };
@@ -1687,9 +1689,12 @@ async function saveScores() {
       reps: x.type === 'temps' ? 0 : num(v.reps), poids: x.type === 'temps' ? 0 : num(v.poids), duree: x.type === 'temps' ? num(v.duree) : 0, email: S.data.me.email, prenom: S.data.me.prenom, saisi_le: new Date().toISOString() });
     n++;
   }
+  if (only) { const v = SC.v[only]; if (v) { v.saved = true; v.had = true; } }
   LS.set('pending', S.pending);
   if (!groupe(s.id).some(p => p.moi)) { const g = (S.data.ensemble = S.data.ensemble || {})[s.id] = groupe(s.id).slice(); g.push({ prenom: S.data.me.prenom, moi: true, sets: {} }); api('rejoindre', { seance_id: s.id }).catch(() => {}); }
-  flush(); haptic(); SC = null;
+  flush(); haptic();
+  if (only) { toast(n ? 'Enregistré' : 'Déjà enregistré'); render(); return; }
+  SC = null;
   toast(n ? 'Performances enregistrées' : 'Rien de nouveau à enregistrer');
   location.hash = '#/seance/' + encodeURIComponent(s.id);
 }
@@ -2485,6 +2490,7 @@ const ACT = {
   },
   valider: validerSerie,
   saveScores: () => saveScores(),
+  scSave1: el => saveScores(el.dataset.id),
   scTog: el => { const v = SC && SC.v[el.dataset.id]; if (!v) return; v.on = !v.on; haptic(); render(); },
   joinSeance: el => { const s = findSeance(el.dataset.id); if (s) rejoindre(s, el.dataset.go); },
   delSet: el => delSet(el.dataset.id),
@@ -2683,6 +2689,7 @@ document.addEventListener('input', ev => {
   }
   else if (t.dataset.sc && SC) {
     const v = SC.v[t.dataset.sc]; if (v) { v[t.dataset.f] = t.value === '' ? '' : Math.max(0, num(t.value));
+      v.saved = false; v.had = false; { const bt = document.querySelector(`[data-act=scSave1][data-id="${CSS.escape(t.dataset.sc)}"]`); if (bt) { bt.textContent = 'Valider'; bt.classList.remove('ghost'); } }
       if (t.dataset.f === 'poids') { const s = findSeance(SC.sid), x = findExo(s, t.dataset.sc), el = document.getElementById('pl-' + t.dataset.sc); if (el && x) { const p = plates(x, v.poids === '' ? (v.ph || {}).poids : v.poids); el.textContent = p ? '= ' + p : ''; } } }
   }
   else if (t.dataset.tc) { const k = t.dataset.tc; if (k === 'cn' || k === 'cs') TC.circT = new Date().toISOString(); TC[k] = k === 'cycles' ? Math.max(0, Math.min(99, Math.round(num(t.value)))) : Math.max(1, Math.min(99, Math.round(num(t.value)) || 1)); saveTC(); tcTotal(); }

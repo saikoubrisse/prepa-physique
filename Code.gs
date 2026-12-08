@@ -236,7 +236,7 @@ function lireBiblio() {
 }
 
 function enregistrerBiblio(cle, valeur) {
-  if (['exercices', 'formats', 'modeles', 'cats'].indexOf(cle) < 0) throw new Error('Réglage inconnu.');
+  if (['exercices', 'formats', 'modeles', 'cats', 'ui'].indexOf(cle) < 0) throw new Error('Réglage inconnu.');
   valeur = String(valeur || '[]');
   if (valeur.length > 45000) throw new Error('Trop de données dans ce réglage.');
   JSON.parse(valeur);

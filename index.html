@@ -59,6 +59,7 @@ h3{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute
 a.card:active{transform:scale(.99);background:var(--card2)}
 .card .title{font-size:18px;font-weight:800;margin:4px 0 2px}
 .card .meta{color:var(--mute);font-size:14px}
+.tcopts{margin-bottom:12px}.tcopts .crow{padding:8px 0}.tcprep{margin-right:6px}.tcprep .tin{width:44px;padding:6px 2px;font-size:17px}
 .tcfoot{position:fixed;left:0;right:0;bottom:calc(62px + var(--sb));z-index:15;padding:10px 16px 12px;background:linear-gradient(to top,var(--bg,#0c0e11) 75%,rgba(12,14,17,0));max-width:640px;margin:0 auto}
 .tcfoot .rtotal{margin:0 0 8px}.tcfoot .btn{margin:0}.tcspace{height:120px}
 [data-act=fstep],[data-act=step],[data-act=tcStep]{display:none !important}
@@ -366,7 +367,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-17';
+const APP_V = '2026-12-08-18';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -824,7 +825,7 @@ function openExoPicker(onPick, chosen, title) {
   sh.classList.remove('hidden');
 }
 const WT_DEF = [{ k: 'cycle', nom: 'Cycle', sub: '1 exo · se relance tout seul' }, { k: 'superset', nom: 'Superset / Triset', sub: '2 ou 3 exos dans le même cycle' }, { k: 'circuit', nom: 'Circuit', sub: 'Plusieurs exos en temps, en boucle' }, { k: 'series', nom: 'Séries + repos', sub: '1 exo · repos entre les séries' }];
-function wtypes() { const L = LS.get('wtypes', null); if (Array.isArray(L) && L.length === WT_DEF.length && WT_DEF.every(d => L.some(t => t.k === d.k))) return L; return JSON.parse(JSON.stringify(WT_DEF)); }
+function wtypes() { const L = uiCfg().wtypes; if (Array.isArray(L) && L.length === WT_DEF.length && WT_DEF.every(d => L.some(t => t.k === d.k))) return L; return JSON.parse(JSON.stringify(WT_DEF)); }
 function drPickOne(facon) {
   if (!DRAFT) return;
   openExoPicker(e => addExoTo(DRAFT.exercices, e, () => render(), false, { facon }), null, facon === 'cycle' ? 'Exo en cycle' : 'Exo en séries + repos');
@@ -985,7 +986,7 @@ async function refresh() {
     const missing = ['exercices', 'formats', 'cats'].filter(k => !Array.isArray(S.data.biblio[k]));
     biblio();
     S.data.seances.forEach(se => fixCycles(se.exercices, se.cycle));
-    if (d.me.role === 'coach') { missing.forEach(saveBiblio); migrateLib(); }
+    if (d.me.role === 'coach') { missing.forEach(saveBiblio); migrateLib(); if (!S.data.biblio.ui && (Object.keys(LS.get('labels', {}) || {}).length || LS.get('wtypes', null))) saveUI({}); }
     LS.set('data', S.data); S.online = true;
     softRender();
   } catch (e) {
@@ -2020,17 +2021,18 @@ function vTimer() {
   const seg = `<div class="seg">${sb('cycle')}${sb('circuit')}${sb('rounds')}</div>`;
   const cnt = (k, l) => `<div class="crow"><b>${l}</b><button class="mini" data-act="tcStep" data-k="${k}" data-d="-1">−</button><input class="tin wide" data-tc="${k}" inputmode="numeric" value="${TC[k]}"><button class="mini" data-act="tcStep" data-k="${k}" data-d="1">+</button></div>`;
   const tim = (k, l, d) => `<div class="crow"><b>${l}</b><button class="mini" data-act="tcStep" data-k="${k}" data-d="-${d}">−</button>${tfield('tc', k, TC[k])}<button class="mini" data-act="tcStep" data-k="${k}" data-d="${d}">+</button></div>`;
-  const tgl = `<div class="crow"><b style="font-size:15px">Préparation avant de démarrer</b><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
-      ${TC.prep ? `<div class="crow"><b style="font-size:15px">Durée de préparation</b>${tfield('tc', 'prepSec', TC.prepSec)}</div>` : ''}
-      <div class="crow"><b style="font-size:15px">Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>`;
-  if (TC.kind === 'circuit') return `<h1 class="h1">Timer</h1>${seg}
+  const tgl = '';
+  const opts = `<div class="card tcopts" style="padding:4px 16px">
+      <div class="crow"><b style="font-size:15px">Préparation</b>${TC.prep ? `<span class="tcprep">${tfield('tc', 'prepSec', TC.prepSec)}</span>` : ''}<button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
+      <div class="crow"><b style="font-size:15px">Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div></div>`;
+  if (TC.kind === 'circuit') return `<h1 class="h1">Timer</h1>${seg}${opts}
     <div class="card tccard" style="padding:4px 16px">
       ${tim('cw', 'Effort par exo', 5)}${tim('cr', 'Pour changer', 5)}${cnt('cn', 'Exos par boucle')}${cnt('cs', 'Séries (boucles)')}
       ${tgl}
     </div>
     <div class="tcfoot"><div class="rtotal" id="tc-total">Durée totale ${fmtTime(circDur(tcCirc(), TC.cn))}</div>
     <button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div>`;
-  if (TC.kind === 'cycle') return `<h1 class="h1">Timer</h1>${seg}
+  if (TC.kind === 'cycle') return `<h1 class="h1">Timer</h1>${seg}${opts}
     <div class="card tccard" style="padding:4px 16px">
       <div class="crow"><b>Cycle</b><button class="mini" data-act="tcStep" data-k="cycle" data-d="-15">−</button>${tfield('tc', 'cycle', TC.cycle)}<button class="mini" data-act="tcStep" data-k="cycle" data-d="15">+</button></div>
       <div class="crow"><b>Nb de cycles</b><button class="mini" data-act="tcStep" data-k="cycles" data-d="-1">−</button><input class="tin wide" data-tc="cycles" inputmode="numeric" value="${TC.cycles || ''}" placeholder="∞"><button class="mini" data-act="tcStep" data-k="cycles" data-d="1">+</button></div>
@@ -2038,7 +2040,7 @@ function vTimer() {
     </div>
     <div class="tcfoot"><div class="rtotal" id="tc-total">${TC.cycles ? 'Durée totale ' + fmtTime(TC.cycles * TC.cycle) : 'Sans fin'}</div>
     <button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div>`;
-  return `<h1 class="h1">Timer</h1>${seg}
+  return `<h1 class="h1">Timer</h1>${seg}${opts}
     <div class="card tccard" style="padding:4px 16px">
       <div class="crow"><b>Travail</b><button class="mini" data-act="tcStep" data-k="work" data-d="-15">−</button>${tfield('tc', 'work', TC.work)}<button class="mini" data-act="tcStep" data-k="work" data-d="15">+</button></div>
       <div class="crow"><b>Repos</b><button class="mini" data-act="tcStep" data-k="rest" data-d="-15">−</button>${tfield('tc', 'rest', TC.rest)}<button class="mini" data-act="tcStep" data-k="rest" data-d="15">+</button></div>
@@ -2205,7 +2207,14 @@ function lastPerfsHtml(results) {
 
 /* ---------------- Réglages (coach) ---------------- */
 const LBL_DEF = { modeles: 'Séances types', exercices: 'Exercices', categories: 'Catégories', eleves: 'Élèves', export: 'Exporter mes données', import: 'Importer des données', sauvegarde: 'Sauvegarde', nav_seances: 'Séances', nav_timer: 'Timer', nav_classement: 'Perfs', nav_reglages: 'Réglages', tm_cycle: 'Cycle', tm_circuit: 'Circuit', tm_rounds: 'Travail + repos' };
-const lbl = k => (LS.get('labels', {}) || {})[k] || LBL_DEF[k] || k;
+function uiCfg() { const b = S.data && S.data.biblio; const u = b && b.ui && typeof b.ui === 'object' && !Array.isArray(b.ui) ? b.ui : null; return u || { labels: LS.get('labels', {}) || {}, wtypes: LS.get('wtypes', null) }; }
+function saveUI(patch) {
+  const u = Object.assign({}, uiCfg(), patch);
+  if (S.data && S.data.biblio) S.data.biblio.ui = u;
+  LS.set('labels', u.labels || {}); LS.set('wtypes', u.wtypes || null);
+  if (isCoach()) saveBiblio('ui');
+}
+const lbl = k => (uiCfg().labels || {})[k] || LBL_DEF[k] || k;
 function vReglages() {
   const row = (href, k) => `<a class="card erow" href="${href}" data-lpe="lblEdit" data-k="${k}"><div class="grow"><div class="t">${esc(lbl(k))}</div></div><div class="chev">›</div></a>`;
   const brow = (act, k) => `<button class="card erow" data-act="${act}" data-lpe="lblEdit" data-k="${k}" style="width:100%;text-align:left"><div class="grow"><div class="t">${esc(lbl(k))}</div></div><div class="chev">›</div></button>`;
@@ -2216,7 +2225,7 @@ function vReglages() {
 }
 function exportText() {
   const b = biblio();
-  return JSON.stringify({ app: 'prepa', v: 1, biblio: { exercices: b.exercices, formats: b.formats, modeles: b.modeles, cats: b.cats },
+  return JSON.stringify({ app: 'prepa', v: 1, biblio: { exercices: b.exercices, formats: b.formats, modeles: b.modeles, cats: b.cats, ui: uiCfg() },
     seances: S.data.seances.map(x => { const c = JSON.parse(JSON.stringify(x)); delete c.libre; return c; }) });
 }
 function sheetText(title, hint, text, btn, act) {
@@ -2526,11 +2535,11 @@ const ACT = {
     L.splice(first, its.length); L.splice(start, 0, ...its); haptic(); render(); },
   drAddBlock: () => { const F = { cycle: () => drPickOne('cycle'), superset: () => ACT.drNewCirc({ dataset: { m: 'reps' } }), circuit: () => ACT.drNewCirc({ dataset: { m: 'temps' } }), series: () => drPickOne('series') };
     openChoice('Comment tu veux travailler ?', wtypes().map(t => ({ label: t.nom, sub: t.sub, k: t.k, lpe: 'wtEdit', fn: F[t.k] }))); },
-  wtEdit: el => { const L = wtypes(), i = L.findIndex(t => t.k === el.dataset.k); if (i < 0) return; const t = L[i]; haptic();
+  wtEdit: el => { if (!isCoach()) return; const L = wtypes(), i = L.findIndex(t => t.k === el.dataset.k); if (i < 0) return; const t = L[i]; haptic();
     openForm({ title: 'Modifier', vals: { nom: t.nom, sub: t.sub, pos: i + 1 },
       fields: [{ k: 'nom', type: 'text', label: 'Nom' }, { k: 'sub', type: 'text', label: 'Petite ligne (facultatif)' }, { k: 'pos', type: 'step', label: 'Position dans la liste', step: 1, min: 1, max: L.length }],
-      onSave: v => { t.nom = String(v.nom || '').trim() || t.nom; t.sub = String(v.sub || '').trim(); L.splice(i, 1); L.splice(Math.max(0, Math.min(L.length, Math.round(num(v.pos)) - 1)), 0, t); LS.set('wtypes', L); setTimeout(() => ACT.drAddBlock(), 0); },
-      extra: [{ label: 'Remettre comme au départ', fn: () => { LS.set('wtypes', null); setTimeout(() => ACT.drAddBlock(), 0); } }] }); },
+      onSave: v => { t.nom = String(v.nom || '').trim() || t.nom; t.sub = String(v.sub || '').trim(); L.splice(i, 1); L.splice(Math.max(0, Math.min(L.length, Math.round(num(v.pos)) - 1)), 0, t); saveUI({ wtypes: L }); setTimeout(() => ACT.drAddBlock(), 0); },
+      extra: [{ label: 'Remettre comme au départ', fn: () => { saveUI({ wtypes: null }); closeForm(); setTimeout(() => ACT.drAddBlock(), 0); } }] }); },
   drNewCirc: el => openMultiPicker(el.dataset.m === 'reps' ? 'Les exos du superset' : 'Les exos de ta boucle', libs => { const m = el.dataset.m === 'reps' ? 'reps' : 'temps', c = Object.assign({ id: uid(), nom: '', mode: m }, circDefaults(m));
     circuitForm(c, { isNew: true, n: libs.length, names: libs.map(e => e.nom), onSave: () => { if (!c.nom && c.mode === 'reps') c.nom = libs.length === 3 ? 'Triset' : 'Superset'; addCircExos(DRAFT.exercices, c, libs); rememberCirc(c, libs.length); render(); } }); }),
   drCirc: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); if (!its.length) return; const c = circOf(its[0]);
@@ -2556,10 +2565,10 @@ const ACT = {
   xImp: () => { let o = null; try { o = JSON.parse($('#xtxt').value.trim()); } catch (e) {} if (!o || o.app !== 'prepa') { toast('Ce texte n’est pas un export de l’appli'); return; } importData(o); },
   draftDrop: () => { DRAFT = null; persistUI(); haptic(); render(); },
   clKey: el => { LS.set('clKey', el.dataset.k); haptic(); render(); },
-  lblEdit: el => { const k = el.dataset.k2 || el.dataset.k; haptic();
+  lblEdit: el => { if (!isCoach()) return; const k = el.dataset.k2 || el.dataset.k; haptic();
     openForm({ title: 'Renommer', vals: { nom: lbl(k) }, fields: [{ k: 'nom', type: 'text', label: 'Nom', autofocus: true }],
-      onSave: v => { const L = LS.get('labels', {}) || {}; const n = String(v.nom || '').trim(); if (n && n !== LBL_DEF[k]) L[k] = n; else delete L[k]; LS.set('labels', L); render(); },
-      extra: [{ label: 'Nom d’origine', fn: () => { const L = LS.get('labels', {}) || {}; delete L[k]; LS.set('labels', L); closeForm(); render(); } }] }); },
+      onSave: v => { const L = Object.assign({}, uiCfg().labels); const n = String(v.nom || '').trim(); if (n && n !== LBL_DEF[k]) L[k] = n; else delete L[k]; saveUI({ labels: L }); render(); },
+      extra: [{ label: 'Nom d’origine', fn: () => { const L = Object.assign({}, uiCfg().labels); delete L[k]; saveUI({ labels: L }); closeForm(); render(); } }] }); },
   modeleOpen: el => modeleQuick(el.dataset.id),
   apercuCreate: el => { const m = biblio().modeles.find(x => x.id === el.dataset.id); if (m) instantiate(m, el.dataset.d); },
   editModele: el => { const m = biblio().modeles.find(x => x.id === el.dataset.id); if (!m) return; DRAFT = newDraft('modele', m); location.hash = '#/composer'; },

@@ -371,7 +371,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-22';
+const APP_V = '2026-12-08-23';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -2187,10 +2187,9 @@ function vProgresDetail(results, key, base, canDelete, backLabel) {
 function vClassement(key) {
   const C = S.data.classement || [];
   const mine = allResults();
-  let h = '<h1 class="h1">Performances</h1>' + lastPerfsHtml(mine);
-  const bottom = mine.length ? '<h2 class="h2sec">Mes progrès</h2>' + vProgres(mine, '#/progres', '') : '';
-  if (!C.length) return h + bottom + (mine.length ? '' : '<div class="empty">Tes performances apparaîtront dès que tu auras noté tes premiers scores.</div>');
-  h += '<h2 class="h2sec">Le groupe</h2><div class="sub" style="margin-top:-6px">Le meilleur de chacun, exercice par exercice.</div>';
+  let h = '<h1 class="h1">Performances</h1>' + lastPerfsHtml(mine) + (mine.length ? '<h2 class="h2sec">Mes progrès</h2>' + vProgres(mine, '#/progres', '') : '<div class="empty">Tes performances apparaîtront dès que tu auras noté tes premiers scores.</div>');
+  if (!C.length) return h;
+  h += '<h2 class="h2sec">Le groupe</h2>';
   key = key || LS.get('clKey', '');
   const g = C.find(c => c.key === key) || C[0];
   LS.set('clKey', g.key);
@@ -2202,7 +2201,7 @@ function vClassement(key) {
       <div class="who">${esc(r.prenom)}${r.moi ? ' <span class="badge acc">Toi</span>' : ''}<small>${fmtDate(r.date)}</small></div>
       <div class="sc">${esc(main)}<small>${esc(small)}</small></div></div>`;
   }).join('');
-  return h + chips + rows + (S.pending.length ? '<div class="hint">Tes dernières séries seront prises en compte dès leur envoi.</div>' : '') + bottom;
+  return h + chips + rows;
 }
 function sumSets(day, type) {
   const r0 = day[0], same = day.every(r => num(r.poids) === num(r0.poids) && num(r.reps) === num(r0.reps) && num(r.duree) === num(r0.duree));

@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-79';
+const APP_V = '2026-12-08-80';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2497,8 +2497,9 @@ function vProgresDetail(results, key, base, canDelete, backLabel) {
 
 /* ---------------- Performances ---------------- */
 function vClassement(key) {
-  const C = S.data.classement || [];
-  const mine = allResults();
+  const noAbs = k => keyOf(k) !== 'abdominaux';
+  const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key));
+  const mine = allResults().filter(r => noAbs(r.exercice));
   let h = '<h1 class="h1">Performances</h1>' + lastPerfsHtml(mine) + lastSessionsHtml(mine) + (mine.length ? '<h2 class="h2sec">Mes progrès</h2>' + vProgres(mine, '#/progres', '') : '<div class="empty">Tes performances apparaîtront dès que tu auras noté tes premiers scores.</div>');
   if (!C.length) return h;
   h += '<h2 class="h2sec">Le groupe</h2>';
@@ -2506,10 +2507,11 @@ function vClassement(key) {
   const g = C.find(c => c.key === key) || C[0];
   LS.set('clKey', g.key);
   const chips = `<div class="chips" data-keep="cl">${C.map(c => `<button class="chip ${c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
-  const rows = g.rows.slice().sort((a, b) => (b.moi ? 1 : 0) - (a.moi ? 1 : 0) || String(a.prenom).localeCompare(String(b.prenom), 'fr')).map(r => {
+  const val = r => g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.reps) * 1000 + num(r.poids);
+  const rows = g.rows.slice().sort((a, b) => val(b) - val(a) || String(a.prenom).localeCompare(String(b.prenom), 'fr')).map((r, i) => {
     const main = g.type === 'charge' ? '1RM estimé = ' + fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : num(r.reps) + ' rép.';
     const small = g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)} rép.` : g.type === 'reps' && num(r.poids) > 0 ? 'Lest +' + fmtKg(num(r.poids)) + ' kg' : '';
-    return `<div class="rank ${r.moi ? 'me' : ''}"><div class="pos">${esc(String(r.prenom || '?').charAt(0).toUpperCase())}</div>
+    return `<div class="rank ${r.moi ? 'me' : ''}"><div class="pos">${i + 1}</div>
       <div class="who">${esc(r.prenom)}${r.moi ? ' <span class="badge acc">Toi</span>' : ''}<small>${fmtDate(r.date)}</small></div>
       <div class="sc">${esc(main)}<small>${esc(small)}</small></div></div>`;
   }).join('');

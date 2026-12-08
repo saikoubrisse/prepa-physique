@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-62';
+const APP_V = '2026-12-08-63';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2637,11 +2637,11 @@ function vModeles() {
   const sortM = L => L.slice().sort((a, b) => String(a.heure || '99').localeCompare(String(b.heure || '99')) || String(a.titre).localeCompare(String(b.titre), 'fr'));
   const JN = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], tdw = isoDow(new Date());
   let curD = 0;
-  const card = m => { const kind = curD === tdw ? 'hero' : curD ? 'soon' : '', n = m.exercices.length;
+  const card = m => { const kind = curD ? 'soon' : '', n = m.exercices.length;
     return swipe(`<div class="card ${kind}" data-act="editModele" data-id="${esc(m.id)}" data-lpe="modeleQuick" style="cursor:pointer"><div class="title">${esc(m.titre)}</div>
       <div class="meta">${m.heure ? esc(m.heure) + ' · ' : ''}${n} exercice${n > 1 ? 's' : ''}${n ? ' · ≈ ' + fmtDur(dureeSeance(m.exercices)) : ''}</div></div>`, 'modeleSwipe', `data-id="${esc(m.id)}"`); };
   let body = '';
-  for (let d = 1; d <= 7; d++) { const L = sortM(all.filter(m => (m.jours || []).map(Number).includes(d))); curD = d; if (L.length) body += `<div class="dayhead ${d === tdw ? 'today' : 'soon'}">${d === tdw ? 'Aujourd’hui · ' : ''}${JN[d - 1]}</div>` + L.map(card).join(''); }
+  for (let d = 1; d <= 7; d++) { const L = sortM(all.filter(m => (m.jours || []).map(Number).includes(d))); curD = d; if (L.length) body += `<div class="dayhead soon">${JN[d - 1]}</div>` + L.map(card).join(''); }
   curD = 0; const none = sortM(all.filter(m => !(m.jours || []).length)); if (none.length) body += `<div class="pasthead">Sans jour</div>` + none.map(card).join('');
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('modeles'))}</h1><button class="plus" data-act="newModele" aria-label="Nouvelle séance type">+</button></div>
     ${all.length ? body : '<div class="empty">Aucune séance type.<br>Crée tes séances habituelles une fois pour toutes.</div>'}

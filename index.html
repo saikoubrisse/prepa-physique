@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-83';
+const APP_V = '2026-12-08-84';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2000,7 +2000,7 @@ function vExo(sid, eid) {
     <div class="card">${prev ? `<div class="prevline">Dernière fois : ${prev.map(r => esc(setLabel(r))).join(' · ')}</div>` : ''}${inputs}</div>
     ${cycBtn}
     <button class="btn big ${val ? 'ok' : 'ghost'} ${POP === 'exo' ? 'pop' : ''}" data-act="exoVal" id="exoval">${val ? 'Annuler la validation' : 'Valider'}</button>
-    ${num(x.cycle) ? '' : `<div class="reposrow"><button class="mini" data-act="reposAdj" data-d="-15" aria-label="moins de repos">−</button>
+    ${num(x.cycle) || circOf(x) ? '' : `<div class="reposrow"><button class="mini" data-act="reposAdj" data-d="-15" aria-label="moins de repos">−</button>
       <button class="reposgo" data-act="reposGo">Repos<b id="rp">${fmtTime(W.repos)}</b></button>
       <button class="mini" data-act="reposAdj" data-d="15" aria-label="plus de repos">+</button></div>`}`;
 }

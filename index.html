@@ -73,8 +73,9 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .card.soon{border-color:rgba(127,178,255,.35);background:linear-gradient(135deg,rgba(127,178,255,.08),var(--card) 60%)}
 @keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}.pop{animation:pop .28s ease-out}
 .madv{padding:14px 16px;margin-top:-4px}.mchips{display:flex;flex-wrap:wrap;gap:6px}.mchip{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--card2);color:var(--mute)}.mchip b{color:var(--txt,#fff);margin-left:3px}
-.mchip.mid{color:#ffd60a}.mchip.good{color:#30d158}.mchip i{font-style:normal;font-weight:500;color:var(--mute);font-size:11px}.mline{font-size:14px;line-height:1.4;margin-top:10px}.mline.good{color:#30d158}
-.mframe{font-size:12px;line-height:1.4;color:var(--mute);margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line,#2a3038)}.mverd{font-size:16px;font-weight:800;margin-bottom:10px}.mverd.ok{color:#30d158}.mverd.warn{color:#ffd60a}.mitem{margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#2a3038);font-size:14px;line-height:1.4}.mitem b{display:block;margin-bottom:2px}.mex{margin-top:4px;color:var(--acc);font-weight:600}.mbd{margin-top:6px;font-size:13px;color:var(--mute)}.mbd b{display:inline;color:var(--txt);margin:0}.mact{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,210,31,.08);color:var(--acc);font-weight:600}.mact div+div{margin-top:4px;font-weight:500;opacity:.85}.mnote{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.4}
+.mchip.mid,.mchip.low{color:#ffd60a}.mchip.high{color:#64d2ff}.mchip i{margin-left:4px}.mchip.good{color:#30d158}.mchip i{font-style:normal;font-weight:500;color:var(--mute);font-size:11px}.mline{font-size:14px;line-height:1.4;margin-top:10px}.mline.good{color:#30d158}
+.mframe{font-size:12px;line-height:1.4;color:var(--mute);margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line,#2a3038)}.mverd{font-size:16px;font-weight:800;margin-bottom:10px}.mverd.ok{color:#30d158}.mverd.warn{color:#ffd60a}.mitem{margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#2a3038);font-size:14px;line-height:1.4}.mitem b{display:block;margin-bottom:2px}.altchips{margin:6px 0 10px}.altline{font-size:13px;color:var(--mute);margin:2px 0 6px}
+.mex{margin-top:4px;color:var(--acc);font-weight:600}.mbd{margin-top:6px;font-size:13px;color:var(--mute)}.mbd b{display:inline;color:var(--txt);margin:0}.mact{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,210,31,.08);color:var(--acc);font-weight:600}.mact div+div{margin-top:4px;font-weight:500;opacity:.85}.mnote{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.4}
 .sc1{margin:12px 0 0;padding:12px;font-size:16px}
 .h2sec{font-size:20px;font-weight:900;margin:26px 0 10px}
 .circ{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:18px;padding:10px;margin-bottom:12px;background:rgba(255,214,10,.03)}
@@ -167,7 +168,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .typechips button.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
 .more{background:none;border:0;color:var(--mute);font-size:14px;padding:4px 0;cursor:pointer;text-decoration:underline}
 /* Mode édition (façon iPhone) */
-[data-lp],.jig{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[data-lp],[data-lpe],.jig{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @keyframes jig{0%,100%{transform:rotate(-.45deg)}50%{transform:rotate(.45deg)}}
 @keyframes jigs{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}
 .editing .jig{animation:jig .26s ease-in-out infinite;position:relative;cursor:pointer}
@@ -377,7 +378,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-41';
+const APP_V = '2026-12-08-44';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -469,8 +470,10 @@ function toast(msg, ms) {
 
 /* ---------------- Son, vibration, écran allumé ---------------- */
 let AC = null;
+try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
 function unlockAudio() {
   try {
+    if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient';
     if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === 'suspended') AC.resume();
   } catch (e) {}
@@ -643,7 +646,7 @@ function groupOf(e) {
   return m || 'pecs';
 }
 let EXMODE = LS.get('exmode', 'muscle');
-const MOVGROUPS = [['haut', 'Haut du corps', [['poussee', 'Poussée'], ['tirage', 'Tirage'], ['cou', 'Cou']]], ['bas', 'Bas du corps', [['jambes', 'Jambes'], ['hanche', 'Hanche']]], ['explo', 'Explosivité', [['explo', 'Sauts, swings, arrachés']]], ['autre', 'Autres', [['autre', 'Gainage, bras, mollets, cardio, combat']]]];
+const MOVGROUPS = [['haut', 'Haut du corps', [['poussee', 'Poussée'], ['tirage', 'Tirage'], ['cou', 'Cou']]], ['bas', 'Bas du corps', [['jambes', 'Jambes'], ['hanche', 'Hanche']]], ['explo', 'Explosivité', [['explo', 'Sauts, swings, arrachés']]], ['porte', 'Portés', [['porte', 'Farmer walk et portés']]], ['autre', 'Autres', [['autre', 'Gainage, bras, mollets, cardio, combat']]]];
 function movOf(e) { if (musclesOf(e)[0] === 'cou' || /\bcou\b/.test(keyOf(e.nom))) return 'cou'; return patOf(e.nom) || 'autre'; }
 function zoneHtml(list, fn, G, gOf) {
   return G.map(([z, zn, gs]) => {
@@ -702,7 +705,28 @@ const DEFAULT_LIB = [['Développé couché', 'charge', 'pectoraux,triceps,epaule
   ['Zercher squat', 'charge', 'quadriceps,fessiers,abdos,lombaires,biceps,trapezes'], ['Muscle-up', 'reps', 'dos,biceps,triceps,pectoraux,avant_bras'], ['L-sit', 'temps', 'abdos,triceps,quadriceps'],
   ['Dragon flag', 'reps', 'abdos,lombaires'], ['Human flag', 'temps', 'epaules,dos,abdos,avant_bras'], ['Skin the cat', 'reps', 'epaules,dos,abdos'], ['Pompes pseudo-planche', 'reps', 'pectoraux,epaules,triceps,avant_bras'], ['Extension de cou au harnais', 'charge', 'cou,trapezes'], ['Flexion de cou au harnais', 'charge', 'cou'], ['Flexion latérale de cou au harnais', 'charge', 'cou,trapezes'],
   ['Rotation de cou au harnais', 'charge', 'cou'], ['Isométrie de cou au harnais', 'charge', 'cou,trapezes'], ['Shrugs avec harnais de cou', 'charge', 'trapezes,cou,avant_bras']];
-const LIB_V = 11;
+// Référence : famille de mouvement (équilibre MMA) + muscles, du principal au secondaire
+const EXSPEC = {
+  'developpe couche': ['poussee', 'pectoraux,triceps,epaules'], 'pompes': ['poussee', 'pectoraux,triceps,epaules,abdos'], 'dips': ['poussee', 'pectoraux,triceps,epaules'],
+  'developpe militaire': ['poussee', 'epaules,triceps,trapezes,abdos'], 'hspu': ['poussee', 'epaules,triceps,trapezes,abdos'], 'handstand push-up': ['poussee', 'epaules,triceps,trapezes,abdos'],
+  'planche': ['poussee', 'epaules,pectoraux,triceps,abdos,avant_bras'], 'full planche': ['poussee', 'epaules,pectoraux,triceps,abdos,avant_bras'], 'pompes pseudo-planche': ['poussee', 'epaules,pectoraux,triceps,abdos,avant_bras'],
+  'handstand': ['poussee', 'epaules,triceps,trapezes,abdos,avant_bras'], 'dips hold': ['poussee', 'triceps,pectoraux,epaules,abdos'], 'maintien aux dips (support hold)': ['poussee', 'triceps,pectoraux,epaules,abdos'],
+  'tractions': ['tirage', 'dos,biceps,avant_bras,epaules,abdos'], 'rowing barre': ['tirage', 'dos,trapezes,biceps,lombaires,avant_bras'], 'rowing haltere': ['tirage', 'dos,trapezes,biceps,avant_bras'],
+  'front lever': ['tirage', 'dos,abdos,epaules,biceps,avant_bras'], 'back lever': ['tirage', 'dos,biceps,pectoraux,epaules,abdos,lombaires'], 'muscle-up': ['tirage', 'dos,biceps,triceps,pectoraux,epaules,avant_bras'],
+  'squat': ['jambes', 'quadriceps,fessiers,lombaires,abdos'], 'zercher squat': ['jambes', 'quadriceps,fessiers,abdos,lombaires,dos,trapezes,biceps'], 'fentes': ['jambes', 'quadriceps,fessiers,ischios'],
+  'fentes bulgares': ['jambes', 'quadriceps,fessiers,ischios'], 'pistol squat': ['jambes', 'quadriceps,fessiers,abdos,mollets'],
+  'deadlift': ['hanche', 'fessiers,ischios,quadriceps,lombaires,dos,trapezes,avant_bras'], 'souleve de terre': ['hanche', 'fessiers,ischios,lombaires,dos,trapezes,avant_bras,quadriceps'],
+  'souleve de terre roumain': ['hanche', 'ischios,fessiers,lombaires,avant_bras'], 'hip thrust': ['hanche', 'fessiers,ischios'], 'nordic curl': ['hanche', 'ischios,mollets'],
+  'kettlebell swing': ['explo', 'fessiers,ischios,lombaires,abdos,avant_bras'], 'squat saute': ['explo', 'quadriceps,fessiers,mollets'], 'power snatch': ['explo', 'fessiers,ischios,quadriceps,trapezes,epaules,lombaires,dos,mollets'],
+  'farmer walk': ['porte', 'avant_bras,trapezes,abdos,fessiers,quadriceps,lombaires,mollets'], 'farmer walk (trap bar)': ['porte', 'avant_bras,trapezes,abdos,fessiers,quadriceps,lombaires,mollets'],
+  'hanging': ['', 'avant_bras,dos,epaules'], 'suspension barre (dead hang)': ['', 'avant_bras,dos,epaules'], 'deep squat': ['', 'quadriceps,fessiers,mollets,lombaires'], 'asian squat (squat profond)': ['', 'quadriceps,fessiers,mollets,lombaires'],
+  'l-sit': ['', 'abdos,triceps,quadriceps,epaules'], 'dragon flag': ['', 'abdos,dos'], 'skin the cat': ['', 'epaules,dos,biceps,abdos'], 'human flag': ['', 'abdos,epaules,dos,triceps,avant_bras'],
+  'gainage': ['', 'abdos,lombaires,epaules'], 'gainage lateral': ['', 'abdos,fessiers,epaules'], 'burpees': ['', 'quadriceps,fessiers,pectoraux,epaules,triceps,abdos'], 'sprawls': ['', 'abdos,fessiers,quadriceps,epaules'],
+  'sac de frappe': ['', 'epaules,abdos'], 'corde a sauter': ['', 'mollets,epaules'], 'mollets debout': ['', 'mollets'], 'curl biceps': ['', 'biceps,avant_bras'], 'extension triceps': ['', 'triceps'],
+  'extension de cou au harnais': ['', 'cou,trapezes'], 'flexion de cou au harnais': ['', 'cou'], 'flexion laterale de cou au harnais': ['', 'cou,trapezes'], 'rotation de cou au harnais': ['', 'cou'],
+  'isometrie de cou au harnais': ['', 'cou,trapezes'], 'shrugs avec harnais de cou': ['', 'trapezes,cou,avant_bras'] };
+DEFAULT_LIB.forEach(d => { const x = EXSPEC[keyOf(d[0])]; if (x) d[2] = x[1]; });
+const LIB_V = 12;
 const NEW_V9 = ['extension de cou au harnais', 'flexion de cou au harnais', 'flexion laterale de cou au harnais', 'rotation de cou au harnais', 'isometrie de cou au harnais', 'shrugs avec harnais de cou'];
 const DEFAULT_CIRCUITS = [{ nom: 'Circuit training', mode: 'circuit', cmode: 'temps', series: 6, travail: 45, repos: 15, trest: 15, cycle: 180 }, { nom: 'Tabata', mode: 'circuit', cmode: 'temps', series: 8, travail: 20, repos: 10, trest: 10, cycle: 180 }, { nom: 'Enchaînement', mode: 'circuit', cmode: 'reps', series: 4, travail: 45, repos: 0, trest: 0, cycle: 180 }];
 function fixCycles(list, gc) {
@@ -739,6 +763,14 @@ function migrateLib() {
     S.data.seances.forEach(s => { if (s.date >= today() && s.exercices.map(fx).some(Boolean)) saveSeanceObj(s); });
     let mc = false; b.modeles.forEach(m => (m.exercices || []).forEach(x => { if (fx(x)) mc = true; })); if (mc) saveBiblio('modeles');
     if (DRAFT && (DRAFT.exercices || []).map(fx).some(Boolean)) persistUI();
+  }
+  if (v < 12) {
+    const fixM = x => { const sp = EXSPEC[keyOf(x.nom)]; if (!sp) return false; const m = sp[1].split(','); if ((x.muscles || []).join(',') === sp[1]) return false; x.muscles = m; return true; };
+    b.exercices.forEach(e => { if (fixM(e)) ch.exercices = true; });
+    S.data.seances.forEach(s => { if (s.exercices.map(fixM).some(Boolean) && s.date >= today()) saveSeanceObj(s); });
+    let mc = false; b.modeles.forEach(m => (m.exercices || []).forEach(x => { if (fixM(x)) mc = true; })); if (mc) saveBiblio('modeles');
+    if (DRAFT && (DRAFT.exercices || []).map(fixM).some(Boolean)) persistUI();
+    LS.set('data', S.data);
   }
   Object.keys(ch).forEach(k => { if (ch[k]) saveBiblio(k); });
   saveUI({ libV: LIB_V }); LS.set('libV', LIB_V);
@@ -945,7 +977,7 @@ function applyFacon(it, v) {
 function itemQuick(it, o) {
   o = o || {};
   const C = o.circ, isT = it.type === 'temps', ctT = C && C.mode === 'temps', F = exoFormats().filter(f => o.facon === 'cycle' ? f.mode === 'cycle' : o.facon === 'series' ? f.mode !== 'cycle' : true);
-  openForm({
+  openForm(withAlts({
     title: it.nom, saveLabel: 'OK',
     vals: { facon: num(it.cycle) || !num(it.repos) ? 'cycle' : 'series', cyc: num(it.cycle) || 150, materiel: matOf(it), nopoids: isT || (it.type === 'reps' && matOf(it) !== 'lest'), mesure: isT ? 'temps' : 'reps', poids: num(it.charge), reps: num(it.reps) || (isT || (o.circ && o.circ.mode === 'temps') ? 0 : 5), duree: isT ? num(it.reps) : 0, series: num(it.series) || 4, repos: num(it.repos) || 90, preset: '' },
     fields: [].concat([
@@ -965,10 +997,36 @@ function itemQuick(it, o) {
       delete it.formatId; haptic(); if (o.onSave) o.onSave(it);
     },
     onDelete: o.onCancelRemove || null, delLabel: 'Retirer'
-  });
+  }, it, () => { if (o.onSave) o.onSave(it); itemQuick(it, o); }));
 }
 
-const findExo = (s, id) => s && s.exercices.find(x => x.id === id);
+const altsOf = x => { const a = x && x.alts; return (Array.isArray(a) ? a : a ? String(a).split('|') : []).map(t => String(t).trim()).filter(t => t && keyOf(t) !== keyOf(x.nom)); };
+function altChoice(s, x) {
+  const L = [x.nom].concat(altsOf(x)); if (L.length < 2) return x.nom;
+  const r = allResults().find(r => r.seance_id === s.id && r.exercice_id === x.id); if (r && L.some(n => keyOf(n) === keyOf(r.exercice))) return L.find(n => keyOf(n) === keyOf(r.exercice));
+  const c = LS.get('altsel', {})[s.id + ':' + x.id]; return c && L.some(n => keyOf(n) === keyOf(c)) ? c : x.nom;
+}
+function effX(s, x) {
+  if (!x || !altsOf(x).length) return x; const nm = altChoice(s, x); if (keyOf(nm) === keyOf(x.nom)) return x;
+  const e = libFind(nm) || { nom: nm, type: x.type }, ty = e.type || x.type;
+  return Object.assign({}, x, { nom: nm, type: ty, materiel: matOf(e), muscles: musclesOf(e).slice(), charge: '', reps: (ty === 'temps') !== (x.type === 'temps') ? '' : x.reps, _alt: true });
+}
+function altChips(s, x, locked) {
+  const A = altsOf(x); if (!A.length) return ''; const cur = altChoice(s, x), L = [x.nom].concat(A);
+  if (locked) return `<div class="altline">Au choix : ${esc(L.join(' ou '))}</div>`;
+  return `<div class="wrapchips altchips">${L.map(n => `<button class="chip ${keyOf(n) === keyOf(cur) ? 'on' : ''}" data-act="altPick" data-k="${esc(s.id + ':' + x.id)}" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+}
+function withAlts(cfg, it, reopen) {
+  if (!isCoach()) return cfg;
+  const A = () => altsOf(it);
+  cfg.fields = cfg.fields.concat([{ k: '_alts', type: 'calc', pre: '', fn: () => A().length ? 'Au choix : ' + it.nom + ' ou ' + A().join(' ou ') : '' }]);
+  cfg.extra = (cfg.extra || []).concat([{ label: 'Ajouter un exercice au choix', fn: () => {
+    if (FORM.onSave(FORM.vals) === false) return;
+    openExoPicker(e => { if (keyOf(e.nom) !== keyOf(it.nom) && !A().some(n => keyOf(n) === keyOf(e.nom))) it.alts = A().concat(e.nom); reopen(); }, new Set([it.nom].concat(A()).map(keyOf)), 'Exercice au choix');
+  } }], A().length ? [{ label: 'Retirer les exercices au choix', fn: () => { it.alts = []; if (FORM.onSave(FORM.vals) !== false) closeForm(); } }] : []);
+  return cfg;
+}
+const findExo = (s, id) => { const x = s && s.exercices.find(x => x.id === id); return x ? effX(s, x) : x; };
 const bySerie = (a, b) => num(a.serie) - num(b.serie) || (a.saisi_le < b.saisi_le ? -1 : 1);
 
 /* ---------------- Serveur ---------------- */
@@ -1172,20 +1230,20 @@ document.addEventListener('pointermove', e => {
 function lpEnd() { clearTimeout(LPZ.t); LPZ.el = null; if (LPZ.fired) { suppressClick = Date.now() + 350; LPZ.fired = false; } stopRepeat(); onDragEnd(); }
 document.addEventListener('pointerup', lpEnd);
 document.addEventListener('pointercancel', lpEnd);
-document.addEventListener('contextmenu', e => { if (e.target.closest('[data-lp],.jig')) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-lp],[data-lpe],.jig')) e.preventDefault(); });
 document.addEventListener('click', e => { if (Date.now() < suppressClick) { e.preventDefault(); e.stopPropagation(); } }, true);
 const xdel = (act, attrs) => `<span class="xdel" data-act="${act}" ${attrs}>−</span>`;
 const lpHint = txt => LS.get('tipSeen', 0) > 6 ? '' : ``;
 const TIP = 'appui long pour modifier · glisse vers la gauche pour supprimer.';
 
 /* ---------------- Formulaires rapides (feuille du bas) ---------------- */
-let FORM = null;
+let FORM = null, PARTDRAW = null;
 function openForm(f) { FORM = Object.assign({}, f, { vals: Object.assign({}, f.vals) }); drawForm(); $('#sheet').classList.remove('hidden'); const a = $('#sheet [data-autofocus]'); if (a) setTimeout(() => a.focus(), 60); }
 function closeForm() { FORM = null; closeSheet(); }
 const fLabel = (x, v) => typeof x.label === 'function' ? x.label(v) : x.label;
 function fieldHtml(x, v) {
   const val = v[x.k];
-  if (x.type === 'text' || x.type === 'date') return `<div class="field"><label>${esc(fLabel(x, v))}</label><input class="inp" data-ff="${x.k}" ${x.type === 'date' ? 'type="date"' : ''} ${x.list ? 'list="exnames" autocomplete="off"' : ''} ${x.numeric && x.numeric(v) ? 'inputmode="numeric"' : ''} ${x.email ? 'type="email" autocapitalize="off"' : ''} ${x.ro ? 'readonly' : ''} ${x.autofocus ? 'data-autofocus' : ''} placeholder="${esc(x.ph || '')}" value="${esc(val == null ? '' : val)}"></div>`;
+  if (x.type === 'text' || x.type === 'date' || x.type === 'time') return `<div class="field"><label>${esc(fLabel(x, v))}</label><input class="inp" data-ff="${x.k}" ${x.type === 'date' ? 'type="date"' : x.type === 'time' ? 'type="time"' : ''} ${x.list ? 'list="exnames" autocomplete="off"' : ''} ${x.numeric && x.numeric(v) ? 'inputmode="numeric"' : ''} ${x.email ? 'type="email" autocapitalize="off"' : ''} ${x.ro ? 'readonly' : ''} ${x.autofocus ? 'data-autofocus' : ''} placeholder="${esc(x.ph || '')}" value="${esc(val == null ? '' : val)}"></div>`;
   if (x.type === 'area') return `<div class="field"><label>${esc(fLabel(x, v))}</label><textarea class="inp" data-ff="${x.k}" placeholder="${esc(x.ph || '')}">${esc(val || '')}</textarea></div>`;
   if (x.type === 'step' && x.time) return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="trow"><button class="mini" data-act="fstep" data-k="${x.k}" data-d="${-x.step}">−</button>${tfield('form', x.k, val)}<button class="mini" data-act="fstep" data-k="${x.k}" data-d="${x.step}">+</button></div></div>`;
   if (x.type === 'calc') return `<div class="plates" data-calc="${x.k}" style="margin:-4px 0 14px">${esc(x.fn(v) ? (x.pre != null ? x.pre : '= ') + x.fn(v) : '')}</div>`;
@@ -1383,21 +1441,21 @@ function vSeances() {
       <div class="title">${esc(s.titre)}</div><div class="meta">${s.exercices.length} exercice${s.exercices.length > 1 ? 's' : ''}</div></div>`).join('')
     + '<button class="addtile" data-act="newSeance">＋ Nouvelle séance</button>';
   const T = today();
-  const virt = upcoming().filter(u => !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, exercices: u.m.exercices || [] }));
+  const virt = upcoming().filter(u => !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, heure: u.m.heure || '', exercices: u.m.exercices || [] }));
   const all = list.concat(virt);
   if (!all.length) return h + `<div class="empty">${coach ? 'Aucune séance.<br>Appuie sur + pour en créer une.' : 'Pas de séance prévue pour l’instant.'}</div>`;
-  const fut = all.filter(s => s.date >= T).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const fut = all.filter(s => s.date >= T).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
   const past = all.filter(s => s.date < T).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
   let lastDay = '';
   const cardOf = s => {
     const kind = s.date === T ? 'hero' : s.date > T ? 'soon' : '';
-    if (s.virt) return `<a class="card ${kind}" href="#/apercu/${encodeURIComponent(s.id)}/${s.date}"><div class="title">${esc(s.titre)}</div><div class="meta">${s.exercices.length} exercice${s.exercices.length > 1 ? 's' : ''}</div></a>`;
+    if (s.virt) return `<a class="card ${kind}" href="#/apercu/${encodeURIComponent(s.id)}/${s.date}"><div class="title">${esc(s.titre)}</div><div class="meta">${s.heure ? esc(s.heure) + ' · ' : ''}${s.exercices.length} exercice${s.exercices.length > 1 ? 's' : ''}</div></a>`;
     const done = new Set(R.filter(r => r.seance_id === s.id).map(r => r.exercice_id));
     const n = s.exercices.length, d = s.exercices.filter(x => done.has(x.id)).length;
     const badges = (s.publiee !== 'oui' ? '<span class="badge">Masquée</span>' : '') + (n && d === n ? '<span class="badge ok">Faite</span>' : '');
     const card = `<a class="card ${kind}" ${coach ? `data-lpe="seanceEditL" data-id="${esc(s.id)}"` : ''} href="#/seance/${encodeURIComponent(s.id)}">
       ${badges ? `<div class="row" style="justify-content:flex-end;margin-bottom:-6px">${badges}</div>` : ''}<div class="title">${esc(s.titre)}</div>
-      <div class="meta">${n} exercice${n > 1 ? 's' : ''}</div>${d ? progressBar(d, n) : ''}</a>`;
+      <div class="meta">${s.heure ? esc(s.heure) + ' · ' : ''}${n} exercice${n > 1 ? 's' : ''}</div>${d ? progressBar(d, n) : ''}</a>`;
     return coach ? swipe(card, 'seanceSwipe', `data-id="${esc(s.id)}"`) : card;
   };
   const dayHead = s => { if (s.date === lastDay) return ''; lastDay = s.date; const lab = fmtDate(s.date, true); return `<div class="dayhead ${s.date === T ? 'today' : s.date > T ? 'soon' : ''}">${s.date === T ? 'Aujourd’hui · ' : ''}<span style="text-transform:capitalize">${lab}</span></div>`; };
@@ -1405,7 +1463,7 @@ function vSeances() {
 }
 function roList(L) {
   return groupItems(L).map((g, k) => {
-    const card = (x, n, inC) => `<div class="card exo"><div class="num">${n}</div><div class="body"><div class="title">${esc(x.nom)}</div>${targetHTML(x, inC)}</div></div>`;
+    const card = (x, n, inC) => `<div class="card exo"><div class="num">${n}</div><div class="body"><div class="title">${esc([x.nom].concat(altsOf(x)).join(' ou '))}</div>${targetHTML(x, inC)}</div></div>`;
     if (!g.c) return card(g.x, k + 1, false);
     return `<div class="circ"><div class="circh" style="cursor:default"><div class="num">${k + 1}</div><div class="grow"><b>${esc(circTitle(g.c))}</b><div class="tg1">${esc(circLabel(g.c, g.items.length))}</div></div></div>${g.items.map((it, j) => card(it.x, 'ABCDEFGHIJKL'.charAt(j), true)).join('')}</div>`;
   }).join('');
@@ -1417,7 +1475,7 @@ function vApercu(mid, date) {
   const made = S.data.seances.find(s => s.modele_id === m.id && s.date === d);
   return `<a class="back" href="#/seances">Séances</a>
     <h1 class="h1">${esc(m.titre)}</h1>
-    <div class="sub"><span style="text-transform:capitalize">${fmtDate(d, true)}</span>${ex.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(ex))}</span>` : ''}</div>
+    <div class="sub"><span style="text-transform:capitalize">${fmtDate(d, true)}</span>${m.heure ? ' · ' + esc(m.heure) : ''}${ex.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(ex))}</span>` : ''}</div>
     <div class="parts">Programmée : elle apparaîtra toute seule ce jour-là.</div>
     ${m.notes ? `<div class="card note">${esc(m.notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${ex.length ? bodyCard(countMuscles(ex), '', 120) : ''}
@@ -1432,8 +1490,8 @@ function weekRange(off) {
 function weekSeances(off) {
   const days = weekRange(off), coach = isCoach(), M = biblio().modeles.filter(m => (m.jours || []).length);
   const real = S.data.seances.filter(s => days.includes(s.date) && s.exercices.length && (coach || s.publiee === 'oui'));
-  const virt = []; days.forEach(d => { const dw = isoDow(new Date(d + 'T12:00:00')); M.filter(m => m.jours.map(Number).includes(dw) && !real.some(x => x.modele_id === m.id && x.date === d)).forEach(m => virt.push({ virt: true, id: m.id, date: d, titre: m.titre, exercices: m.exercices || [] })); });
-  return real.concat(virt).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const virt = []; days.forEach(d => { const dw = isoDow(new Date(d + 'T12:00:00')); M.filter(m => m.jours.map(Number).includes(dw) && !real.some(x => x.modele_id === m.id && x.date === d)).forEach(m => virt.push({ virt: true, id: m.id, date: d, titre: m.titre, heure: m.heure || '', exercices: m.exercices || [] })); });
+  return real.concat(virt).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
 }
 function planRows(list) {
   const rows = []; list.forEach(s => s.exercices.forEach(x => { if (!x.nom) return; const n = x.circuit ? num(x.circuit.tours) || 1 : num(x.series) || 1;
@@ -1448,7 +1506,7 @@ function vSemaine(off) {
     <div class="sub" style="text-transform:capitalize">${f(days[0])} → ${f(days[6])}</div>`;
   if (!list.length) return h + '<div class="empty">Aucune séance prévue cette semaine.</div>';
   h += `<div class="card" style="padding:4px 16px">${list.map(s => { const n = planRows([s]).length;
-    return `<a class="lrow" href="${s.virt ? `#/apercu/${encodeURIComponent(s.id)}/${s.date}` : `#/seance/${encodeURIComponent(s.id)}`}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(s.titre)}</div><div class="m" style="text-transform:capitalize;${s.date === T ? 'color:var(--acc)' : ''}">${f(s.date)}</div></div><span class="badge">${n} séries</span><span class="chev" style="margin-left:8px">›</span></a>`; }).join('')}</div>`;
+    return `<a class="lrow" href="${s.virt ? `#/apercu/${encodeURIComponent(s.id)}/${s.date}` : `#/seance/${encodeURIComponent(s.id)}`}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(s.titre)}</div><div class="m" style="text-transform:capitalize;${s.date === T ? 'color:var(--acc)' : ''}">${f(s.date)}${s.heure ? ' · ' + esc(s.heure) : ''}</div></div><span class="badge">${n} séries</span><span class="chev" style="margin-left:8px">›</span></a>`; }).join('')}</div>`;
   return h + bodyCard(countMuscles(list.flatMap(s => s.exercices.filter(x => x.nom))), '', 150)
     + muscleAdvice(rows, '0000', allResults().concat(rows));
 }
@@ -1487,7 +1545,7 @@ function vSeance(id) {
       <div class="num">${i + 1}</div><div class="body"><div class="title">${esc(x.nom)}</div>${targetHTML(x)}</div>${s.libre ? '' : '<div class="grip" aria-label="Déplacer">≡</div>'}</div>`;
     const card = `<a class="card exo ${done ? 'done' : ''}" ${can ? `data-lpe="exForm" data-i="${i}"` : ''} href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}">
       <div class="num">${done ? '✓' : i + 1}</div>
-      <div class="body"><div class="title">${esc(x.nom)}</div>
+      <div class="body"><div class="title">${esc(effX(s, x).nom)}</div>${altsOf(x).length ? `<div class="altline">Au choix : ${esc([x.nom].concat(altsOf(x)).join(' ou '))}</div>` : ''}
       ${mine.length ? `<div class="sets">${mine.map(r => esc(setLabel(r))).join(' · ')}</div>` : targetHTML(x, !!circOf(x))}
       ${others.length ? `<div class="grp">${others.map(o => { const b = bestOfSets(o.sets[x.id], x.type); return b ? `<b>${esc(o.prenom)}</b> ${esc(setLabel(b))}` : ''; }).filter(Boolean).join(' · ')}</div>` : ''}</div>
       <div class="chev">›</div></a>`;
@@ -1504,8 +1562,8 @@ function vSeance(id) {
   const editTitle = ed && !s.libre;
   return `<a class="back" href="#/seances">Séances</a>
     <h1 class="h1 ${editTitle ? 'edtitle' : ''}" ${editTitle ? 'data-act="seanceSettings"' : can && !s.libre ? 'data-lpe="seanceSettings"' : ''}>${esc(s.titre)}</h1>
-    <div class="sub"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span>${s.publiee !== 'oui' ? ' · masquée' : ''}${s.exercices.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(s.exercices))}</span>` : ''}</div>
-    ${!s.libre ? `<div class="parts">${(() => { const names = G.map(p => p.moi ? 'Toi' : p.prenom); if (isIn && !G.some(p => p.moi)) names.push('Toi'); return names.length ? '<b>' + names.length + '</b> · ' + esc(names.join(', ')) : 'Personne n’a encore rejoint'; })()}${isIn ? ' <span class="joined">Tu fais partie de la séance ✓</span>' : ''}</div>` : ''}
+    <div class="sub"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span>${s.heure ? ' · ' + esc(s.heure) : ''}${s.publiee !== 'oui' ? ' · masquée' : ''}${s.exercices.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(s.exercices))}</span>` : ''}</div>
+    ${!s.libre ? `<div class="parts" ${isCoach() && G.some(p => !p.moi) ? `data-act="partsSheet" data-id="${esc(s.id)}" style="cursor:pointer"` : ''}>${(() => { const names = G.map(p => p.moi ? 'Toi' : p.prenom); if (isIn && !G.some(p => p.moi)) names.push('Toi'); return names.length ? '<b>' + names.length + '</b> · ' + esc(names.join(', ')) : 'Personne n’a encore rejoint'; })()}${isIn ? ' <span class="joined">Tu fais partie de la séance ✓</span>' : ''}${isCoach() && G.some(p => !p.moi) ? ' <span class="chev">›</span>' : ''}</div>` : ''}
     ${s.notes ? `<div class="card note">${esc(s.notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${s.exercices.length && !ed ? bodyCard(countMuscles(s.exercices), '', 120) : ''}
     ${cards || (s.libre || can ? '' : '<div class="empty">Pas encore d’exercice dans cette séance.</div>')}
@@ -1544,7 +1602,7 @@ function instantiate(m, date) {
   date = date || today();
   const ex = S.data.seances.find(s => s.modele_id === m.id && s.date === date);
   if (ex) { location.hash = '#/seance/' + encodeURIComponent(ex.id); return; }
-  const s = { id: uid(), date, titre: m.titre, notes: m.notes || '', publiee: 'oui', modele_id: m.id, cycle: 0, exercices: m.exercices.map(x => Object.assign({}, x, { id: uid(), muscles: musclesOf(x).slice() }, num(m.cycle) && !num(x.cycle) ? { cycle: String(m.cycle), repos: '0' } : {})) };
+  const s = { id: uid(), date, titre: m.titre, heure: m.heure || '', notes: m.notes || '', publiee: 'oui', modele_id: m.id, cycle: 0, exercices: m.exercices.map(x => Object.assign({}, x, { id: uid(), muscles: musclesOf(x).slice() }, num(m.cycle) && !num(x.cycle) ? { cycle: String(m.cycle), repos: '0' } : {})) };
   saveSeanceObj(s); haptic(); toast('Séance créée');
   location.hash = '#/seance/' + encodeURIComponent(s.id);
 }
@@ -1586,7 +1644,7 @@ function vComposer() {
 }
 function drList(L) {
   const G = groupItems(L);
-  const item = (x, i, inC, up) => swipe(`<div class="card item" data-lpe="drItem" data-i="${i}"><div class="grow" data-act="drItem" data-i="${i}"><b>${esc(x.nom)}</b>${targetHTML(x, inC)}</div>
+  const item = (x, i, inC, up) => swipe(`<div class="card item" data-lpe="drItem" data-i="${i}"><div class="grow" data-act="drItem" data-i="${i}"><b>${esc([x.nom].concat(altsOf(x)).join(' ou '))}</b>${targetHTML(x, inC)}</div>
       ${up ? `<button class="iconbtn" data-act="drUp" data-i="${i}" aria-label="Monter">↑</button>` : ''}</div>`, 'drDel', `data-i="${i}"`);
   return G.map((g, k) => g.c ? `<div class="circ"><div class="circh" data-act="drCirc" data-g="${esc(g.c.id)}" data-lpe="drCirc"><div class="grow"><b>${esc(circTitle(g.c))}</b><div class="tg1">${esc(circLabel(g.c, g.items.length))}</div></div>${k ? `<button class="iconbtn" data-act="drUpG" data-g="${esc(g.c.id)}" aria-label="Monter">↑</button>` : '<span class="chev">›</span>'}</div>
       ${g.items.map((it, j) => item(it.x, it.i, true, j > 0)).join('')}
@@ -1606,13 +1664,13 @@ function drSave() {
   let m = null;
   if (isM || D.asModele) {
     const M = biblio().modeles;
-    m = { id: isM ? D.id : uid(), titre, notes: D.notes || '', jours: D.jours.slice().sort(), series: D.series || 0, cycle: D.cycle || 0, exercices: D.exercices.map(x => Object.assign({}, x, D.series ? { series: String(D.series) } : {})) };
+    m = { id: isM ? D.id : uid(), titre, heure: D.heure || '', notes: D.notes || '', jours: D.jours.slice().sort(), series: D.series || 0, cycle: D.cycle || 0, exercices: D.exercices.map(x => Object.assign({}, x, D.series ? { series: String(D.series) } : {})) };
     const i = M.findIndex(x => x.id === m.id); if (i >= 0) M[i] = m; else M.push(m);
     saveBiblio('modeles');
   }
   haptic();
   if (isM) { DRAFT = null; toast('Séance type enregistrée'); location.hash = '#/reglages/modeles'; return; }
-  const s = { id: uid(), date: D.date || today(), titre, notes: D.notes || '', publiee: 'oui', modele_id: m ? m.id : '', cycle: D.cycle || 0, exercices: D.exercices.map(x => Object.assign({}, x, { id: uid(), muscles: musclesOf(x).slice() }, D.series ? { series: String(D.series) } : {})) };
+  const s = { id: uid(), date: D.date || today(), titre, heure: D.heure || '', notes: D.notes || '', publiee: 'oui', modele_id: m ? m.id : '', cycle: D.cycle || 0, exercices: D.exercices.map(x => Object.assign({}, x, { id: uid(), muscles: musclesOf(x).slice() }, D.series ? { series: String(D.series) } : {})) };
   saveSeanceObj(s); DRAFT = null; toast('Séance créée');
   location.hash = '#/seance/' + encodeURIComponent(s.id);
 }
@@ -1621,10 +1679,10 @@ function seanceSettings(id) {
   const s = (typeof id === 'string' && findSeance(id)) || currentSeance(); if (!s || s.libre) return;
   openForm({
     title: 'Séance',
-    vals: { titre: s.titre, date: s.date, notes: s.notes || '', publiee: s.publiee === 'oui', series: num((s.exercices[0] || {}).series) || 4, cycle: num(s.cycle) },
-    fields: [{ k: 'titre', type: 'text', label: 'Titre' }, { k: 'date', type: 'date', label: 'Date' },
+    vals: { titre: s.titre, date: s.date, heure: s.heure || '', notes: s.notes || '', publiee: s.publiee === 'oui', series: num((s.exercices[0] || {}).series) || 4, cycle: num(s.cycle) },
+    fields: [{ k: 'titre', type: 'text', label: 'Titre' }, { k: 'date', type: 'date', label: 'Date' }, { k: 'heure', type: 'time', label: 'Heure' },
       { k: 'notes', type: 'area', label: 'Note pour les élèves', ph: 'Échauffement, objectif…' }, { k: 'publiee', type: 'toggle', label: 'Visible par les élèves' }],
-    onSave: v => { const old = num((s.exercices[0] || {}).series) || 4; Object.assign(s, { titre: v.titre.trim() || s.titre, date: v.date || s.date, notes: v.notes, publiee: v.publiee ? 'oui' : 'non' }); void old; saveSeanceObj(s); render(); },
+    onSave: v => { const old = num((s.exercices[0] || {}).series) || 4; Object.assign(s, { titre: v.titre.trim() || s.titre, date: v.date || s.date, heure: v.heure || '', notes: v.notes, publiee: v.publiee ? 'oui' : 'non' }); void old; saveSeanceObj(s); render(); },
     extra: [{ label: 'Dupliquer la séance', fn: () => {
       const c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.date = today(); c.titre = s.titre + ' (copie)'; c.exercices.forEach(x => { x.id = uid(); });
       saveSeanceObj(c); closeForm(); S.nextEdit = 'seance'; location.hash = '#/seance/' + encodeURIComponent(c.id); toast('Séance dupliquée');
@@ -1641,7 +1699,7 @@ async function deleteSeance(id, confirmed) {
 }
 function itemForm(x, o) {
   o = o || {};
-  openForm({
+  openForm(withAlts({
     title: o.title || x.nom || 'Exercice',
     vals: { facon: num(x.cycle) ? 'cycle' : 'series', cyc: num(x.cycle) || 150, materiel: matOf(x), nom: x.nom, type: x.type, series: num(x.series) || 4, reps: x.reps, duree: num(x.reps), repos: num(x.repos) || 90, charge: x.charge, notes: x.notes, muscles: musclesOf(x).slice() },
     fields: [
@@ -1666,7 +1724,7 @@ function itemForm(x, o) {
       haptic(); if (o.onSave) o.onSave(x);
     },
     onDelete: o.onDelete || null, delLabel: 'Retirer l’exercice'
-  });
+  }, x, () => { if (o.onSave) o.onSave(x); itemForm(x, o); }));
 }
 function persistSeance(s) {
   if (s.libre) { const all = LS.get('libre', {}); all[s.id] = s.exercices; LS.set('libre', all); }
@@ -1707,7 +1765,7 @@ function initSC(s) {
   if (SC && SC.sid === s.id) return;
   const R = allResults();
   SC = { sid: s.id, v: {} };
-  s.exercices.forEach(x => {
+  s.exercices.forEach(x0 => { const x = effX(s, x0);
     const mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x.id);
     const b = mine.length ? bestOf(mine, x.type) : null;
     const ls = lastSet(x.nom);
@@ -1719,7 +1777,7 @@ function vScores(sid) {
   const s = findSeance(sid);
   if (!s) return '<a class="back" href="#/seances">Séances</a><div class="empty">Séance introuvable.</div>';
   initSC(s);
-  const rows = s.exercices.map(x => {
+  const rows = s.exercices.map(x0 => { const x = effX(s, x0);
     const v = SC.v[x.id], t = targetLabel(x);
     let inp;
     const ph = v.ph || {}, kg = n => n ? String(n).replace('.', ',') : '';
@@ -1728,7 +1786,7 @@ function vScores(sid) {
     else inp = `<div class="screw">${x.type === 'charge' || matOf(x) === 'lest' ? `<input class="tin big" data-sc="${esc(x.id)}" data-f="poids" inputmode="decimal" value="${kg(v.poids)}" placeholder="${kg(ph.poids) || '0'}"><i>kg ×</i>` : ''}
       <input class="tin big" data-sc="${esc(x.id)}" data-f="reps" inputmode="numeric" value="${v.reps || ''}" placeholder="${ph.reps || '0'}"><i>reps</i></div>
       ${x.type === 'charge' ? `<div class="plates" style="margin:8px 0 0" id="pl-${esc(x.id)}">${plates(x, v.poids || ph.poids) ? '= ' + plates(x, v.poids || ph.poids) : ''}</div>` : ''}`;
-    return `<div class="card ${v.on ? '' : 'off'}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${targetHTML(x, !!circOf(x))}</div>
+    return `<div class="card ${v.on ? '' : 'off'}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${altChips(s, x0, allResults().some(r => r.seance_id === s.id && r.exercice_id === x0.id))}${targetHTML(x, !!circOf(x))}</div>
       <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : 'ghost'} sc1 ${POP === 'sc:' + x.id ? 'pop' : ''}" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? 'Annuler la validation' : 'Valider'}</button>` : ''}</div>`;
   }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
@@ -1793,7 +1851,7 @@ function vExo(sid, eid) {
   const s = findSeance(sid), x = findExo(s, eid);
   if (!s || !x) return '<a class="back" href="#/seances">Séances</a><div class="empty">Exercice introuvable.</div>';
   initW(s, x);
-  const idx = s.exercices.indexOf(x), N = num(x.series);
+  const raw = s.exercices.find(e => e.id === x.id), idx = s.exercices.indexOf(raw), N = num(x.series);
   const mine = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).sort(bySerie);
   const pendingIds = new Set(S.pending.map(p => p.id));
   const serie = mine.length + 1, finished = N > 0 && mine.length >= N;
@@ -1813,7 +1871,7 @@ function vExo(sid, eid) {
   const val = mine.length > 0;
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <div class="kicker">${idx + 1} / ${s.exercices.length}</div>
-    <h1 class="h1">${esc(x.nom)}</h1>
+    <h1 class="h1">${esc(x.nom)}</h1>${altChips(s, raw, mine.length)}
     <div style="margin:2px 0 12px">${targetHTML(x)}</div>
     ${x.notes ? `<div class="card note" style="margin-top:10px">${esc(x.notes)}</div>` : ''}
     <div class="card">${prev ? `<div class="prevline">Dernière fois : ${prev.map(r => esc(setLabel(r))).join(' · ')}</div>` : ''}${inputs}</div>
@@ -2215,18 +2273,15 @@ function chart(days, type) {
     <text x="${X(days.length - 1)}" y="${H - 6}" fill="#8b95a3" font-size="11" text-anchor="end">${short(days[days.length - 1].date)}</text></svg>`;
 }
 function bestOf(rs, type) { let b = null; rs.forEach(r => { if (!b || scoreOf(r, type) > scoreOf(b, type)) b = r; }); return b; }
-const PATS = [['hanche', 'Hanche', 3, 6, 'Pour un combattant de MMA : soulever et projeter, finir un double leg, sprawler, se relever contre la cage. C’est aussi ce qui protège les ischios, les muscles qui lâchent le plus en explosivité.'],
-  ['jambes', 'Jambes', 3, 6, 'Pour un combattant de MMA : changements de niveau, pénétration sur double leg, tenir les positions basses et se relever.'],
-  ['tirage', 'Tirage', 3, 6, 'Pour un combattant de MMA : clinch, contrôles, cravates, ramener l’adversaire à soi. Compense aussi le striking, qui pousse toute la semaine.'],
-  ['poussee', 'Poussée', 2, 5, 'Pour un combattant de MMA : frames, repousser contre la cage, puissance des coups.'],
-  ['explo', 'Explosivité', 2, 4, 'Pour un combattant de MMA, la force ne sert que si elle sort vite : projection, sprawl, coup qui part.']];
-const PAT_DEF = { 'shrugs avec harnais de cou': '', 'kettlebell swing': 'explo', 'power snatch': 'explo', 'squat saute': 'explo', 'souleve de terre': 'hanche', 'souleve de terre roumain': 'hanche', 'hip thrust': 'hanche', 'nordic curl': 'hanche',
-  'fentes bulgares': 'jambes', 'zercher squat': 'jambes', 'handstand push-up': 'poussee', 'planche': 'poussee', 'pompes pseudo-planche': 'poussee', 'front lever': 'tirage', 'back lever': 'tirage', 'muscle-up': 'tirage',
-  'farmer walk (trap bar)': '', 'burpees': '', 'sprawls': '', 'asian squat (squat profond)': '', 'l-sit': '', 'skin the cat': '', 'human flag': '', 'handstand': '', 'maintien aux dips (support hold)': '' };
+const PATS = [['hanche', 'Hanche et ischios', 6, 10, 'Pour un combattant de MMA : soulever et projeter, finir un double leg, sprawler, se relever contre la cage. C’est aussi ce qui protège les ischios, les muscles qui lâchent le plus en explosivité.'],
+  ['jambes', 'Jambes', 6, 10, 'Pour un combattant de MMA : changements de niveau, pénétration sur double leg, tenir les positions basses et se relever.'],
+  ['tirage', 'Tirage', 8, 14, 'Pour un combattant de MMA : clinch, contrôles, cravates, ramener l’adversaire à soi. Compense aussi le striking, qui pousse toute la semaine.'],
+  ['poussee', 'Poussée', 6, 10, 'Pour un combattant de MMA : frames, repousser contre la cage, puissance des coups.'],
+  ['explo', 'Explosivité', 4, 8, 'Pour un combattant de MMA, la force ne sert que si elle sort vite : projection, sprawl, coup qui part.']];
 const PAT_BEST = { hanche: ['souleve de terre', 'hip thrust', 'nordic curl', 'souleve de terre roumain'], jambes: ['squat', 'zercher squat', 'fentes bulgares', 'fentes'], tirage: ['tractions', 'rowing barre', 'rowing haltere'],
   poussee: ['developpe couche', 'dips', 'developpe militaire', 'pompes'], explo: ['kettlebell swing', 'squat saute', 'power snatch'] };
 function patOf(nom) {
-  const k = keyOf(nom); if (k in PAT_DEF) return PAT_DEF[k]; if (/suspension|\bhang/.test(k)) return ''; if (/traction|pull-?up/.test(k)) return 'tirage';
+  const k = keyOf(nom); if (EXSPEC[k]) return EXSPEC[k][0]; if (/suspension|\bhang/.test(k)) return ''; if (/traction|pull-?up/.test(k)) return 'tirage';
   const e = libFind(nom) || { nom }, c = catOf(e);
   if (c === 'explo') return 'explo'; if (['cardio', 'combat', 'gainage', 'mobilite'].includes(c)) return '';
   const m = musclesOf(e)[0];
@@ -2239,7 +2294,7 @@ function suggestP(p, results) {
 }
 function muscleAdvice(results, since, hist) {
   const wk = results.filter(r => r.date >= since), c = {}; if (hist) results = hist;
-  const BD = {}; wk.forEach(r => { const p = patOf(r.exercice); if (!p) return; c[p] = (c[p] || 0) + 1;
+  const BD = {}; wk.forEach(r => { const p = patOf(r.exercice); if (!p || p === 'porte') return; c[p] = (c[p] || 0) + 1;
     const k = keyOf(r.exercice), o = ((BD[p] = BD[p] || {})[k] = BD[p][k] || { nom: r.exercice, n: 0, days: new Set() }); o.n++; o.days.add(r.date); });
   const multi = new Set(wk.map(r => r.date)).size > 1, dayN = iso => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' });
   const ser = x => x + ' série' + (x > 1 ? 's' : ''), de = nm => (/^[aeiouyéèêàâîôûh]/i.test(nm) ? 'd’' : 'de ') + nm, dayTxt = o => multi ? ' (' + [...o.days].sort().map(dayN).join(', ') + ')' : '';
@@ -2251,44 +2306,41 @@ function muscleAdvice(results, since, hist) {
   const n = k => c[k] || 0, total = Object.values(c).reduce((a, b) => a + b, 0);
   if (!wk.length) return '';
   const P = Object.fromEntries(PATS.map(x => [x[0], x]));
-  const st = k => n(k) >= P[k][3] ? 'good' : n(k) >= P[k][2] ? 'mid' : 'low';
-  const head = `<div class="mchips">${PATS.map(([k, l, mn]) => `<span class="mchip ${st(k)}">${l} <b>${n(k)}</b><i>/${mn}</i></span>`).join('')}</div>`;
-  const note = `<div class="mnote">Séries de la semaine / minimum conseillé. Gainage, poigne, mollets et cardio ne sont pas comptés : les entraînements de combat les travaillent déjà tous les jours.</div>`;
-  const frame = `<div class="mframe">Ces conseils visent la performance en MMA : être plus fort, plus explosif et moins souvent blessé en combat. Pas le volume musculaire ni l’esthétique.</div>`;
+  const st = k => n(k) > P[k][3] ? 'high' : n(k) >= P[k][2] ? 'good' : 'low';
+  const head = `<div class="mchips">${PATS.map(([k, l, mn, mx]) => `<span class="mchip ${st(k)}">${l} <b>${n(k)}</b><i>(${mn} à ${mx})</i></span>`).join('')}</div>`;
+  const note = `<div class="mnote">Chiffre = séries prévues sur la semaine. Entre parenthèses : objectif pour un combattant de haut niveau qui fait du MMA tous les jours. Vert = dans l’objectif, jaune = en dessous, bleu = au-dessus. Gainage, poigne, mollets, cou, portés et cardio sont suivis à part.</div>`;
+  const frame = `<div class="mframe">Ces conseils visent la performance en MMA de haut niveau : être plus fort, plus explosif et moins souvent blessé en combat. Pas le volume musculaire ni l’esthétique.</div>`;
   if (total < 6) return `<div class="card madv">${frame}${head}<div class="mline">Pas encore assez de séries cette semaine pour juger l’équilibre.</div>${note}</div>`;
   const push = n('poussee'), pull = n('tirage'), hip = n('hanche'), sq = n('jambes'), up = push + pull, low = hip + sq + n('explo');
   const bad = [], good = [], cov = new Set();
   if (push + pull >= 3) {
     if (push > pull) { const ex = suggestP('tirage', results), dif = push - pull;
       bad.push({ t: 'Plus de poussée que de tirage', d: `${push} séries de poussée contre ${pull} de tirage. Pour un combattant de MMA, le striking pousse déjà les épaules vers l’avant toute la semaine : en muscu il faut l’inverse, au moins autant de tirage, idéalement plus. Sinon les épaules s’enroulent et se blessent.`, ex,
-        bd: bdLine(['poussee'], 'Poussée') + bdLine(['tirage'], 'Tirage'), act: swap(['poussee'], ex[0], Math.ceil(dif / 2)).concat(ex[0] ? [`Ou ajoute ${ser(dif)} ${de(ex[0])}`] : []) }); cov.add('tirage'); }
+        bd: bdLine(['poussee'], 'Poussée') + bdLine(['tirage'], 'Tirage'), act: push > P.poussee[3] ? swap(['poussee'], ex[0], Math.ceil(dif / 2)).concat(ex[0] ? [`Ou ajoute ${ser(dif)} ${de(ex[0])}`] : []) : (ex[0] ? [`Ajoute ${ser(Math.max(dif, P.tirage[2] - pull))} ${de(ex[0])}`] : []) }); cov.add('tirage'); }
     else if (pull <= 2.5 * Math.max(push, 1)) good.push(`Plus de tirage que de poussée (${pull} contre ${push}) : c’est le bon déséquilibre pour un combattant de MMA, qui pousse déjà beaucoup en striking.`);
   }
   if (up >= 4 && up > 1.5 * low) { const ex = suggestP(hip <= sq ? 'hanche' : 'jambes', results), dif = up - low;
     bad.push({ t: 'Plus de haut du corps que de bas', d: `${low} séries de jambes, hanches et explosivité contre ${up} pour le haut. Pour un combattant de MMA, la puissance part du sol : projections, sprawl, coups. Le bas doit avoir au moins autant de séries que le haut.`, ex,
-      bd: bdLine(['poussee', 'tirage'], 'Haut') + bdLine(['hanche', 'jambes', 'explo'], 'Bas'), act: swap([push >= pull ? 'poussee' : 'tirage'], ex[0], Math.ceil(dif / 2)).concat(ex[0] ? [`Ou ajoute ${ser(dif)} ${de(ex[0])}`] : []) }); cov.add('hanche'); cov.add('jambes'); }
+      bd: bdLine(['poussee', 'tirage'], 'Haut') + bdLine(['hanche', 'jambes', 'explo'], 'Bas'), act: (push > P.poussee[3] || pull > P.tirage[3]) ? swap([push > P.poussee[3] ? 'poussee' : 'tirage'], ex[0], Math.ceil(dif / 2)).concat(ex[0] ? [`Ou ajoute ${ser(dif)} ${de(ex[0])}`] : []) : (ex[0] ? [`Ajoute ${ser(dif)} ${de(ex[0])}`] : []) }); cov.add('hanche'); cov.add('jambes'); }
   else if (sq >= 3 && sq > 2 * hip) { const ex = suggestP('hanche', results);
     bad.push({ t: 'Beaucoup de squat, peu de hanche', d: `${sq} séries de squat contre ${hip} d’extension de hanche. Pour un combattant de MMA, soulevé de terre et hip thrust sont les mouvements clés de la lutte ; et des ischios faibles par rapport aux quadriceps se déchirent.`, ex,
-      bd: bdLine(['jambes'], 'Jambes') + bdLine(['hanche'], 'Hanche'), act: swap(['jambes'], ex[0], Math.ceil((sq - 2 * hip) / 3)).concat(ex[0] ? [`Ou ajoute ${ser(Math.ceil(sq / 2 - hip))} ${de(ex[0])}`] : []) }); cov.add('hanche'); }
+      bd: bdLine(['jambes'], 'Jambes') + bdLine(['hanche'], 'Hanche'), act: (sq > P.jambes[3] ? swap(['jambes'], ex[0], Math.ceil((sq - 2 * hip) / 3)) : []).concat(ex[0] ? [`Ou ajoute ${ser(Math.ceil(sq / 2 - hip))} ${de(ex[0])}`] : []) }); cov.add('hanche'); }
   else if (low >= up && low >= 4) good.push(`Autant ou plus de bas que de haut (${low} contre ${up}) : pour un combattant de MMA, c’est là que se trouve la puissance.`);
-  const weak = PATS.filter(([k]) => !cov.has(k) && st(k) === 'low').map(([k, l, mn, , why]) => { const ex = suggestP(k, results); return { t: k === 'explo' && !n(k) ? 'Pas d’explosivité cette semaine' : l + ' insuffisant', d: `${n(k)} série${n(k) > 1 ? 's' : ''} sur ${mn} conseillées. ${why}`, ex,
+  const weak = PATS.filter(([k]) => !cov.has(k) && st(k) === 'low').map(([k, l, mn, , why]) => { const ex = suggestP(k, results); return { t: k === 'explo' && !n(k) ? 'Pas d’explosivité cette semaine' : l + ' insuffisant', d: `${n(k)} série${n(k) > 1 ? 's' : ''}, objectif ${P[k][2]} à ${P[k][3]}. ${why}`, ex,
     bd: n(k) ? bdLine([k], l) : '', act: ex[0] ? [`Ajoute ${ser(mn - n(k))} ${de(ex[0])}${ex[1] ? ' ou ' + de(ex[1]) : ''}`] : [] }; });
-  const items = bad.concat(weak).slice(0, 3);
-  if (!wk.some(r => musclesOf({ exercice: r.exercice })[0] === 'cou')) items.push({ t: 'Pas de travail du cou', d: 'Pour un combattant de MMA, un cou fort encaisse mieux les coups, réduit le risque de K.-O. et résiste aux cravates et au clinch. 2 à 3 séries par semaine suffisent.', ex: [], act: (() => { const e = biblio().exercices.filter(e => musclesOf(e)[0] === 'cou').map(e => e.nom); return e[0] ? [`Ajoute 2 à 3 séries ${de(e[0])}`] : []; })() });
+  const over = PATS.filter(([k, , , mx]) => n(k) > mx * 1.5).map(([k, l, , mx]) => { const t = topX([k]); return { t: 'Beaucoup de ' + l.toLowerCase(), d: `${n(k)} séries, objectif ${P[k][2]} à ${mx}. Pour un athlète de haut niveau qui fait du MMA tous les jours, au-delà le gain de force est faible et la fatigue se paie en lutte et en sparring.`, ex: [], bd: bdLine([k], l), act: t ? [`Enlève ${ser(Math.min(t.n, n(k) - mx))} ${de(t.nom)}${dayTxt(t)}`] : [] }; });
+  const items = bad.concat(weak, over).slice(0, 4);
+  if (!wk.some(r => musclesOf({ exercice: r.exercice })[0] === 'cou')) items.push({ t: 'Pas de travail du cou', d: 'Pour un combattant de MMA, un cou fort encaisse mieux les coups, réduit le risque de K.-O. et résiste aux cravates et au clinch. Vise 3 à 6 séries par semaine.', ex: [], act: (() => { const e = biblio().exercices.filter(e => musclesOf(e)[0] === 'cou').map(e => e.nom); return e[0] ? [`Ajoute 3 séries ${de(e[0])}`] : []; })() });
   const heavy = wk.filter(r => r.type === 'charge' && num(r.reps) > 0 && patOf(r.exercice) && patOf(r.exercice) !== 'explo').map(r => num(r.reps)).sort((a, b) => a - b);
   if (heavy.length >= 6 && heavy[Math.floor(heavy.length / 2)] >= 10) items.push({ t: 'Séries trop légères pour de la force', d: 'La plupart de tes séries avec charge dépassent 10 répétitions. Pour un combattant de MMA, la muscu vient en complément et sert surtout la force et la puissance : sur les gros mouvements, vise des séries lourdes de 3 à 6 répétitions. L’endurance musculaire, les entraînements de combat s’en chargent déjà.', ex: [] });
-  if (total > 30) items.push({ t: 'Grosse semaine de muscu', d: `${total} séries. Pour un combattant de MMA qui s’entraîne tous les jours, au-delà d’environ 30 la récupération empiète sur la lutte et les sparrings. Si la semaine de combat est chargée, mieux vaut moins de séries mais plus lourdes.`, ex: [], act: (() => { const t = topX(PATS.map(x => x[0])); return t ? [`Enlève ${ser(total - 30)}, par exemple sur ${t.nom}${dayTxt(t)} (${ser(t.n)})`] : []; })() });
+  if (total > 55) items.push({ t: 'Grosse semaine de muscu', d: `${total} séries. Pour un combattant de MMA qui s’entraîne tous les jours, au-delà d’environ 55 la récupération empiète sur la lutte et les sparrings. Si la semaine de combat est chargée, mieux vaut moins de séries mais plus lourdes.`, ex: [], act: (() => { const t = topX(PATS.map(x => x[0])); return t ? [`Enlève ${ser(total - 55)}, par exemple sur ${t.nom}${dayTxt(t)} (${ser(t.n)})`] : []; })() });
   const verdict = items.length ? `<div class="mverd warn">${items.length} point${items.length > 1 ? 's' : ''} à corriger</div>` : `<div class="mverd ok">Semaine équilibrée</div>`;
-  const itemH = items.map(i => `<div class="mitem"><b>${esc(i.t)}</b><div>${esc(i.d)}</div>${i.bd || ''}${(i.act || []).length ? `<div class="mact">${i.act.map(a => `<div>${esc(a)}</div>`).join('')}</div>` : i.ex.length ? `<div class="mex">À ajouter : ${esc(i.ex.join(', '))}</div>` : ''}</div>`).join('');
+  const itemH = items.map(i => `<div class="mitem"><b>${esc(i.t)}</b><div>${esc(i.d)}</div>${i.bd || ''}${(i.act || []).length ? `<div class="mact">${i.act.map((a, j) => `<div>${esc(j ? a : a.replace(/^Ou a/, 'A'))}</div>`).join('')}</div>` : i.ex.length ? `<div class="mex">À ajouter : ${esc(i.ex.join(', '))}</div>` : ''}</div>`).join('');
   return `<div class="card madv">${frame}${verdict}${head}${itemH}${good.map(t => `<div class="mline good">${esc(t)}</div>`).join('')}${note}</div>`;
 }
 function vProgres(results, base, titre, extraTop) {
   const groups = groupByKey(results).sort((a, b) => a.last < b.last ? 1 : -1);
   let h = (extraTop || '') + (titre ? `<h1 class="h1">${esc(titre)}</h1><div class="sub">${groups.length ? 'Ton record et ta courbe pour chaque exercice.' : ''}</div>` : '');
-  const since = isoDay(new Date(Date.now() - 6 * 864e5)), seen = {};
-  results.filter(r => r.date >= since).forEach(r => { seen[r.date + '|' + keyOf(r.exercice)] = r; });
-  const wk = Object.values(seen);
-  if (wk.length) h += `<h3 style="margin-top:4px">7 derniers jours</h3>` + bodyCard(countMuscles(wk), '', 150) + muscleAdvice(results, since);
   if (!groups.length) return h + '<div class="empty">Aucun score pour l’instant.<br>Valide une série pendant une séance et ta progression apparaîtra ici.</div>';
   return h + (titre ? '' : '<h3>Records et courbes</h3>') + groups.map(g => {
     const days = bestPerDay(g.rs, g.type), b = bestOf(g.rs, g.type);
@@ -2509,9 +2561,9 @@ function formatForm(id, after) {
 }
 function modeleQuick(id) {
   const b = biblio(), m = b.modeles.find(x => x.id === id); if (!m) return;
-  openForm({ title: m.titre, vals: { titre: m.titre, jours: (m.jours || []).map(Number), cycle: num(m.cycle), notes: m.notes || '' },
-    fields: [{ k: 'titre', type: 'text', label: 'Nom' }, { k: 'jours', type: 'days', label: 'Programmée le' }, { k: 'notes', type: 'area', label: 'Note pour les élèves' }],
-    onSave: v => { Object.assign(m, { titre: String(v.titre || '').trim() || m.titre, jours: (v.jours || []).sort(), notes: v.notes }); saveBiblio('modeles'); render(); },
+  openForm({ title: m.titre, vals: { titre: m.titre, jours: (m.jours || []).map(Number), heure: m.heure || '', cycle: num(m.cycle), notes: m.notes || '' },
+    fields: [{ k: 'titre', type: 'text', label: 'Nom' }, { k: 'jours', type: 'days', label: 'Programmée le' }, { k: 'heure', type: 'time', label: 'Heure' }, { k: 'notes', type: 'area', label: 'Note pour les élèves' }],
+    onSave: v => { Object.assign(m, { titre: String(v.titre || '').trim() || m.titre, jours: (v.jours || []).sort(), heure: v.heure || '', notes: v.notes }); saveBiblio('modeles'); render(); },
     extra: [{ label: 'Modifier les exercices', fn: () => { closeForm(); DRAFT = newDraft('modele', m); location.hash = '#/composer'; } }, { label: 'Lancer aujourd’hui', fn: () => { closeForm(); instantiate(m); } }],
     onDelete: () => { b.modeles = b.modeles.filter(x => x !== m); saveBiblio('modeles'); render(); }, delLabel: 'Supprimer la séance type' });
 }
@@ -2646,6 +2698,14 @@ const ACT = {
     if (v.saved || v.had) { exoResult(s, x, null); v.saved = false; v.had = false; toast('Validation annulée'); }
     else { const ph = v.ph || {}; const reps = num(v.reps); if (!(reps > 0)) return toast('Indique le nombre de répétitions'); exoResult(s, x, { reps, poids: v.poids === '' ? num(ph.poids) : num(v.poids) }); v.saved = true; v.had = true; toast('Validé'); }
     POP = 'sc:' + id; render(); },
+  partsSheet: el => { const sid = el.dataset.id, s = findSeance(sid); if (!s) return; const draw = () => { const G = groupe(sid).filter(p => !p.moi);
+      if (!G.length) return closeSheet(); const sh = $('#sheet'); FORM = null;
+      sh.innerHTML = `<div class="in"><div class="fhead"><b>Participants</b><button class="iconbtn" data-act="closeSheet">✕</button></div>${G.map(p => `<div class="lrow"><div class="grow"><div class="t">${esc(p.prenom)}</div></div><button class="btn ghost" style="width:auto;padding:8px 14px;margin:0" data-act="partDel" data-id="${esc(sid)}" data-e="${esc(p.email || '')}" data-p="${esc(p.prenom)}">Retirer</button></div>`).join('')}</div>`;
+      sh.classList.remove('hidden'); }; PARTDRAW = draw; draw(); },
+  partDel: async el => { const sid = el.dataset.id, em = el.dataset.e; if (!em) return toast('Recharge l’app pour pouvoir retirer'); if (!(await ask('Retirer ' + el.dataset.p + ' de la séance ? Ses performances de cette séance seront aussi effacées.', 'Retirer'))) { if (PARTDRAW) PARTDRAW(); return; }
+    const g = (S.data.ensemble || {})[sid]; if (g) S.data.ensemble[sid] = g.filter(p => p.email !== em); S.data.classement = (S.data.classement || []).filter(r => !(r.seance_id === sid && r.email === em));
+    LS.set('data', S.data); sendOut('retirerParticipant', { seance_id: sid, email: em }, 'p:' + sid + ':' + em); haptic(); render(); if (PARTDRAW) PARTDRAW(); },
+  altPick: el => { const m = LS.get('altsel', {}); m[el.dataset.k] = el.dataset.n; LS.set('altsel', m); W = null; SC = null; haptic(); render(); },
   scTog: el => { const v = SC && SC.v[el.dataset.id]; if (!v) return; v.on = !v.on; haptic(); render(); },
   joinSeance: el => { const s = findSeance(el.dataset.id); if (s) rejoindre(s, el.dataset.go); },
   delSet: el => delSet(el.dataset.id),
@@ -2758,7 +2818,9 @@ const ACT = {
   openSeanceEdit: el => { S.nextEdit = 'seance'; location.hash = '#/seance/' + encodeURIComponent(el.dataset.id); },
   delSeanceQ: el => deleteSeance(el.dataset.id),
   seanceSettings: () => seanceSettings(),
-  seanceEditL: el => seanceSettings(el.dataset.id),
+  seanceEditL: el => { const s = findSeance(el.dataset.id); if (!s) return; openForm({ title: 'Renommer', saveLabel: 'OK', vals: { titre: s.titre, heure: s.heure || '' },
+    fields: [{ k: 'titre', type: 'text', label: 'Nom', autofocus: true }, { k: 'heure', type: 'time', label: 'Heure' }],
+    onSave: v => { s.titre = String(v.titre || '').trim() || s.titre; s.heure = v.heure || ''; saveSeanceObj(s); render(); } }); },
   seanceSwipe: el => {
     const s = findSeance(el.dataset.id); if (!s) return; const copy = JSON.parse(JSON.stringify(s));
     S.data.seances = S.data.seances.filter(x => x.id !== s.id); LS.set('data', S.data); haptic(); render();
@@ -2902,14 +2964,14 @@ const Demo = {
         (db.biblio.modeles ? JSON.parse(db.biblio.modeles) : []).forEach(m => {
           if (!(m.jours || []).map(Number).includes(dow) || db.seances.some(x => x.modele_id === m.id && x.date === tdy)) return;
           const sid = uid();
-          db.seances.push({ id: sid, date: tdy, titre: m.titre, notes: m.notes || '', publiee: 'oui', modele_id: m.id, cycle: String(num(m.cycle) || ''), maj_le: new Date().toISOString() });
+          db.seances.push({ id: sid, date: tdy, titre: m.titre, heure: m.heure || '', notes: m.notes || '', publiee: 'oui', modele_id: m.id, cycle: String(num(m.cycle) || ''), maj_le: new Date().toISOString() });
           m.exercices.forEach((x, i) => db.exercices.push(Object.assign({}, x, { id: uid(), seance_id: sid, ordre: i + 1 })));
           this.save(db);
         });
         const seances = db.seances.filter(s => coach || s.publiee === 'oui').map(s => Object.assign({}, s, { exercices: db.exercices.filter(x => x.seance_id === s.id).sort((a, b) => a.ordre - b.ordre) })).sort((a, b) => a.date < b.date ? 1 : -1);
         const out = { me, seances, results: db.resultats.filter(r => r.email === me.email), classement: demoClassement(db.resultats, db.eleves, me.email) };
         const ids = new Set(seances.map(x => x.id)), pren = {}; db.eleves.forEach(e => { pren[e.email] = e.prenom; });
-        const ens = {}, add = (sid, email) => { if (!ids.has(sid)) return null; const g = ens[sid] || (ens[sid] = {}); return g[email] || (g[email] = { prenom: pren[email] || email, moi: email === me.email, sets: {} }); };
+        const ens = {}, add = (sid, email) => { if (!ids.has(sid)) return null; const g = ens[sid] || (ens[sid] = {}); return g[email] || (g[email] = { prenom: pren[email] || email, moi: email === me.email, email: coach ? email : '', sets: {} }); };
         (db.participants || []).forEach(p => add(p.seance_id, p.email));
         db.resultats.forEach(r => { const e = add(r.seance_id, r.email); if (e) (e.sets[r.exercice_id] = e.sets[r.exercice_id] || []).push({ reps: r.reps, poids: r.poids, duree: r.duree, serie: r.serie }); });
         out.ensemble = {}; Object.keys(ens).forEach(k => { out.ensemble[k] = Object.values(ens[k]); });
@@ -2917,6 +2979,7 @@ const Demo = {
         if (coach) out.eleves = db.eleves.map(e => Object.assign({}, e, { nb: db.resultats.filter(r => r.email === e.email).length }));
         return out;
       }
+      case 'retirerParticipant': { need(); db.participants = (db.participants || []).filter(p => !(p.seance_id === data.seance_id && p.email === data.email)); db.resultats = db.resultats.filter(r => !(r.seance_id === data.seance_id && r.email === data.email)); this.save(db); return {}; }
       case 'rejoindre': { db.participants = db.participants || []; if (!db.participants.some(p => p.seance_id === data.seance_id && p.email === me.email)) db.participants.push({ seance_id: data.seance_id, email: me.email }); this.save(db); return {}; }
       case 'enregistrerSeries': {
         const have = new Set(db.resultats.map(r => r.id)), ids = [];
@@ -2940,9 +3003,9 @@ const Demo = {
       case 'deconnexion': return {};
       case 'enregistrerSeance': {
         need(); const s = data.seance;
-        const o = { id: s.id, date: s.date, titre: s.titre, notes: s.notes || '', publiee: s.publiee === 'oui' || s.publiee === true ? 'oui' : 'non', modele_id: s.modele_id || '', cycle: String(num(s.cycle) || ''), maj_le: new Date().toISOString() };
+        const o = { id: s.id, date: s.date, titre: s.titre, heure: s.heure || '', notes: s.notes || '', publiee: s.publiee === 'oui' || s.publiee === true ? 'oui' : 'non', modele_id: s.modele_id || '', cycle: String(num(s.cycle) || ''), maj_le: new Date().toISOString() };
         db.seances = db.seances.filter(x => x.id !== s.id).concat([o]);
-        db.exercices = db.exercices.filter(x => x.seance_id !== s.id).concat(s.exercices.map((x, i) => ({ id: x.id, seance_id: s.id, ordre: i + 1, nom: x.nom, type: x.type, series: String(x.series), reps: String(x.reps || ''), charge: x.charge || '', repos: String(x.repos || 0), notes: x.notes || '', muscles: musclesOf(x), cycle: String(num(x.cycle) || ''), materiel: x.materiel || '', circuit: x.circuit ? (typeof x.circuit === 'string' ? x.circuit : JSON.stringify(x.circuit)) : '' })));
+        db.exercices = db.exercices.filter(x => x.seance_id !== s.id).concat(s.exercices.map((x, i) => ({ id: x.id, seance_id: s.id, ordre: i + 1, nom: x.nom, type: x.type, series: String(x.series), reps: String(x.reps || ''), charge: x.charge || '', repos: String(x.repos || 0), notes: x.notes || '', muscles: musclesOf(x), cycle: String(num(x.cycle) || ''), materiel: x.materiel || '', circuit: x.circuit ? (typeof x.circuit === 'string' ? x.circuit : JSON.stringify(x.circuit)) : '', alts: altsOf(x).join('|') })));
         this.save(db); return {};
       }
       case 'supprimerSeance': need(); db.seances = db.seances.filter(x => x.id !== data.id); db.exercices = db.exercices.filter(x => x.seance_id !== data.id); this.save(db); return {};

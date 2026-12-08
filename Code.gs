@@ -22,8 +22,8 @@ const DUREE_CODE_MIN = 15;         // un code email est valable 15 minutes
 
 const TABLES = {
   Eleves:     ['email', 'prenom', 'role', 'actif', 'ajoute_le'],
-  Seances:    ['id', 'date', 'titre', 'notes', 'publiee', 'maj_le', 'modele_id', 'cycle'],
-  Exercices:  ['id', 'seance_id', 'ordre', 'nom', 'type', 'series', 'reps', 'charge', 'repos', 'notes', 'muscles', 'cycle', 'materiel', 'circuit'],
+  Seances:    ['id', 'date', 'titre', 'notes', 'publiee', 'maj_le', 'modele_id', 'cycle', 'heure'],
+  Exercices:  ['id', 'seance_id', 'ordre', 'nom', 'type', 'series', 'reps', 'charge', 'repos', 'notes', 'muscles', 'cycle', 'materiel', 'circuit', 'alts'],
   Bibliotheque: ['cle', 'valeur'],
   Participants: ['seance_id', 'email', 'prenom', 'rejoint_le'],
   Resultats:  ['id', 'date', 'email', 'prenom', 'seance_id', 'exercice_id', 'exercice', 'type', 'serie', 'reps', 'poids', 'duree', 'saisi_le'],
@@ -103,6 +103,7 @@ function router(req) {
     case 'ajouterEleve':      exigerCoach(moi); return ajouterEleve(d);
     case 'modifierEleve':     exigerCoach(moi); return modifierEleve(moi, d);
     case 'rejoindre':         return rejoindre(moi, d.seance_id);
+    case 'retirerParticipant': exigerCoach(moi); return retirerParticipant(d.seance_id, d.email);
     case 'enregistrerBiblio': exigerCoach(moi); return enregistrerBiblio(d.cle, d.valeur);
     case 'majExercice':       exigerCoach(moi); return majExercice(d);
     case 'resultatsEleve':    exigerCoach(moi);
@@ -221,14 +222,24 @@ function rejoindre(moi, sid) {
   } finally { lock.releaseLock(); }
 }
 
-function ensemble(seances, tous, eleves, monEmail) {
+function retirerParticipant(sid, email) {
+  sid = txt(sid, 60); email = norm(email); if (!sid || !email) throw new Error('Participant inconnu.');
+  const lock = verrou();
+  try {
+    supprimerLignes('Participants', lire('Participants').filter(function (p) { return p.seance_id === sid && p.email === email; }).map(function (p) { return p._ligne; }));
+    supprimerLignes('Resultats', lire('Resultats').filter(function (r) { return r.seance_id === sid && r.email === email; }).map(function (r) { return r._ligne; }));
+    return {};
+  } finally { lock.releaseLock(); }
+}
+
+function ensemble(seances, tous, eleves, monEmail, coach) {
   const ids = {}, pren = {}, ens = {};
   seances.forEach(function (s) { ids[s.id] = true; });
   eleves.forEach(function (e) { pren[e.email] = e.prenom; });
   function add(sid, email) {
     if (!ids[sid]) return null;
     const g = ens[sid] || (ens[sid] = {});
-    return g[email] || (g[email] = { prenom: pren[email] || email, moi: email === monEmail, sets: {} });
+    return g[email] || (g[email] = { prenom: pren[email] || email, moi: email === monEmail, email: coach ? email : '', sets: {} });
   }
   lire('Participants').forEach(function (p) { add(p.seance_id, p.email); });
   tous.forEach(function (r) { const e = add(r.seance_id, r.email); if (e) (e.sets[r.exercice_id] = e.sets[r.exercice_id] || []).push({ reps: r.reps, poids: r.poids, duree: r.duree, serie: r.serie }); });
@@ -269,10 +280,10 @@ function programmer(biblio) {
     aFaire.forEach(function (m) {
       if (seances.some(function (x) { return x.modele_id === m.id && x.date === date; })) return;
       const sid = Utilities.getUuid();
-      ajouter('Seances', { id: sid, date: date, titre: txt(m.titre, 120) || 'Séance', notes: txt(m.notes, 1000), publiee: 'oui', maj_le: new Date().toISOString(), modele_id: m.id, cycle: nombre(m.cycle, 0, 3600) });
+      ajouter('Seances', { id: sid, date: date, titre: txt(m.titre, 120) || 'Séance', notes: txt(m.notes, 1000), publiee: 'oui', maj_le: new Date().toISOString(), modele_id: m.id, cycle: nombre(m.cycle, 0, 3600), heure: heureTxt(m.heure) });
       ajouterPlusieurs('Exercices', (m.exercices || []).slice(0, 50).map(function (x, i) {
         return { id: Utilities.getUuid(), seance_id: sid, ordre: String(i + 1), nom: txt(x.nom, 80) || 'Exercice', type: TYPES.indexOf(x.type) >= 0 ? x.type : 'charge',
-          series: nombre(x.series, 0, 50), reps: txt(x.reps, 30), charge: txt(x.charge, 40), repos: nombre(x.repos, 0, 3600), notes: txt(x.notes, 300), muscles: (x.muscles || []).join(','), cycle: nombre(x.cycle, 0, 3600), materiel: txt(x.materiel, 20), circuit: circuitTxt(x.circuit) };
+          series: nombre(x.series, 0, 50), reps: txt(x.reps, 30), charge: txt(x.charge, 40), repos: nombre(x.repos, 0, 3600), notes: txt(x.notes, 300), muscles: (x.muscles || []).join(','), cycle: nombre(x.cycle, 0, 3600), materiel: txt(x.materiel, 20), circuit: circuitTxt(x.circuit), alts: altsTxt(x.alts) };
       }));
     });
   } finally { lock.releaseLock(); }
@@ -302,7 +313,7 @@ function charger(moi) {
     results: tous.filter(function (r) { return r.email === moi.email; }).map(propre),
     classement: classement(tous, eleves, moi.email),
     biblio: biblio,
-    ensemble: ensemble(seances, tous, eleves, moi.email)
+    ensemble: ensemble(seances, tous, eleves, moi.email, coach)
   };
   if (coach) {
     const compte = {};
@@ -414,7 +425,8 @@ function enregistrerSeance(s) {
       publiee: (s.publiee === true || s.publiee === 'oui') ? 'oui' : 'non',
       maj_le: new Date().toISOString(),
       modele_id: txt(s.modele_id, 60),
-      cycle: nombre(s.cycle, 0, 3600)
+      cycle: nombre(s.cycle, 0, 3600),
+      heure: heureTxt(s.heure)
     };
     const ex = lire('Seances').find(function (r) { return r.id === id; });
     if (ex) majLigne('Seances', ex._ligne, o); else ajouter('Seances', o);
@@ -428,7 +440,8 @@ function enregistrerSeance(s) {
         muscles: (Array.isArray(x.muscles) ? x.muscles : []).map(function (m) { return txt(m, 20); }).join(','),
         cycle: nombre(x.cycle, 0, 3600),
         materiel: txt(x.materiel, 20),
-        circuit: circuitTxt(x.circuit)
+        circuit: circuitTxt(x.circuit),
+        alts: altsTxt(x.alts)
       };
     });
     ajouterPlusieurs('Exercices', exos);
@@ -476,11 +489,19 @@ function modifierEleve(moi, d) {
 
 /* ========================= OUTILS ========================= */
 
+const ENTETES_OK = {};
 function feuille(nom) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nom);
   if (!sh) throw new Error('Feuille « ' + nom + ' » introuvable : lance setup() dans Apps Script.');
+  if (!ENTETES_OK[nom] && TABLES[nom]) {
+    ENTETES_OK[nom] = true;
+    const cols = TABLES[nom], h = sh.getRange(1, 1, 1, cols.length).getValues()[0];
+    cols.forEach(function (c, i) { if (!String(h[i] || '').trim()) sh.getRange(1, i + 1).setValue(c); });
+  }
   return sh;
 }
+function heureTxt(h) { h = String(h || '').trim(); return /^\d{1,2}:\d{2}$/.test(h) ? h : ''; }
+function altsTxt(a) { return (Array.isArray(a) ? a : String(a || '').split('|')).map(function (t) { return txt(t, 80); }).filter(function (t) { return t; }).slice(0, 6).join('|'); }
 
 function lire(nom) {
   const sh = feuille(nom), cols = TABLES[nom], last = sh.getLastRow();

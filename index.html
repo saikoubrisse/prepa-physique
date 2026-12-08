@@ -224,6 +224,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 #toast.withbtn{pointer-events:auto}
 .ghead{font-size:19px;font-weight:900;margin:12px 0 8px}.minilab{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 6px}
 .zgrp{margin-bottom:6px}
+.bpsticky{position:sticky;top:-2px;z-index:5;margin-bottom:12px;padding:10px 12px;background:var(--card2,#1d2128)}
 .cathead{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--acc);font-weight:800;margin:14px 0 8px}
 .minibar{position:sticky;top:calc(var(--st) + 61px);z-index:15;display:flex;align-items:center;justify-content:space-between;margin:-16px -16px 14px;padding:10px 16px;background:#0f3a22;color:#4be08b;font-weight:800;text-decoration:none;border-bottom:1px solid #1f6b40}
 .minibar.rest{background:#3d1316;color:#ff6b6b;border-color:#7a262c}.minibar.warn{background:#4a3c06;color:#ffd21f;border-color:#8a7210}
@@ -355,7 +356,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-7';
+const APP_V = '2026-12-08-8';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -408,7 +409,7 @@ function scoreLabel(type, s) {
   if (type === 'temps') return fmtTime(s);
   return Math.round(s) + ' reps';
 }
-const TYPES = { charge: 'Charge (kg × reps)', reps: 'Répétitions (poids du corps)', temps: 'Durée (gainage, cardio…)' };
+const TYPES = { charge: 'Avec charge', reps: 'Poids du corps', temps: 'En durée' };
 function targetLabel(x) {
   const parts = [], s = num(x.series);
   const r = x.type === 'temps' ? (x.reps ? fmtTime(num(x.reps)) : '') : (x.reps || '');
@@ -584,9 +585,9 @@ const MINFO = {
   quadriceps: 'Devant de la cuisse. Ils tendent le genou : squat, fentes, sauts.',
   ischios: 'Arrière de la cuisse, de la fesse jusqu’au genou. Ils plient le genou et tendent la hanche : soulevé de terre, nordic curl.',
   mollets: 'Arrière de la jambe, sous le genou. Ils poussent sur la pointe des pieds : sauts, course, corde à sauter.' };
-function bpHtml(sel, focus) {
-  const c = {}; (sel || []).forEach(m => { c[m] = 1; }); if (focus) c.__focus = focus;
-  return bodyMap(c, 210) + `<div class="lg" style="text-align:left;margin-top:8px">${focus ? `<b style="color:var(--acc)">${esc(MLAB[focus])}</b> : ${esc(MINFO[focus] || '')}` : 'Touche un muscle pour voir où il se trouve (en jaune).'}</div>`;
+function bpHtml(sel, focus, info) {
+  const c = {}; (sel || []).forEach(m => { c[m] = 1; }); if (focus) c.__focus = focus; info = info || focus;
+  return bodyMap(c, 170) + `<div class="lg" style="text-align:left;margin-top:6px;min-height:38px">${info ? `<b style="color:var(--acc)">${esc(MLAB[info])}</b> : ${esc(MINFO[info] || '')}` : ''}</div>`;
 }
 const CATS = [['muscu', 'Musculation'], ['cardio', 'Cardio'], ['gainage', 'Gainage / abdos'], ['explo', 'Explosivité'], ['combat', 'Combat'], ['calisthenie', 'Calisthénie'], ['mobilite', 'Mobilité']];
 const CAT_DEF = { 'gainage': 'gainage', 'gainage lateral': 'gainage', 'burpees': 'cardio', 'corde a sauter': 'cardio', 'sprawls': 'combat', 'squat saute': 'explo', 'kettlebell swing': 'explo', 'sac de frappe': 'combat', 'power snatch': 'explo',
@@ -864,12 +865,17 @@ function lastWeight(nom) {
   const k = keyOf(nom), r = allResults().filter(r => keyOf(r.exercice) === k && num(r.poids) > 0).sort((a, b) => (a.date + a.saisi_le) < (b.date + b.saisi_le) ? 1 : -1)[0];
   return r ? num(r.poids) : 0;
 }
+function lastConfig(nom) {
+  const k = keyOf(nom), ss = (S.data.seances || []).slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  for (const s of ss) { const x = s.exercices.find(y => keyOf(y.nom) === k && !circOf(y)); if (x) return x; }
+  return null;
+}
 function addExoTo(list, e, after, libre, opts) {
   const it = itemFromLib(e, libre);
   if (libre && list.some(x => x.id === it.id)) { after(it); return; }
-  const f = e.formatId && biblio().formats.find(f => f.id === e.formatId);
-  if (f) applyFormat(it, f);
-  else { it.series = '4'; it.reps = it.type === 'temps' ? '45' : '5'; it.repos = '90'; it.cycle = '150'; it.repos = '0'; }
+  it.series = '4'; it.reps = it.type === 'temps' ? '45' : '5'; it.cycle = '150'; it.repos = '0';
+  const lc = lastConfig(it.nom);
+  if (lc) { if (num(lc.series)) it.series = String(lc.series); if (lc.reps) it.reps = String(lc.reps); if (num(lc.cycle)) { it.cycle = String(lc.cycle); it.repos = '0'; } else { delete it.cycle; it.repos = String(num(lc.repos) || 90); } if (lc.materiel) it.materiel = lc.materiel; }
   if (!it.charge && it.type !== 'temps') { const w = lastWeight(it.nom); if (w) it.charge = String(w); }
   if (opts && opts.series) it.series = String(opts.series);
   if (opts && opts.facon === 'cycle') { it.cycle = it.cycle && num(it.cycle) ? it.cycle : '150'; it.repos = '0'; }
@@ -1135,7 +1141,7 @@ function fieldHtml(x, v) {
   if (x.type === 'calc') return `<div class="plates" data-calc="${x.k}" style="margin:-4px 0 14px">${esc(x.fn(v) ? (x.pre != null ? x.pre : '= ') + x.fn(v) : '')}</div>`;
   if (x.type === 'note') return `<div class="card" style="white-space:pre-line;font-weight:700;line-height:1.7">${esc(x.label)}</div>`;
   if (x.type === 'presets') return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="wrapchips" style="margin:0">${x.opts.map(f => `<button class="chip" data-act="fpreset" data-id="${esc(f.id)}">${esc(f.nom || (f.mode === 'circuit' ? circShort(f) : f.mode === 'cycle' ? f.series + ' × ' + f.reps + ' ⟳ ' + fmtTime(f.travail) : formatLabel(f).split(' · ')[0]))}</button>`).join('')}</div></div>`;
-  if (x.type === 'multi' && x.k === 'muscles' && !x.k2) return fieldHtml(Object.assign({}, x, { k2: 1 }), v).replace(/<\/div><\/div>$/, '</div><div class="card bodycard" id="bp" style="margin-top:10px">' + bpHtml(val, FORM && FORM._lm) + '</div></div>');
+  if (x.type === 'bodyprev') return `<div class="card bodycard bpsticky" id="bp">${bpHtml(v.muscles, null, FORM && FORM._lm)}</div>`;
   if (x.type === 'multi') return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="wrapchips" style="margin:0">${x.opts.map(o => `<button class="chip ${(val || []).includes(o[0]) ? 'on' : ''}" data-act="fmulti" data-k="${x.k}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`;
   if (x.type === 'days') return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="days">${'LMMJVSD'.split('').map((l, i) => `<button class="${(val || []).includes(i + 1) ? 'on' : ''}" data-act="fday" data-k="${x.k}" data-v="${i + 1}">${l}</button>`).join('')}</div></div>`;
   if (x.type === 'step') return `<div class="stepper small"><label>${esc(fLabel(x, v))}</label><div class="ctl"><button data-act="fstep" data-k="${x.k}" data-d="${-x.step}">−</button>
@@ -2222,21 +2228,21 @@ function vLibExos() {
     ${bodyChips()}
     ${L.length ? '' : '<div class="empty">Aucun exercice pour cette partie du corps.</div>'}
     ${byZone(L, G => G.map(e => { const c = `<div class="card erow ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed ? '' : 'data-lpe="libExoForm"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}
-      <div class="grow"><div class="t">${esc(e.nom)}</div><div class="m">${{ charge: 'Poids + reps', reps: 'Reps', temps: 'Durée' }[e.type] || ''}${(e.muscles || []).length ? ' · ' + e.muscles.map(g => MLAB[g] || g).join(', ') : ' · muscles à préciser'}</div></div></div>`; return ed ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join(''))}
+      <div class="grow"><div class="t">${esc(e.nom)}</div><div class="m">${{ charge: 'Avec charge', reps: 'Poids du corps', temps: 'En durée' }[e.type] || ''}${(e.muscles || []).length ? ' · ' + e.muscles.map(g => MLAB[g] || g).join(', ') : ' · muscles à préciser'}</div></div></div>`; return ed ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join(''))}
     ${ed ? '<button class="addtile" data-act="libExoForm">＋ Nouvel exercice</button>' : ''}`;
 }
 function libExoForm(id, after) {
   const b = biblio(), e = id && b.exercices.find(x => x.id === id), isNew = !e;
   openForm({ title: isNew ? 'Nouvel exercice' : e.nom, vals: { materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? e.type : 'charge', cat: e ? catOf(e) : 'muscu', muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '' },
-    fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew }, { k: 'cat', type: 'chips', label: 'Catégorie', opts: b.cats.map(c => [c.id, c.nom]) }, { k: 'type', type: 'chips', label: 'On note…', opts: [['charge', 'Poids + reps'], ['reps', 'Reps (sans poids)'], ['temps', 'Durée']] },
-      { k: 'muscles', type: 'multi', label: 'Muscles travaillés', opts: MUSCLES },
-      { k: 'materiel', type: 'chips', label: 'Matériel par défaut', opts: MATS, when: v => v.type !== 'temps' },
-      { k: 'formatId', type: 'chips', label: 'Format par défaut (ajout en 1 clic)', opts: [['', 'Aucun']].concat(exoFormats().map(f => [f.id, f.nom || formatLabel(f)])) }],
+    fields: [{ k: '_bp', type: 'bodyprev' }, { k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew }, { k: 'cat', type: 'chips', label: 'Catégorie', opts: b.cats.map(c => [c.id, c.nom]) },
+      { k: 'type', type: 'chips', label: 'Type', opts: [['charge', 'Avec charge'], ['reps', 'Poids du corps'], ['temps', 'En durée']] },
+      { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => v.type === 'charge' },
+      { k: 'muscles', type: 'multi', label: 'Muscles travaillés', opts: MUSCLES }],
     onSave: v => {
       const nom = String(v.nom || '').trim(); if (!nom) { toast('Donne un nom'); return false; }
       if (b.exercices.some(x => x !== e && keyOf(x.nom) === keyOf(nom))) { toast('Cet exercice existe déjà'); return false; }
       const old = e ? { nom: e.nom, muscles: (e.muscles || []).join(','), materiel: matOf(e) } : null;
-      const o = Object.assign(e || { id: uid() }, { nom, type: v.type, cat: v.cat, muscles: v.muscles || [], formatId: v.formatId || '', materiel: v.type === 'temps' ? 'aucun' : v.materiel });
+      const o = Object.assign(e || { id: uid() }, { nom, type: v.type, cat: v.cat, muscles: v.muscles || [], formatId: '', materiel: v.type === 'temps' ? 'aucun' : v.materiel });
       if (isNew) b.exercices.push(o);
       else if (old.nom !== o.nom || old.muscles !== o.muscles.join(',') || old.materiel !== o.materiel) propagateExo(old, o);
       saveBiblio('exercices'); haptic(); render(); if (after) after(o);
@@ -2580,7 +2586,9 @@ const ACT = {
     if (f.mode === 'circuit') { Object.assign(v, { prepOn: num(f.prep) > 0, prep: num(f.prep) || 10, cmode: f.cmode || 'temps', tours: f.series, work: f.travail || 45, rest: num(f.repos), trest: num(f.trest), cycle: num(f.cycle) || 180 }); if (!v.nom && f.nom) v.nom = f.nom; drawForm(); haptic(); return; }
     if (f.mode === 'temps') v.duree = f.travail; else if (num(f.reps)) v.reps = num(f.reps);
     v.series = f.series; if (f.mode === 'cycle') { v.facon = 'cycle'; v.cyc = f.travail; } else { v.facon = 'series'; v.repos = f.repos; } drawForm(); haptic(); },
-  fmulti: el => { const a = FORM.vals[el.dataset.k] = (FORM.vals[el.dataset.k] || []).slice(); const i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); if (el.dataset.k === 'muscles') { FORM._lm = el.dataset.v; const bp = $('#bp'); if (bp) bp.innerHTML = bpHtml(a, el.dataset.v); } el.classList.toggle('on', i < 0); },
+  fmulti: el => { const a = FORM.vals[el.dataset.k] = (FORM.vals[el.dataset.k] || []).slice(); const i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); if (el.dataset.k === 'muscles') { const add = i < 0, m = el.dataset.v, bp = $('#bp'); FORM._lm = add ? m : null;
+      if (bp) bp.innerHTML = bpHtml(a, add ? m : null);
+      if (add) { const F0 = FORM; setTimeout(() => { const b2 = $('#bp'); if (FORM === F0 && FORM._lm === m && b2) b2.innerHTML = bpHtml(FORM.vals.muscles, null, m); }, 1200); } } el.classList.toggle('on', i < 0); },
   fday: el => { const a = FORM.vals[el.dataset.k] = (FORM.vals[el.dataset.k] || []).slice(); const d = num(el.dataset.v), i = a.indexOf(d); if (i >= 0) a.splice(i, 1); else a.push(d); el.classList.toggle('on', i < 0); },
   choice: el => { const o = CHOICE && CHOICE[num(el.dataset.n)]; closeSheet(); if (o) o.fn(); },
   pickExo: el => { const e = biblio().exercices.find(x => x.id === el.dataset.id); const fn = PICK; closeSheet(); if (e && fn) fn(e); },

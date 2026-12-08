@@ -378,7 +378,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-50';
+const APP_V = '2026-12-08-52';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -2290,11 +2290,11 @@ function chart(days, type) {
     <text x="${X(days.length - 1)}" y="${H - 6}" fill="#8b95a3" font-size="11" text-anchor="end">${short(days[days.length - 1].date)}</text></svg>`;
 }
 function bestOf(rs, type) { let b = null; rs.forEach(r => { if (!b || scoreOf(r, type) > scoreOf(b, type)) b = r; }); return b; }
-const PATS = [['hanche', 'Hanche et ischios', 6, 10, 'Pour un combattant de MMA : soulever et projeter, finir un double leg, sprawler, se relever contre la cage. C’est aussi ce qui protège les ischios, les muscles qui lâchent le plus en explosivité.'],
-  ['jambes', 'Jambes', 6, 10, 'Pour un combattant de MMA : changements de niveau, pénétration sur double leg, tenir les positions basses et se relever.'],
-  ['tirage', 'Tirage', 8, 14, 'Pour un combattant de MMA : clinch, contrôles, cravates, ramener l’adversaire à soi. Compense aussi le striking, qui pousse toute la semaine.'],
-  ['poussee', 'Poussée', 6, 10, 'Pour un combattant de MMA : frames, repousser contre la cage, puissance des coups.'],
-  ['explo', 'Explosivité', 4, 8, 'Pour un combattant de MMA, la force ne sert que si elle sort vite : projection, sprawl, coup qui part.']];
+const PATS = [['hanche', 'Hanche et ischios', 0, 0, 'Pour un combattant de MMA : soulever et projeter, finir un double leg, sprawler, se relever contre la cage. C’est aussi ce qui protège les ischios, les muscles qui lâchent le plus en explosivité.'],
+  ['jambes', 'Jambes', 0, 0, 'Pour un combattant de MMA : changements de niveau, pénétration sur double leg, tenir les positions basses et se relever.'],
+  ['tirage', 'Tirage', 0, 0, 'Pour un combattant de MMA : clinch, contrôles, cravates, ramener l’adversaire à soi. Compense aussi le striking, qui pousse toute la semaine.'],
+  ['poussee', 'Poussée', 0, 0, 'Pour un combattant de MMA : frames, repousser contre la cage, puissance des coups.'],
+  ['explo', 'Explosivité', 0, 0, 'Pour un combattant de MMA, la force ne sert que si elle sort vite : projection, sprawl, coup qui part.']];
 const PAT_BEST = { hanche: ['souleve de terre', 'hip thrust', 'nordic curl', 'souleve de terre roumain'], jambes: ['squat', 'zercher squat', 'fentes bulgares', 'fentes'], tirage: ['tractions', 'rowing barre', 'rowing haltere'],
   poussee: ['developpe couche', 'dips', 'developpe militaire', 'pompes'], explo: ['kettlebell swing', 'squat saute', 'power snatch'] };
 function patOf(nom) {
@@ -2311,46 +2311,45 @@ function suggestP(p, results) {
 }
 function muscleAdvice(results, since, hist) {
   const wk = results.filter(r => r.date >= since), c = {}; if (hist) results = hist;
-  const BD = {}; wk.forEach(r => { const p = patOf(r.exercice); if (!p || p === 'porte') return; c[p] = (c[p] || 0) + 1;
-    const k = keyOf(r.exercice), o = ((BD[p] = BD[p] || {})[k] = BD[p][k] || { nom: r.exercice, n: 0, days: new Set() }); o.n++; o.days.add(r.date); });
+  const BD = {}; wk.forEach(r => { const p = patOf(r.exercice); if (!p || p === 'porte') return; const w = r.type === 'temps' ? 0.5 : 1; c[p] = (c[p] || 0) + w;
+    const k = keyOf(r.exercice), o = ((BD[p] = BD[p] || {})[k] = BD[p][k] || { nom: r.exercice, n: 0, r: 0, h: w < 1, days: new Set() }); o.n += w; o.r++; o.days.add(r.date); });
   const multi = new Set(wk.map(r => r.date)).size > 1, dayN = iso => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' });
-  const ser = x => x + ' série' + (x > 1 ? 's' : ''), de = nm => (/^[aeiouyéèêàâîôûh]/i.test(nm) ? 'd’' : 'de ') + nm, dayTxt = o => multi ? ' (' + [...o.days].sort().map(dayN).join(', ') + ')' : '';
+  const f = x => String(Math.round(x * 2) / 2).replace('.', ','), ser = x => f(x) + ' série' + (x > 1 ? 's' : ''), de = nm => (/^[aeiouyéèêàâîôûh]/i.test(nm) ? 'd’' : 'de ') + nm, dayTxt = o => multi ? ' (' + [...o.days].sort().map(dayN).join(', ') + ')' : '';
   const exs = pats => pats.flatMap(p => Object.values(BD[p] || {})).sort((a, b) => b.n - a.n);
   const topX = pats => exs(pats)[0];
-  const bdLine = (pats, lab) => { const L = exs(pats); return `<div class="mbd"><b>${lab} :</b> ${L.length ? L.map(o => esc(o.nom) + ' ' + o.n + esc(dayTxt(o))).join(', ') : 'aucun'}</div>`; };
-  const swap = (pats, to, want) => { const t = topX(pats); if (!t || !to) return []; const N = Math.max(1, Math.min(t.n, want));
+  const bdLine = (pats, lab) => { const L = exs(pats); return `<div class="mbd"><b>${lab} :</b> ${L.length ? L.map(o => esc(o.nom) + ' ' + o.r + (o.h ? ' maintien' + (o.r > 1 ? 's' : '') : '') + esc(dayTxt(o))).join(', ') : 'aucun'}</div>`; };
+  const swap = (pats, to, want) => { const t = topX(pats); if (!t || !to) return []; if (t.h) { const N = Math.max(2, Math.min(t.r, want * 2)), M = Math.max(1, Math.ceil(N / 2));
+    return [`Remplace ${N} maintien${N > 1 ? 's' : ''} ${de(t.nom)}${dayTxt(t)} par ${ser(M)} ${de(to)}`]; } const N = Math.max(1, Math.min(t.r, want));
     return [`Remplace ${ser(N)} ${de(t.nom)}${dayTxt(t)} par ${ser(N)} ${de(to)}`]; };
   const n = k => c[k] || 0, total = Object.values(c).reduce((a, b) => a + b, 0);
   if (!wk.length) return '';
   const P = Object.fromEntries(PATS.map(x => [x[0], x]));
-  const st = k => n(k) > P[k][3] ? 'high' : n(k) >= P[k][2] ? 'good' : 'low';
-  const head = `<div class="mchips">${PATS.map(([k, l, mn, mx]) => `<span class="mchip ${st(k)}">${l} <b>${n(k)}</b><i>(${mn} à ${mx})</i></span>`).join('')}</div>`;
-  const note = `<div class="mnote">Chiffre = séries prévues sur la semaine. Entre parenthèses : objectif pour un combattant de haut niveau qui fait du MMA tous les jours. Vert = dans l’objectif, jaune = en dessous, bleu = au-dessus. Gainage, poigne, mollets, cou, portés et cardio sont suivis à part.</div>`;
+  const st = k => n(k) ? '' : 'low';
+  const head = `<div class="mchips">${PATS.map(([k, l, mn, mx]) => `<span class="mchip ${st(k)}">${l} <b>${f(n(k))}</b></span>`).join('')}</div>`;
+  const note = `<div class="mnote">Séries prévues sur la semaine. Les maintiens (planche, dips hold…) comptent pour une demi-série : un maintien au poids du corps ne vaut pas une série lourde. Gainage, poigne, mollets, cou, portés et cardio sont suivis à part.</div>`;
   const frame = `<div class="mframe">Ces conseils visent la performance en MMA de haut niveau : être plus fort, plus explosif et moins souvent blessé en combat. Pas le volume musculaire ni l’esthétique.</div>`;
   if (total < 6) return `<div class="card madv">${frame}${head}<div class="mline">Pas encore assez de séries cette semaine pour juger l’équilibre.</div>${note}</div>`;
   const push = n('poussee'), pull = n('tirage'), hip = n('hanche'), sq = n('jambes'), up = push + pull, low = hip + sq + n('explo');
   const bad = [], good = [], cov = new Set();
   if (push + pull >= 3) {
     if (push > pull) { const ex = suggestP('tirage', results), dif = push - pull;
-      bad.push({ t: 'Plus de poussée que de tirage', d: `${push} séries de poussée contre ${pull} de tirage. Pour un combattant de MMA, le striking pousse déjà les épaules vers l’avant toute la semaine : en muscu il faut l’inverse, au moins autant de tirage, idéalement plus. Sinon les épaules s’enroulent et se blessent.`, ex,
+      bad.push({ t: 'Plus de poussée que de tirage', d: `${f(push)} séries de poussée contre ${f(pull)} de tirage. Pour un combattant de MMA, le striking pousse déjà les épaules vers l’avant toute la semaine : en muscu il faut l’inverse, au moins autant de tirage, idéalement plus. Sinon les épaules s’enroulent et se blessent.`, ex,
         bd: bdLine(['poussee'], 'Poussée') + bdLine(['tirage'], 'Tirage'), act: push > P.poussee[3] ? swap(['poussee'], ex[0], Math.ceil(dif / 2)).concat(ex[0] ? [`Ou ajoute ${ser(dif)} ${de(ex[0])}`] : []) : (ex[0] ? [`Ajoute ${ser(Math.max(dif, P.tirage[2] - pull))} ${de(ex[0])}`] : []) }); cov.add('tirage'); }
-    else if (pull <= 2.5 * Math.max(push, 1)) good.push(`Plus de tirage que de poussée (${pull} contre ${push}) : c’est le bon déséquilibre pour un combattant de MMA, qui pousse déjà beaucoup en striking.`);
+    else if (pull <= 2.5 * Math.max(push, 1)) good.push(`Plus de tirage que de poussée (${f(pull)} contre ${f(push)}) : c’est le bon déséquilibre pour un combattant de MMA, qui pousse déjà beaucoup en striking.`);
   }
   if (up >= 4 && up > 1.5 * low) { const ex = suggestP(hip <= sq ? 'hanche' : 'jambes', results), dif = up - low;
-    bad.push({ t: 'Plus de haut du corps que de bas', d: `${low} séries de jambes, hanches et explosivité contre ${up} pour le haut. Pour un combattant de MMA, la puissance part du sol : projections, sprawl, coups. Le bas doit avoir au moins autant de séries que le haut.`, ex,
+    bad.push({ t: 'Plus de haut du corps que de bas', d: `${f(low)} séries de jambes, hanches et explosivité contre ${f(up)} pour le haut. Pour un combattant de MMA, la puissance part du sol : projections, sprawl, coups. Le bas doit avoir au moins autant de séries que le haut.`, ex,
       bd: bdLine(['poussee', 'tirage'], 'Haut') + bdLine(['hanche', 'jambes', 'explo'], 'Bas'), act: (push > P.poussee[3] || pull > P.tirage[3]) ? swap([push > P.poussee[3] ? 'poussee' : 'tirage'], ex[0], Math.ceil(dif / 2)).concat(ex[0] ? [`Ou ajoute ${ser(dif)} ${de(ex[0])}`] : []) : (ex[0] ? [`Ajoute ${ser(dif)} ${de(ex[0])}`] : []) }); cov.add('hanche'); cov.add('jambes'); }
   else if (sq >= 3 && sq > 2 * hip) { const ex = suggestP('hanche', results);
-    bad.push({ t: 'Beaucoup de squat, peu de hanche', d: `${sq} séries de squat contre ${hip} d’extension de hanche. Pour un combattant de MMA, soulevé de terre et hip thrust sont les mouvements clés de la lutte ; et des ischios faibles par rapport aux quadriceps se déchirent.`, ex,
+    bad.push({ t: 'Beaucoup de squat, peu de hanche', d: `${f(sq)} séries de squat contre ${f(hip)} d’extension de hanche. Pour un combattant de MMA, soulevé de terre et hip thrust sont les mouvements clés de la lutte ; et des ischios faibles par rapport aux quadriceps se déchirent.`, ex,
       bd: bdLine(['jambes'], 'Jambes') + bdLine(['hanche'], 'Hanche'), act: (sq > P.jambes[3] ? swap(['jambes'], ex[0], Math.ceil((sq - 2 * hip) / 3)) : []).concat(ex[0] ? [`Ou ajoute ${ser(Math.ceil(sq / 2 - hip))} ${de(ex[0])}`] : []) }); cov.add('hanche'); }
-  else if (low >= up && low >= 4) good.push(`Autant ou plus de bas que de haut (${low} contre ${up}) : pour un combattant de MMA, c’est là que se trouve la puissance.`);
-  const weak = PATS.filter(([k]) => !cov.has(k) && st(k) === 'low').map(([k, l, mn, , why]) => { const ex = suggestP(k, results); return { t: k === 'explo' && !n(k) ? 'Pas d’explosivité cette semaine' : l + ' insuffisant', d: `${n(k)} série${n(k) > 1 ? 's' : ''}, objectif ${P[k][2]} à ${P[k][3]}. ${why}`, ex,
-    bd: n(k) ? bdLine([k], l) : '', act: ex[0] ? [`Ajoute ${ser(mn - n(k))} ${de(ex[0])}${ex[1] ? ' ou ' + de(ex[1]) : ''}`] : [] }; });
-  const over = PATS.filter(([k, , , mx]) => n(k) > mx * 1.5).map(([k, l, , mx]) => { const t = topX([k]); return { t: 'Beaucoup de ' + l.toLowerCase(), d: `${n(k)} séries, objectif ${P[k][2]} à ${mx}. Pour un athlète de haut niveau qui fait du MMA tous les jours, au-delà le gain de force est faible et la fatigue se paie en lutte et en sparring.`, ex: [], bd: bdLine([k], l), act: t ? [`Enlève ${ser(Math.min(t.n, n(k) - mx))} ${de(t.nom)}${dayTxt(t)}`] : [] }; });
-  const items = bad.concat(weak, over).slice(0, 4);
+  else if (low >= up && low >= 4) good.push(`Autant ou plus de bas que de haut (${f(low)} contre ${f(up)}) : pour un combattant de MMA, c’est là que se trouve la puissance.`);
+  const weak = PATS.filter(([k]) => !cov.has(k) && !n(k)).map(([k, l, , , why]) => { const ex = suggestP(k, results); return { t: k === 'explo' ? 'Pas d’explosivité cette semaine' : 'Pas de ' + l.toLowerCase() + ' cette semaine', d: why, ex,
+    act: ex[0] ? [`Ajoute 3 à 4 séries ${de(ex[0])}${ex[1] ? ' ou ' + de(ex[1]) : ''}`] : [] }; });
+  const items = bad.concat(weak).slice(0, 4);
   if (!wk.some(r => musclesOf({ exercice: r.exercice })[0] === 'cou')) items.push({ t: 'Pas de travail du cou', d: 'Pour un combattant de MMA, un cou fort encaisse mieux les coups, réduit le risque de K.-O. et résiste aux cravates et au clinch. Vise 3 à 6 séries par semaine.', ex: [], act: (() => { const e = biblio().exercices.filter(e => musclesOf(e)[0] === 'cou').map(e => e.nom); return e[0] ? [`Ajoute 3 séries ${de(e[0])}`] : []; })() });
   const heavy = wk.filter(r => r.type === 'charge' && num(r.reps) > 0 && patOf(r.exercice) && patOf(r.exercice) !== 'explo').map(r => num(r.reps)).sort((a, b) => a - b);
   if (heavy.length >= 6 && heavy[Math.floor(heavy.length / 2)] >= 10) items.push({ t: 'Séries trop légères pour de la force', d: 'La plupart de tes séries avec charge dépassent 10 répétitions. Pour un combattant de MMA, la muscu vient en complément et sert surtout la force et la puissance : sur les gros mouvements, vise des séries lourdes de 3 à 6 répétitions. L’endurance musculaire, les entraînements de combat s’en chargent déjà.', ex: [] });
-  if (total > 55) items.push({ t: 'Grosse semaine de muscu', d: `${total} séries. Pour un combattant de MMA qui s’entraîne tous les jours, au-delà d’environ 55 la récupération empiète sur la lutte et les sparrings. Si la semaine de combat est chargée, mieux vaut moins de séries mais plus lourdes.`, ex: [], act: (() => { const t = topX(PATS.map(x => x[0])); return t ? [`Enlève ${ser(total - 55)}, par exemple sur ${t.nom}${dayTxt(t)} (${ser(t.n)})`] : []; })() });
   const verdict = items.length ? `<div class="mverd warn">${items.length} point${items.length > 1 ? 's' : ''} à corriger</div>` : `<div class="mverd ok">Semaine équilibrée</div>`;
   const itemH = items.map(i => `<div class="mitem"><b>${esc(i.t)}</b><div>${esc(i.d)}</div>${i.bd || ''}${(i.act || []).length ? `<div class="mact">${i.act.map((a, j) => `<div>${esc(j ? a : a.replace(/^Ou a/, 'A'))}</div>`).join('')}</div>` : i.ex.length ? `<div class="mex">À ajouter : ${esc(i.ex.join(', '))}</div>` : ''}</div>`).join('');
   return `<div class="card madv">${frame}${verdict}${head}${itemH}${good.map(t => `<div class="mline good">${esc(t)}</div>`).join('')}${note}</div>`;

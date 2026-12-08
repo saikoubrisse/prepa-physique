@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-67';
+const APP_V = '2026-12-08-68';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1364,6 +1364,7 @@ function render() {
     else if (r === 'exo') { html = vExo(parts[1], parts[2]); tab = 'seances'; }
     else if (r === 'scores') { html = vScores(parts[1]); tab = 'seances'; }
     else if (r === 'timer') html = vTimer();
+    else if (r === 'hist') { html = vHist(parts[1]); tab = 'classement'; }
     else if (r === 'semaine') { html = vSemaine(parts[1]); tab = 'seances'; }
     else if (r === 'apercu') { html = vApercu(parts[1], parts[2]); tab = 'seances'; }
     else if (r === 'progres' && parts[1]) { html = vProgresDetail(allResults(), parts[1], '#/classement', true, 'Performances'); tab = 'classement'; }
@@ -2448,7 +2449,7 @@ function vProgresDetail(results, key, base, canDelete, backLabel) {
 function vClassement(key) {
   const C = S.data.classement || [];
   const mine = allResults();
-  let h = '<h1 class="h1">Performances</h1>' + lastPerfsHtml(mine) + (mine.length ? '<h2 class="h2sec">Mes progrès</h2>' + vProgres(mine, '#/progres', '') : '<div class="empty">Tes performances apparaîtront dès que tu auras noté tes premiers scores.</div>');
+  let h = '<h1 class="h1">Performances</h1>' + lastPerfsHtml(mine) + lastSessionsHtml(mine) + (mine.length ? '<h2 class="h2sec">Mes progrès</h2>' + vProgres(mine, '#/progres', '') : '<div class="empty">Tes performances apparaîtront dès que tu auras noté tes premiers scores.</div>');
   if (!C.length) return h;
   h += '<h2 class="h2sec">Le groupe</h2>';
   key = key || LS.get('clKey', '');
@@ -2476,6 +2477,22 @@ function sumSets(day, type) {
   if (type === 'temps') return day.length + ' × ' + fmtTime(num(r0.duree));
   if (type === 'charge') return day.length + ' × ' + num(r0.reps) + ' rép. à ' + fmtKg(num(r0.poids)) + ' kg';
   return day.length + ' × ' + num(r0.reps) + ' rép.' + (num(r0.poids) > 0 ? ' (lest ' + fmtKg(num(r0.poids)) + ' kg)' : '');
+}
+function lastSessionsHtml(results) {
+  const G = {}; results.forEach(r => { const g = G[r.seance_id] = G[r.seance_id] || { sid: r.seance_id, date: r.date, t: '', ex: [] }; if ((r.saisi_le || '') > g.t) g.t = r.saisi_le || ''; if (!g.ex.includes(r.exercice)) g.ex.push(r.exercice); });
+  const L = Object.values(G).sort((a, b) => (b.date + b.t).localeCompare(a.date + a.t)).slice(0, 6); if (!L.length) return '';
+  return '<h2 class="h2sec">Mes dernières séances</h2><div class="card tccard" style="padding:4px 16px">' + L.map(g => { const se = findSeance(g.sid);
+    return `<a class="lrow" href="#/hist/${encodeURIComponent(g.sid)}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(se ? se.titre : 'Séance supprimée')}</div><div class="m"><span style="text-transform:capitalize">${fmtDate(g.date, true)}</span> · ${esc(g.ex.join(', '))}</div></div><span class="chev">›</span></a>`; }).join('') + '</div>';
+}
+function vHist(sid) {
+  const se = findSeance(sid), R = allResults().filter(r => r.seance_id === sid);
+  const back = '<a class="back" href="#/classement">' + esc(lbl('nav_classement')) + '</a>';
+  if (!R.length) return back + '<div class="empty">Aucune perf pour cette séance.</div>';
+  const byX = {}; R.forEach(r => { (byX[r.exercice_id] = byX[r.exercice_id] || []).push(r); });
+  return back + `<h1 class="h1">${esc(se ? se.titre : 'Séance supprimée')}</h1><div class="sub" style="text-transform:capitalize">${fmtDate(R[0].date, true)}</div>
+    ${Object.entries(byX).map(([eid, L]) => `<div class="card"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(L[0].exercice)}</div><div class="sets">${L.sort(bySerie).map(r => esc(setLabel(r))).join(' · ')}</div></div>
+      <button class="btn ghost" style="width:auto;padding:8px 14px;margin:0" data-act="histDel" data-sid="${esc(sid)}" data-eid="${esc(eid)}" data-n="${esc(L[0].exercice)}">Supprimer</button></div></div>`).join('')}
+    ${se ? `<a class="btn big" href="#/scores/${encodeURIComponent(sid)}">Modifier mes performances</a><a class="btn ghost" href="#/seance/${encodeURIComponent(sid)}">Ouvrir la séance</a>` : ''}`;
 }
 function lastPerfsHtml(results) {
   const G = groupByKey(results); if (!G.length) return '';
@@ -2776,6 +2793,7 @@ const ACT = {
   partDel: async el => { const sid = el.dataset.id, em = el.dataset.e; if (!em) return toast('Recharge l’app pour pouvoir retirer'); if (!(await ask('Retirer ' + el.dataset.p + ' de la séance ? Ses performances de cette séance seront aussi effacées.', 'Retirer'))) { if (PARTDRAW) PARTDRAW(); return; }
     const g = (S.data.ensemble || {})[sid]; if (g) S.data.ensemble[sid] = g.filter(p => p.email !== em); S.data.classement = (S.data.classement || []).filter(r => !(r.seance_id === sid && r.email === em));
     LS.set('data', S.data); sendOut('retirerParticipant', { seance_id: sid, email: em }, 'p:' + sid + ':' + em); haptic(); render(); if (PARTDRAW) PARTDRAW(); },
+  histDel: async el => { if (!(await ask('Supprimer tes perfs de ' + el.dataset.n + ' pour cette séance ?', 'Supprimer'))) return; exoResult({ id: el.dataset.sid }, { id: el.dataset.eid }, null); render(); },
   altPick: el => { const m = LS.get('altsel', {}); m[el.dataset.k] = el.dataset.n; LS.set('altsel', m); W = null; SC = null; haptic(); render(); },
   scTog: el => { const v = SC && SC.v[el.dataset.id]; if (!v) return; v.on = !v.on; haptic(); render(); },
   joinSeance: el => { const s = findSeance(el.dataset.id); if (s) rejoindre(s, el.dataset.go); },

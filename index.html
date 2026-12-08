@@ -375,7 +375,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-31';
+const APP_V = '2026-12-08-32';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -564,17 +564,17 @@ function addLibre() {
   LS.set('libre', all);
   location.hash = '#/exo/' + encodeURIComponent(sid) + '/' + encodeURIComponent(id);
 }
-const HEAD='<circle cx="50" cy="14" r="9.5"/><rect x="45.5" y="22" width="9" height="9" rx="3"/>';
+const HEAD='<circle cx="50" cy="14" r="9.5"/>', NECK='<rect x="45.5" y="22" width="9" height="9" rx="3"/>';
 const HANDS='<circle cx="19" cy="97" r="4"/><circle cx="81" cy="97" r="4"/>';
 const FEET='<ellipse cx="41" cy="172" rx="6" ry="3.5"/><ellipse cx="59" cy="172" rx="6" ry="3.5"/>';
 const ARMS_UP=y=>`<ellipse cx="25" cy="${y}" rx="6" ry="11"/><ellipse cx="75" cy="${y}" rx="6" ry="11"/>`;
 const FOREARMS='<ellipse cx="21" cy="81" rx="5" ry="12"/><ellipse cx="79" cy="81" rx="5" ry="12"/>';
 const DELTS='<ellipse cx="31" cy="39" rx="9" ry="8"/><ellipse cx="69" cy="39" rx="9" ry="8"/>';
-const BODY_FRONT=[[null,HEAD],['epaules',DELTS],['pectoraux','<rect x="36" y="32" width="13.5" height="19" rx="5"/><rect x="50.5" y="32" width="13.5" height="19" rx="5"/>'],
+const BODY_FRONT=[[null,HEAD],['cou',NECK],['epaules',DELTS],['pectoraux','<rect x="36" y="32" width="13.5" height="19" rx="5"/><rect x="50.5" y="32" width="13.5" height="19" rx="5"/>'],
  ['biceps',ARMS_UP(58)],['avant_bras',FOREARMS],[null,HANDS],['abdos','<rect x="40" y="53" width="20" height="30" rx="6"/>'],
  [null,'<rect x="38" y="84" width="24" height="12" rx="5"/>'],['quadriceps','<ellipse cx="42.5" cy="115" rx="8" ry="19"/><ellipse cx="57.5" cy="115" rx="8" ry="19"/>'],
  [null,'<rect x="37" y="136" width="9" height="32" rx="4.5"/><rect x="54" y="136" width="9" height="32" rx="4.5"/>'+FEET]];
-const BODY_BACK=[[null,HEAD],['trapezes','<path d="M38 30 L62 30 L57 46 L43 46 Z"/>'],['epaules',DELTS],
+const BODY_BACK=[[null,HEAD],['cou',NECK],['trapezes','<path d="M38 30 L62 30 L57 46 L43 46 Z"/>'],['epaules',DELTS],
  ['dos','<path d="M37 41 L48 48 L48 69 L40 65 Q35 54 37 41 Z"/><path d="M63 41 L52 48 L52 69 L60 65 Q65 54 63 41 Z"/>'],
  ['triceps',ARMS_UP(58)],['avant_bras',FOREARMS],[null,HANDS],['lombaires','<rect x="42" y="70" width="16" height="13" rx="4"/>'],
  ['fessiers','<ellipse cx="43" cy="93" rx="8" ry="8.5"/><ellipse cx="57" cy="93" rx="8" ry="8.5"/>'],
@@ -588,9 +588,10 @@ function bodyMap(counts,h){
   return `<svg class="bodymap" viewBox="0 0 210 186" style="height:${h||170}px;width:auto;display:block;margin:0 auto"><g>${fig(BODY_FRONT)}</g><g transform="translate(110 0)">${fig(BODY_BACK)}</g><text x="50" y="185" fill="#8b95a3" font-size="9" text-anchor="middle">Face</text><text x="160" y="185" fill="#8b95a3" font-size="9" text-anchor="middle">Dos</text></svg>`;
 }
 
-const MUSCLES = [['pectoraux', 'Pectoraux'], ['epaules', 'Épaules'], ['biceps', 'Biceps'], ['triceps', 'Triceps'], ['avant_bras', 'Avant-bras'], ['abdos', 'Abdos'], ['dos', 'Dos'], ['trapezes', 'Trapèzes'], ['lombaires', 'Lombaires'], ['fessiers', 'Fessiers'], ['quadriceps', 'Quadriceps'], ['ischios', 'Ischios'], ['mollets', 'Mollets']];
+const MUSCLES = [['cou', 'Cou'], ['pectoraux', 'Pectoraux'], ['epaules', 'Épaules'], ['biceps', 'Biceps'], ['triceps', 'Triceps'], ['avant_bras', 'Avant-bras'], ['abdos', 'Abdos'], ['dos', 'Dos'], ['trapezes', 'Trapèzes'], ['lombaires', 'Lombaires'], ['fessiers', 'Fessiers'], ['quadriceps', 'Quadriceps'], ['ischios', 'Ischios'], ['mollets', 'Mollets']];
 const MLAB = Object.fromEntries(MUSCLES);
 const MINFO = {
+  cou: 'Les muscles du cou. Ils tiennent la tête et encaissent les chocs : moins de K.-O., moins de blessures en clinch et sur les cravates.',
   pectoraux: 'Devant du torse. Ils poussent les bras vers l’avant : pompes, développé couché, dips.',
   epaules: 'Les deltoïdes : l’arrondi en haut du bras. Ils lèvent le bras dans toutes les directions : développé militaire, handstand.',
   biceps: 'Devant du bras, entre l’épaule et le coude. Ils plient le coude : curl, tractions.',
@@ -615,7 +616,7 @@ const CAT_DEF = { 'gainage': 'gainage', 'gainage lateral': 'gainage', 'burpees':
   'muscle-up': 'calisthenie', 'l-sit': 'calisthenie', 'dragon flag': 'calisthenie', 'human flag': 'calisthenie', 'skin the cat': 'calisthenie', 'pompes pseudo-planche': 'calisthenie' };
 const catOf = e => e.cat || CAT_DEF[keyOf(e.nom)] || (e.type === 'temps' ? 'cardio' : 'muscu');
 const BODY = [['tous', 'Tous', []], ['jambes', 'Jambes', ['quadriceps', 'ischios', 'fessiers', 'mollets']], ['pecs', 'Pectoraux', ['pectoraux']], ['dos', 'Dos', ['dos', 'trapezes', 'lombaires']],
-  ['epaules', 'Épaules', ['epaules']], ['bras', 'Bras', ['biceps', 'triceps', 'avant_bras']], ['abdos', 'Abdos', ['abdos']]];
+  ['epaules', 'Épaules', ['epaules']], ['bras', 'Bras', ['biceps', 'triceps', 'avant_bras']], ['abdos', 'Abdos', ['abdos']], ['cou', 'Cou', ['cou']]];
 let BODYF = 'tous';
 function bodyFilter(list) { const f = BODY.find(b => b[0] === BODYF); return !f || !f[2].length ? list : list.filter(e => musclesOf(e).some(m => f[2].includes(m))); }
 function bodyChips() { const cur = BODYF; return `<div class="chips" data-keep="bf">${BODY.map(b => `<button class="chip ${cur === b[0] ? 'on' : ''}" data-act="bodyF" data-f="${b[0]}">${b[1]}</button>`).join('')}</div>`; }
@@ -623,13 +624,13 @@ const ZONES = [['haut', 'Haut du corps'], ['bas', 'Bas du corps'], ['entier', 'C
 const ZONE_DEF = { 'souleve de terre': 'bas', 'deadlift': 'bas', 'souleve de terre trap bar': 'bas', 'deadlift trap bar': 'bas', 'zercher squat': 'bas', 'kettlebell swing': 'bas', 'farmer walk (trap bar)': 'entier', 'power snatch': 'entier', 'burpees': 'entier', 'sprawls': 'entier', 'sac de frappe': 'entier', 'l-sit': 'tronc', 'front lever': 'haut', 'back lever': 'haut', 'human flag': 'haut', 'skin the cat': 'haut', 'planche': 'haut', 'handstand': 'haut', 'maintien aux dips (support hold)': 'haut', 'pistol squat': 'bas', 'asian squat (squat profond)': 'bas' };
 function zoneOf(e) {
   if (e.zone) return e.zone; const d = ZONE_DEF[keyOf(e.nom)]; if (d) return d;
-  const m = musclesOf(e), U = ['pectoraux', 'epaules', 'biceps', 'triceps', 'avant_bras', 'dos', 'trapezes'], L = ['fessiers', 'quadriceps', 'ischios', 'mollets'];
+  const m = musclesOf(e), U = ['cou', 'pectoraux', 'epaules', 'biceps', 'triceps', 'avant_bras', 'dos', 'trapezes'], L = ['fessiers', 'quadriceps', 'ischios', 'mollets'];
   const u = m.filter(x => U.includes(x)).length, l = m.filter(x => L.includes(x)).length;
   if (!u && !l) return 'tronc'; if (u > l) return 'haut'; if (l > u) return 'bas'; return 'entier';
 }
-const GROUPS = [['haut', 'Haut du corps', [['pecs', 'Pectoraux'], ['dos', 'Dos'], ['epaules', 'Épaules'], ['bras', 'Bras']]], ['bas', 'Bas du corps', [['jambes', 'Jambes']]], ['tronc', 'Tronc', [['abdos', 'Abdos / gainage']]], ['entier', 'Corps entier', [['entier', 'Cardio, explosivité, combat']]]];
-const M2G = { pectoraux: 'pecs', dos: 'dos', trapezes: 'dos', lombaires: 'dos', epaules: 'epaules', biceps: 'bras', triceps: 'bras', avant_bras: 'bras', quadriceps: 'jambes', ischios: 'jambes', fessiers: 'jambes', mollets: 'jambes', abdos: 'abdos' };
-const GROUP_DEF = { 'dips': 'pecs', 'corde a sauter': 'entier', 'skin the cat': 'dos', 'suspension barre (dead hang)': 'dos' };
+const GROUPS = [['haut', 'Haut du corps', [['pecs', 'Pectoraux'], ['dos', 'Dos'], ['epaules', 'Épaules'], ['bras', 'Bras'], ['cou', 'Cou']]], ['bas', 'Bas du corps', [['jambes', 'Jambes']]], ['tronc', 'Tronc', [['abdos', 'Abdos / gainage']]], ['entier', 'Corps entier', [['entier', 'Cardio, explosivité, combat']]]];
+const M2G = { cou: 'cou', pectoraux: 'pecs', dos: 'dos', trapezes: 'dos', lombaires: 'dos', epaules: 'epaules', biceps: 'bras', triceps: 'bras', avant_bras: 'bras', quadriceps: 'jambes', ischios: 'jambes', fessiers: 'jambes', mollets: 'jambes', abdos: 'abdos' };
+const GROUP_DEF = { 'shrugs avec harnais de cou': 'cou', 'dips': 'pecs', 'corde a sauter': 'entier', 'skin the cat': 'dos', 'suspension barre (dead hang)': 'dos' };
 function groupOf(e) {
   if (e.groupe) return e.groupe; const d = GROUP_DEF[keyOf(e.nom)]; if (d) return d;
   const z = zoneOf(e);
@@ -690,8 +691,9 @@ const DEFAULT_LIB = [['Développé couché', 'charge', 'pectoraux,triceps,epaule
   ['Handstand', 'temps', 'epaules,triceps,abdos,avant_bras'], ['Back lever', 'temps', 'dos,epaules,pectoraux,abdos'], ['Pistol squat', 'reps', 'quadriceps,fessiers,abdos'],
   ['Suspension barre (dead hang)', 'temps', 'avant_bras,dos,epaules'], ['Asian squat (squat profond)', 'temps', 'quadriceps,fessiers,mollets,lombaires'], ['Maintien aux dips (support hold)', 'temps', 'triceps,pectoraux,epaules,abdos'],
   ['Zercher squat', 'charge', 'quadriceps,fessiers,abdos,lombaires,biceps,trapezes'], ['Muscle-up', 'reps', 'dos,biceps,triceps,pectoraux,avant_bras'], ['L-sit', 'temps', 'abdos,triceps,quadriceps'],
-  ['Dragon flag', 'reps', 'abdos,lombaires'], ['Human flag', 'temps', 'epaules,dos,abdos,avant_bras'], ['Skin the cat', 'reps', 'epaules,dos,abdos'], ['Pompes pseudo-planche', 'reps', 'pectoraux,epaules,triceps,avant_bras']];
-const LIB_V = 8;
+  ['Dragon flag', 'reps', 'abdos,lombaires'], ['Human flag', 'temps', 'epaules,dos,abdos,avant_bras'], ['Skin the cat', 'reps', 'epaules,dos,abdos'], ['Pompes pseudo-planche', 'reps', 'pectoraux,epaules,triceps,avant_bras'], ['Extension de cou au harnais', 'charge', 'cou,trapezes'], ['Flexion de cou au harnais', 'charge', 'cou'], ['Flexion latérale de cou au harnais', 'charge', 'cou,trapezes'],
+  ['Rotation de cou au harnais', 'charge', 'cou'], ['Isométrie de cou au harnais', 'charge', 'cou,trapezes'], ['Shrugs avec harnais de cou', 'charge', 'trapezes,cou,avant_bras']];
+const LIB_V = 9;
 const DEFAULT_CIRCUITS = [{ nom: 'Circuit training', mode: 'circuit', cmode: 'temps', series: 6, travail: 45, repos: 15, trest: 15, cycle: 180 }, { nom: 'Tabata', mode: 'circuit', cmode: 'temps', series: 8, travail: 20, repos: 10, trest: 10, cycle: 180 }, { nom: 'Enchaînement', mode: 'circuit', cmode: 'reps', series: 4, travail: 45, repos: 0, trest: 0, cycle: 180 }];
 function fixCycles(list, gc) {
   let ch = false; (list || []).forEach(x => { if (num(x.cycle)) return; const c = num(gc) || (num(x.repos) === 150 ? 150 : 0); if (c) { x.cycle = String(c); x.repos = '0'; ch = true; } }); return ch;
@@ -846,8 +848,8 @@ function openFormatPicker(item, after, extra) {
     .concat(isCoach() ? [{ label: '＋ Nouveau format', fn: () => formatForm(null, f => { applyFormat(item, f); after(); }) }] : [])
     .concat(extra || []));
 }
-const MATS = [['barre', 'Barre'], ['trapbar', 'Trap bar'], ['halteres', 'Haltères'], ['lest', 'Ceinture de lest'], ['aucun', 'Autre']];
-const MAT_DEF = { 'developpe couche': 'barre', 'squat': 'barre', 'zercher squat': 'barre', 'souleve de terre': 'barre', 'developpe militaire': 'barre', 'rowing barre': 'barre', 'hip thrust': 'barre',
+const MATS = [['barre', 'Barre'], ['trapbar', 'Trap bar'], ['halteres', 'Haltères'], ['lest', 'Ceinture de lest'], ['harnais', 'Harnais de cou'], ['aucun', 'Autre']];
+const MAT_DEF = { 'extension de cou au harnais': 'harnais', 'flexion de cou au harnais': 'harnais', 'flexion laterale de cou au harnais': 'harnais', 'rotation de cou au harnais': 'harnais', 'isometrie de cou au harnais': 'harnais', 'shrugs avec harnais de cou': 'harnais', 'developpe couche': 'barre', 'squat': 'barre', 'zercher squat': 'barre', 'souleve de terre': 'barre', 'developpe militaire': 'barre', 'rowing barre': 'barre', 'hip thrust': 'barre',
   'power snatch': 'barre', 'deadlift': 'barre', 'bench press': 'barre', 'souleve de terre trap bar': 'trapbar', 'deadlift trap bar': 'trapbar', 'farmer walk (trap bar)': 'trapbar', 'fentes': 'barre', 'fentes bulgares': 'halteres', 'curl biceps': 'halteres', 'extension triceps': 'halteres', 'tractions': 'lest', 'dips': 'lest', 'muscle-up': 'lest' };
 function matOf(x) {
   if (typeof x === 'string') x = { nom: x };
@@ -2159,7 +2161,7 @@ const PATS = [['hanche', 'Hanche', 3, 6, 'Pour un combattant de MMA : soulever e
   ['tirage', 'Tirage', 3, 6, 'Pour un combattant de MMA : clinch, contrôles, cravates, ramener l’adversaire à soi. Compense aussi le striking, qui pousse toute la semaine.'],
   ['poussee', 'Poussée', 2, 5, 'Pour un combattant de MMA : frames, repousser contre la cage, puissance des coups.'],
   ['explo', 'Explosivité', 2, 4, 'Pour un combattant de MMA, la force ne sert que si elle sort vite : projection, sprawl, coup qui part.']];
-const PAT_DEF = { 'kettlebell swing': 'explo', 'power snatch': 'explo', 'squat saute': 'explo', 'souleve de terre': 'hanche', 'souleve de terre roumain': 'hanche', 'hip thrust': 'hanche', 'nordic curl': 'hanche',
+const PAT_DEF = { 'shrugs avec harnais de cou': '', 'kettlebell swing': 'explo', 'power snatch': 'explo', 'squat saute': 'explo', 'souleve de terre': 'hanche', 'souleve de terre roumain': 'hanche', 'hip thrust': 'hanche', 'nordic curl': 'hanche',
   'fentes bulgares': 'jambes', 'zercher squat': 'jambes', 'handstand push-up': 'poussee', 'planche': 'poussee', 'pompes pseudo-planche': 'poussee', 'front lever': 'tirage', 'back lever': 'tirage', 'muscle-up': 'tirage',
   'farmer walk (trap bar)': '', 'burpees': '', 'sprawls': '', 'asian squat (squat profond)': '', 'l-sit': '', 'skin the cat': '', 'suspension barre (dead hang)': '', 'human flag': '', 'handstand': '', 'maintien aux dips (support hold)': '' };
 const PAT_BEST = { hanche: ['souleve de terre', 'hip thrust', 'nordic curl', 'souleve de terre roumain'], jambes: ['squat', 'zercher squat', 'fentes bulgares', 'fentes'], tirage: ['tractions', 'rowing barre', 'rowing haltere'],
@@ -2198,6 +2200,7 @@ function muscleAdvice(results, since) {
   else if (low >= up && low >= 4) good.push(`Autant ou plus de bas que de haut (${low} contre ${up}) : pour un combattant de MMA, c’est là que se trouve la puissance.`);
   const weak = PATS.filter(([k]) => !cov.has(k) && st(k) === 'low').map(([k, l, mn, , why]) => ({ t: k === 'explo' && !n(k) ? 'Pas d’explosivité cette semaine' : l + ' insuffisant', d: `${n(k)} série${n(k) > 1 ? 's' : ''} sur ${mn} conseillées. ${why}`, ex: suggestP(k, results) }));
   const items = bad.concat(weak).slice(0, 3);
+  if (!wk.some(r => musclesOf({ exercice: r.exercice })[0] === 'cou')) items.push({ t: 'Pas de travail du cou', d: 'Pour un combattant de MMA, un cou fort encaisse mieux les coups, réduit le risque de K.-O. et résiste aux cravates et au clinch. 2 à 3 séries par semaine suffisent.', ex: biblio().exercices.filter(e => musclesOf(e)[0] === 'cou').slice(0, 3).map(e => e.nom) });
   const heavy = wk.filter(r => r.type === 'charge' && num(r.reps) > 0 && patOf(r.exercice) && patOf(r.exercice) !== 'explo').map(r => num(r.reps)).sort((a, b) => a - b);
   if (heavy.length >= 6 && heavy[Math.floor(heavy.length / 2)] >= 10) items.push({ t: 'Séries trop légères pour de la force', d: 'La plupart de tes séries avec charge dépassent 10 répétitions. Pour un combattant de MMA, la muscu vient en complément et sert surtout la force et la puissance : sur les gros mouvements, vise des séries lourdes de 3 à 6 répétitions. L’endurance musculaire, les entraînements de combat s’en chargent déjà.', ex: [] });
   if (total > 30) items.push({ t: 'Grosse semaine de muscu', d: `${total} séries. Pour un combattant de MMA qui s’entraîne tous les jours, au-delà d’environ 30 la récupération empiète sur la lutte et les sparrings. Si la semaine de combat est chargée, mieux vaut moins de séries mais plus lourdes.`, ex: [] });

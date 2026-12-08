@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-84';
+const APP_V = '2026-12-08-85';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1669,13 +1669,14 @@ function vCirc(sid, gid) {
   const g = groupItems(s.exercices).find(g => g.c && g.c.id === gid);
   const back = `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>`;
   if (!g) return back + '<div class="empty">Circuit introuvable.</div>';
-  const R = allResults();
+  const R = allResults(), allDone = g.items.every(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id));
   const items = g.items.map((it, j) => { const x = it.x, mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x.id), N = num(x.series), done = N > 0 ? mine.length >= N : mine.length > 0;
     return `<a class="card exo ${done ? 'done' : ''}" href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}"><div class="num">${done ? '✓' : 'ABCDEFGHIJKL'.charAt(j)}</div><div class="body"><div class="title">${esc(effX(s, x).nom)}</div>${targetHTML(x, true) + altBlocks(x, true)}</div><div class="chev">›</div></a>`; }).join('');
   return `${back}<h1 class="h1">${esc(circTitle(g.c))}</h1>
     <div class="sub">${esc(circLabel(g.c, g.items.length))}<span class="dur">≈ ${fmtDur(circDur(g.c, g.items.length))}</span></div>
     ${items}
-    ${own ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}`;
+    ${own ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
+    <button class="btn big ${allDone ? 'ok' : 'ghost'}" data-act="circVal" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}">${allDone ? 'Annuler la validation' : 'Valider le circuit'}</button>`;
 }
 function exoDatalist() {
   const names = [...new Set(biblio().exercices.map(e => e.nom).concat(S.data.seances.flatMap(s => s.exercices.map(x => x.nom)), allResults().map(r => r.exercice)))].sort((a, b) => a.localeCompare(b, 'fr'));
@@ -2873,6 +2874,16 @@ const ACT = {
     const g = (S.data.ensemble || {})[sid]; if (g) S.data.ensemble[sid] = g.filter(p => p.email !== em); S.data.classement = (S.data.classement || []).filter(r => !(r.seance_id === sid && r.email === em));
     LS.set('data', S.data); sendOut('retirerParticipant', { seance_id: sid, email: em }, 'p:' + sid + ':' + em); haptic(); render(); if (PARTDRAW) PARTDRAW(); },
   histDel: async el => { if (!(await ask('Supprimer tes perfs de ' + el.dataset.n + ' pour cette séance ?', 'Supprimer'))) return; exoResult({ id: el.dataset.sid }, { id: el.dataset.eid }, null); render(); },
+  circVal: el => { const s = findSeance(el.dataset.s); if (!s) return; const g = groupItems(s.exercices).find(g => g.c && g.c.id === el.dataset.g); if (!g) return;
+    const R = allResults(), has = x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id);
+    if (g.items.every(it => has(it.x))) { g.items.forEach(it => exoResult(s, it.x, null)); toast('Validation annulée'); render(); return; }
+    const miss = [];
+    g.items.forEach(it => { const x = effX(s, it.x); if (has(x)) return; const pv = pvGet(s.id, x.id) || {};
+      const duree = num(pv.duree) || num(x.reps) || num(g.c.work), reps = num(pv.reps) || parseInt(x.reps, 10) || 0, poids = num(pv.poids) || (ownS(s) ? parseKg(x.charge) : 0);
+      if (x.type === 'temps' ? !(duree > 0) : !(reps > 0) || (x.type === 'charge' && !(poids > 0))) { miss.push(x.nom); return; }
+      exoResult(s, x, { duree, reps, poids }); });
+    if (miss.length) { toast('Ouvre ' + miss.join(', ') + ' pour noter tes perfs', 3500); render(); return; }
+    toast('Circuit validé'); location.hash = '#/seance/' + encodeURIComponent(s.id); },
   swapExo: el => { const s = findSeance(el.dataset.s), x0 = s && s.exercices.find(e => e.id === el.dataset.e); if (!x0) return;
     const set = nm => { const k = s.id + ':' + x0.id, a = LS.get('altsel', {}), p = LS.get('swapPref', {}); a[k] = nm; LS.set('altsel', a);
       if (!altsOf(x0).some(n => keyOf(n) === keyOf(nm))) { if (keyOf(nm) === keyOf(x0.nom)) delete p[keyOf(x0.nom)]; else p[keyOf(x0.nom)] = nm; LS.set('swapPref', p); }

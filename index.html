@@ -378,7 +378,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-53';
+const APP_V = '2026-12-08-54';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1346,6 +1346,7 @@ function render() {
   shell();
   const parts = (location.hash || '#/seances').replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const r = parts[0] || 'seances';
+  if (DRAFT && DRAFT.existing && r !== 'composer') drAutoSave();
   let html = '', tab = r;
   try {
     if (r === 'seance') { html = vSeance(parts[1]); tab = 'seances'; }
@@ -1637,8 +1638,21 @@ window.addEventListener('pagehide', persistUI);
   if (u && Date.now() - u.t < 24 * 3600e3 && u.draft && (u.draft.exercices || []).length) DRAFT = u.draft;
   if (!alive && location.hash && location.hash !== '#/seances') { history.replaceState(null, '', location.pathname + location.search + '#/seances'); lastHash = '#/seances'; }
   try { sessionStorage.setItem('pp_alive', '1'); } catch (e) {} }
+const drSnap = D => JSON.stringify([D.titre, D.heure || '', D.date, D.jours, D.notes, D.exercices]);
 function newDraft(mode, src) {
-  return { mode, id: src ? src.id : uid(), existing: !!src, titre: src ? src.titre : '', heure: src ? src.heure || '' : (LS.get('lastHeure', '') || ''), date: today(), notes: src ? src.notes || '' : '', jours: src ? (src.jours || []).map(Number) : [], asModele: false,
+  const D = newDraft0(mode, src); if (src) D.snap = drSnap(D); return D;
+}
+function drAutoSave() {
+  const D = DRAFT; DRAFT = null; if (!D || !D.existing || !D.snap || !D.exercices.length || D.snap === drSnap(D)) return;
+  const titre = String(D.titre || '').trim() || (D.mode === 'modele' ? 'Séance type' : 'Séance');
+  if (D.mode === 'edit') { const s = findSeance(D.id); if (!s) return; Object.assign(s, { titre, date: D.date || s.date, heure: D.heure || '', cycle: 0, exercices: D.exercices.map(x => Object.assign({}, x, { id: x.id || uid(), muscles: musclesOf(x).slice() })) }); saveSeanceObj(s); }
+  else if (D.mode === 'modele') { const M = biblio().modeles, i = M.findIndex(x => x.id === D.id); const old = M[i] || {};
+    const m = Object.assign({}, old, { id: D.id, titre, heure: D.heure || '', notes: D.notes || '', jours: D.jours.slice().sort(), exercices: D.exercices.map(x => Object.assign({}, x)) });
+    if (i >= 0) M[i] = m; else M.push(m); saveBiblio('modeles'); }
+  toast('Modifications enregistrées');
+}
+function newDraft0(mode, src) {
+  return { mode, id: src ? src.id : uid(), existing: !!src, titre: src ? src.titre : '', heure: src ? src.heure || '' : (LS.get('lastHeure', '') || ''), date: src && src.date ? src.date : today(), notes: src ? src.notes || '' : '', jours: src ? (src.jours || []).map(Number) : [], asModele: false,
     series: 0, cycle: 0,
     exercices: src ? JSON.parse(JSON.stringify(src.exercices)) : [] };
 }

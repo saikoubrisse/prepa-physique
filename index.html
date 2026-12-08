@@ -218,6 +218,8 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .swdel{position:absolute;right:0;top:0;bottom:0;width:110px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:15px;border:0;background:transparent;cursor:pointer}
 #toast .undo{margin-left:12px;background:var(--acc);color:var(--on-acc);border:0;border-radius:9px;padding:6px 12px;font-weight:900;pointer-events:auto;cursor:pointer}
 #toast.withbtn{pointer-events:auto}
+.subhead{font-size:13px;font-weight:800;color:var(--mute);margin:10px 0 6px}
+.zgrp{margin-bottom:6px}
 .cathead{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--acc);font-weight:800;margin:14px 0 8px}
 .minibar{position:sticky;top:calc(var(--st) + 61px);z-index:15;display:flex;align-items:center;justify-content:space-between;margin:-16px -16px 14px;padding:10px 16px;background:#0f3a22;color:#4be08b;font-weight:800;text-decoration:none;border-bottom:1px solid #1f6b40}
 .minibar.rest{background:#3d1316;color:#ff6b6b;border-color:#7a262c}.minibar.warn{background:#4a3c06;color:#ffd21f;border-color:#8a7210}
@@ -349,7 +351,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-2';
+const APP_V = '2026-12-08-3';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -501,6 +503,7 @@ const S = {
   token: LS.get('token', null),
   data: LS.get('data', null),
   pending: LS.get('pending', []),
+  out: LS.get('out', []),
   online: true, flushing: false, viewing: null
 };
 const isCoach = () => S.data && S.data.me && S.data.me.role === 'coach';
@@ -599,7 +602,29 @@ function zoneOf(e) {
   const u = m.filter(x => U.includes(x)).length, l = m.filter(x => L.includes(x)).length;
   if (!u && !l) return 'tronc'; if (u > l) return 'haut'; if (l > u) return 'bas'; return 'entier';
 }
-function byZone(list, fn) { return ZONES.map(([z, n]) => { const L = list.filter(e => zoneOf(e) === z); return L.length ? `<div class="cathead">${n}</div>` + fn(L) : ''; }).join(''); }
+function byZone(list, fn) {
+  const C = biblio().cats, ids = new Set(C.map(c => c.id)), cats = C.map(c => [c.id, c.nom]).concat([['__autres', 'Autres']]);
+  const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="🔍 Rechercher un exo" autocomplete="off" style="margin:4px 0 6px">`;
+  return search + ZONES.map(([z, n]) => {
+    const L = list.filter(e => zoneOf(e) === z); if (!L.length) return '';
+    const sub = cats.map(([id, cn]) => { const M = L.filter(e => id === '__autres' ? !ids.has(catOf(e)) : catOf(e) === id); return M.length ? `<div class="cgrp"><div class="subhead">${esc(cn)}</div>${fn(M)}</div>` : ''; }).join('');
+    return `<div class="zgrp"><div class="cathead">${n}</div>${sub}</div>`;
+  }).join('') + '<div class="empty exnone" style="display:none">Aucun exo trouvé.</div>';
+}
+const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function exFilter(inp) {
+  const root = inp.parentElement, q = fold(inp.value.trim());
+  root.querySelectorAll('.cgrp').forEach(g => {
+    let vis = 0;
+    [...g.querySelectorAll('.chip, [data-n]')].map(c => c.closest('.swwrap') || c).forEach(w => {
+      const c = w.matches('.chip, [data-n]') ? w : (w.querySelector('[data-n]') || w);
+      const ok = !q || fold(c.dataset.n || c.textContent).includes(q); w.style.display = ok ? '' : 'none'; if (ok) vis++;
+    });
+    g.style.display = vis ? '' : 'none';
+  });
+  let any = false; root.querySelectorAll('.zgrp').forEach(g => { const v = [...g.querySelectorAll('.cgrp')].some(c => c.style.display !== 'none'); g.style.display = v ? '' : 'none'; if (v) any = true; });
+  const e = root.querySelector('.exnone'); if (e) e.style.display = any ? 'none' : '';
+}
 function byCat(list, fn) {
   const C = biblio().cats, ids = new Set(C.map(c => c.id));
   const out = C.map(c => { const L = list.filter(e => catOf(e) === c.id); return L.length ? `<div class="cathead">${esc(c.nom)}</div>` + fn(L) : ''; }).join('');
@@ -660,8 +685,7 @@ function saveBiblio(cle) {
   LS.set('data', S.data);
   clearTimeout(biblioQ[cle]);
   biblioQ[cle] = setTimeout(() => {
-    api('enregistrerBiblio', { cle, valeur: JSON.stringify(biblio()[cle]) }).then(() => { if (cle === 'modeles') scheduleRefresh(); })
-      .catch(e => toast(e.offline ? 'Pas de connexion : réglage non enregistré' : e.message));
+    sendOut('enregistrerBiblio', { cle, valeur: JSON.stringify(biblio()[cle]) }, 'b:' + cle);
   }, 500);
 }
 function libFind(nom) { const k = keyOf(nom); return biblio().exercices.find(e => keyOf(e.nom) === k); }
@@ -868,19 +892,48 @@ async function api(action, data) {
     try { return JSON.parse(JSON.stringify(Demo.route({ action, data: data || {}, token: S.token }))); }
     catch (e) { if (e.code === 'AUTH') logout(true); throw e; }
   }
-  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 30000);
-  let res;
-  try {
-    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, data: data || {}, token: S.token }), signal: ctl.signal, redirect: 'follow' });
-    res = await r.json();
-  } catch (e) { const err = new Error('Pas de connexion au serveur.'); err.offline = true; throw err; }
-  finally { clearTimeout(tm); }
+  let res = null;
+  for (let tr = 0; tr < (action === 'demanderCode' || action === 'verifierCode' ? 1 : 2) && !res; tr++) {
+    if (tr) await sleep(1500);
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 30000);
+    try {
+      const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, data: data || {}, token: S.token }), signal: ctl.signal, redirect: 'follow' });
+      const t = await r.text(); try { res = JSON.parse(t); } catch (e) { console.warn('Réponse serveur non JSON', r.status, t.slice(0, 200)); }
+    } catch (e) {}
+    finally { clearTimeout(tm); }
+  }
+  if (!res) { const err = new Error('Pas de connexion au serveur.'); err.offline = true; throw err; }
   if (!res.ok) { const err = new Error(res.error || 'Erreur'); err.code = res.code; if (res.code === 'AUTH') logout(true); throw err; }
   return res;
 }
 
+function sendOut(action, data, key) {
+  if (action === 'supprimerSeance') clearTimeout(saveQ[data.id]);
+  if (DEMO) { return api(action, data).then(() => { if (action !== 'rejoindre') scheduleRefresh(); }).catch(e => toast(e.message)); }
+  S.out = S.out.filter(o => !key || o.key !== key); S.out.push({ action, data, key }); LS.set('out', S.out); updateSync(); drainOut();
+}
+let draining = null;
+function drainOut() {
+  if (draining) return draining;
+  draining = (async () => {
+    while (S.out.length && S.token) {
+      const o = S.out[0];
+      try { await api(o.action, o.data); S.online = true; }
+      catch (e) { if (e.offline) { S.online = false; break; } toast(e.message); }
+      S.out = S.out.filter(x => x !== o); LS.set('out', S.out);
+    }
+    draining = null; updateSync();
+    if (!S.out.length) scheduleRefresh();
+  })();
+  return draining;
+}
+setInterval(() => { if (S.out.length) drainOut(); else if (!S.online && S.token && !DEMO) refresh(); }, 15000);
+window.addEventListener('online', () => drainOut());
+let lastVis = 0;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || DEMO || !S.token) return; if (S.out.length) drainOut(); if (S.pending.length) flush(); if (Date.now() - lastVis > 8000) { lastVis = Date.now(); refresh(); } });
 async function refresh() {
   if (!S.token) return;
+  if (S.out.length && !DEMO) { await drainOut(); if (S.out.length) { updateSync(); return; } }
   try {
     const d = await api('charger');
     S.data = { me: d.me, seances: d.seances || [], results: d.results || [], classement: d.classement || [], eleves: d.eleves || [], biblio: d.biblio || {}, ensemble: d.ensemble || {} };
@@ -1107,7 +1160,7 @@ function updateSync() {
   const el = $('#sync'); if (!el) return;
   el.className = 'sync';
   let t = '';
-  if (S.pending.length) { el.classList.add('wait'); t = S.pending.length + ' en attente'; }
+  if (S.pending.length || S.out.length) { el.classList.add('wait'); t = S.online ? 'Envoi…' : (S.pending.length + S.out.length) + ' en attente'; }
   else if (!S.online) { el.classList.add('off'); t = 'Hors ligne'; }
   el.querySelector('span').textContent = t;
 }
@@ -1343,7 +1396,7 @@ function saveSeanceObj(s) {
   clearTimeout(saveQ[c.id]);
   saveQ[c.id] = setTimeout(() => {
     delete saveQ[c.id];
-    api('enregistrerSeance', { seance: c }).then(scheduleRefresh).catch(e => toast(e.offline ? 'Pas de connexion : modification non enregistrée' : e.message));
+    sendOut('enregistrerSeance', { seance: c }, 's:' + c.id);
   }, 500);
 }
 function newSeance() {
@@ -1446,7 +1499,7 @@ async function deleteSeance(id, confirmed) {
   if (!confirmed && !(await ask('Supprimer « ' + s.titre + ' » ? Les scores déjà enregistrés sont conservés.', 'Supprimer'))) return;
   S.data.seances = S.data.seances.filter(x => x.id !== id); LS.set('data', S.data);
   if ((location.hash || '').includes(encodeURIComponent(id))) { S.nextEdit = null; location.hash = '#/seances'; } else render();
-  try { await api('supprimerSeance', { id }); } catch (e) { toast(e.offline ? 'Pas de connexion : suppression non enregistrée' : e.message); scheduleRefresh(); }
+  sendOut('supprimerSeance', { id }, 's:' + id);
 }
 function itemForm(x, o) {
   o = o || {};
@@ -2128,7 +2181,7 @@ function vLibExos() {
   return `<a class="back" href="#/reglages">Réglages</a><div class="h1row"><h1 class="h1">Exercices</h1><button class="plus" data-act="libExoForm" aria-label="Nouvel exercice">+</button></div>
     ${bodyChips()}
     ${L.length ? '' : '<div class="empty">Aucun exercice pour cette partie du corps.</div>'}
-    ${byCat(L, G => G.map(e => { const c = `<div class="card erow ${ed ? 'jig' : ''}" data-act="libExoForm" data-id="${esc(e.id)}" ${ed ? '' : 'data-lpe="libExoForm"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}
+    ${byZone(L, G => G.map(e => { const c = `<div class="card erow ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed ? '' : 'data-lpe="libExoForm"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}
       <div class="grow"><div class="t">${esc(e.nom)}</div><div class="m">${{ charge: 'Poids + reps', reps: 'Reps', temps: 'Durée' }[e.type] || ''}${(e.muscles || []).length ? ' · ' + e.muscles.map(g => MLAB[g] || g).join(', ') : ' · muscles à préciser'}</div></div></div>`; return ed ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join(''))}
     ${ed ? '<button class="addtile" data-act="libExoForm">＋ Nouvel exercice</button>' : ''}`;
 }
@@ -2158,7 +2211,7 @@ function propagateExo(old, o) {
   if (DRAFT) DRAFT.exercices.forEach(fix);
   if (old.nom !== o.nom) (S.data.results || []).forEach(r => { if (keyOf(r.exercice) === k) r.exercice = o.nom; });
   LS.set('data', S.data);
-  api('majExercice', { ancien: old.nom, nom: o.nom, muscles: o.muscles, materiel: matCh ? o.materiel : undefined, ancienMateriel: old.materiel }).then(scheduleRefresh).catch(e => toast(e.offline ? 'Pas de connexion : séances non mises à jour' : e.message));
+  sendOut('majExercice', { ancien: old.nom, nom: o.nom, muscles: o.muscles, materiel: matCh ? o.materiel : undefined, ancienMateriel: old.materiel });
   if (n || mc) toast('Mis à jour dans toutes les séances');
 }
 function vCats() {
@@ -2439,7 +2492,7 @@ const ACT = {
   seanceSwipe: el => {
     const s = findSeance(el.dataset.id); if (!s) return; const copy = JSON.parse(JSON.stringify(s));
     S.data.seances = S.data.seances.filter(x => x.id !== s.id); LS.set('data', S.data); haptic(); render();
-    api('supprimerSeance', { id: s.id }).catch(e => toast(e.offline ? 'Pas de connexion : suppression non enregistrée' : e.message));
+    sendOut('supprimerSeance', { id: s.id }, 's:' + s.id);
     toastUndo('« ' + s.titre + ' » supprimée', () => { saveSeanceObj(copy); render(); });
   },
   modeleSwipe: el => { const b = biblio(), before = b.modeles.slice(), m = b.modeles.find(x => x.id === el.dataset.id); if (!m) return; b.modeles = b.modeles.filter(x => x !== m); saveBiblio('modeles'); haptic(); render();
@@ -2497,6 +2550,7 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('input', ev => {
   const t = ev.target;
+  if (t.hasAttribute && t.hasAttribute('data-exsearch')) { exFilter(t); return; }
   if (t.dataset.w) {
     const f = t.dataset.w;
     if (['work', 'rest', 'rounds'].includes(f)) { TC[f] = Math.max(f === 'rounds' ? 1 : 0, Math.round(num(t.value))); saveTC(); }

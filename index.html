@@ -356,7 +356,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-10';
+const APP_V = '2026-12-08-11';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1322,7 +1322,8 @@ function vSeances() {
   const coach = isCoach(), R = allResults(), ed = EDIT === 'seances' && coach;
   const list = S.data.seances.filter(s => coach || s.exercices.length);
   const libre = '';
-  const h = `<div class="h1row"><h1 class="h1">Séances</h1>${coach ? '<button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button>' : ''}</div><div class="sub">Salut ${esc(S.data.me.prenom)} 👊</div>`;
+  const h = `<div class="h1row"><h1 class="h1">Séances</h1>${coach ? '<button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button>' : ''}</div><div class="sub">Salut ${esc(S.data.me.prenom)} 👊</div>`
+    + (coach && DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">✏️ Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
   const soon = upcoming();
   const soonHtml = soon.length ? `<h3>À venir</h3><div class="card" style="padding:4px 16px">${soon.map(u => `<a class="lrow" href="#/apercu/${encodeURIComponent(u.m.id)}/${u.date}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(u.m.titre)}</div><div class="m" style="text-transform:capitalize">${fmtDate(u.date, true)}</div></div><span class="badge">${u.m.exercices.length} exos</span><span class="chev" style="margin-left:8px">›</span></a>`).join('')}</div>` : '';
   if (ed) return h + list.map(s => `<div class="card jig" data-act="openSeanceEdit" data-id="${esc(s.id)}">${xdel('delSeanceQ', `data-id="${esc(s.id)}"`)}
@@ -1467,7 +1468,10 @@ let DRAFT = null;
 function persistUI() { if (!S.token || !S.data) return; try { LS.set('ui', { t: Date.now(), hash: location.hash, y: window.scrollY, draft: DRAFT }); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistUI(); });
 window.addEventListener('pagehide', persistUI);
-{ const u = LS.get('ui', null); if (u && Date.now() - u.t < 3 * 3600e3) { if (u.draft) DRAFT = u.draft; if (u.hash && (!location.hash || location.hash === '#/seances') && u.hash !== '#/seances') { history.replaceState(null, '', location.pathname + location.search + u.hash); SCROLLS[u.hash] = u.y || 0; lastHash = u.hash; setTimeout(() => window.scrollTo(0, u.y || 0), 60); } } }
+{ const u = LS.get('ui', null), alive = sessionStorage.getItem('pp_alive');
+  if (u && Date.now() - u.t < 24 * 3600e3 && u.draft && (u.draft.exercices || []).length) DRAFT = u.draft;
+  if (!alive && location.hash && location.hash !== '#/seances') { history.replaceState(null, '', location.pathname + location.search + '#/seances'); lastHash = '#/seances'; }
+  try { sessionStorage.setItem('pp_alive', '1'); } catch (e) {} }
 function newDraft(mode, src) {
   return { mode, id: src ? src.id : uid(), existing: !!src, titre: src ? src.titre : '', date: today(), notes: src ? src.notes || '' : '', jours: src ? (src.jours || []).map(Number) : [], asModele: false,
     series: 0, cycle: 0,
@@ -2533,6 +2537,7 @@ const ACT = {
   xCopy: async () => { const t = $('#xtxt'); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) {} if (!ok) { t.removeAttribute('readonly'); t.focus(); t.select(); t.setSelectionRange(0, t.value.length); try { ok = document.execCommand('copy'); } catch (e) {} t.setAttribute('readonly', ''); }
     toast(ok ? 'Copié ✓' : 'Sélectionne le texte et copie-le à la main'); haptic(); },
   xImp: () => { let o = null; try { o = JSON.parse($('#xtxt').value.trim()); } catch (e) {} if (!o || o.app !== 'prepa') { toast('Ce texte n’est pas un export de l’appli'); return; } importData(o); },
+  draftDrop: () => { DRAFT = null; persistUI(); haptic(); render(); },
   clKey: el => { LS.set('clKey', el.dataset.k); haptic(); render(); },
   modeleOpen: el => modeleQuick(el.dataset.id),
   apercuCreate: el => { const m = biblio().modeles.find(x => x.id === el.dataset.id); if (m) instantiate(m, el.dataset.d); },

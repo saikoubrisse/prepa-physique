@@ -355,7 +355,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-6';
+const APP_V = '2026-12-08-7';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -807,13 +807,17 @@ function openChoice(title, opts) {
     ${opts.map((o, i) => `<button class="choice ${o.primary ? 'pri' : ''}" data-act="choice" data-n="${i}"><b>${esc(o.label)}</b>${o.sub ? `<span>${esc(o.sub)}</span>` : ''}</button>`).join('')}</div>`;
   sh.classList.remove('hidden');
 }
-function openExoPicker(onPick, chosen) {
+function openExoPicker(onPick, chosen, title) {
   FORM = null; PICK = onPick; const sh = $('#sheet');
   const lib = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-  sh.innerHTML = `<div class="in"><div class="fhead"><b>Ajouter un exercice</b><button class="iconbtn" data-act="closeSheet">✕</button></div>
+  sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(title || 'Ajouter un exercice')}</b><button class="iconbtn" data-act="closeSheet">✕</button></div>
     ${byZone(lib, L => `<div class="wrapchips">${L.map(e => `<button class="chip ${chosen && chosen.has(keyOf(e.nom)) ? 'on' : ''}" data-act="pickExo" data-id="${esc(e.id)}" data-lpe="libExoForm">${esc(e.nom)}</button>`).join('')}</div>`)}
     <div class="wrapchips" style="margin-top:12px"><button class="chip addtile" data-act="pickNewExo">＋ ${isCoach() ? 'Nouvel exercice' : 'Autre'}</button></div></div>`;
   sh.classList.remove('hidden');
+}
+function drPickOne(facon) {
+  if (!DRAFT) return;
+  openExoPicker(e => addExoTo(DRAFT.exercices, e, () => render(), false, { facon }), null, facon === 'cycle' ? 'Exo en cycle' : 'Exo en séries + repos');
 }
 function openFormatPicker(item, after, extra) {
   const F = exoFormats();
@@ -868,8 +872,10 @@ function addExoTo(list, e, after, libre, opts) {
   else { it.series = '4'; it.reps = it.type === 'temps' ? '45' : '5'; it.repos = '90'; it.cycle = '150'; it.repos = '0'; }
   if (!it.charge && it.type !== 'temps') { const w = lastWeight(it.nom); if (w) it.charge = String(w); }
   if (opts && opts.series) it.series = String(opts.series);
+  if (opts && opts.facon === 'cycle') { it.cycle = it.cycle && num(it.cycle) ? it.cycle : '150'; it.repos = '0'; }
+  if (opts && opts.facon === 'series') { delete it.cycle; if (!num(it.repos)) it.repos = '90'; }
   list.push(it); haptic(); after(it);
-  if (!libre) itemQuick(it, { global: opts && opts.global, onSave: () => after(it), onCancelRemove: () => { const i = list.indexOf(it); if (i >= 0) list.splice(i, 1); after(it); } });
+  if (!libre) itemQuick(it, { facon: opts && opts.facon, global: opts && opts.global, onSave: () => after(it), onCancelRemove: () => { const i = list.indexOf(it); if (i >= 0) list.splice(i, 1); after(it); } });
 }
 const FACON_FIELDS = [
   { k: 'facon', type: 'chips', label: 'Comment tu le travailles ?', opts: [['cycle', 'En cycle'], ['series', 'Séries + repos']] },
@@ -883,7 +889,7 @@ function applyFacon(it, v) {
 }
 function itemQuick(it, o) {
   o = o || {};
-  const F = exoFormats(), isT = it.type === 'temps', C = o.circ;
+  const C = o.circ, isT = it.type === 'temps', F = exoFormats().filter(f => o.facon === 'cycle' ? f.mode === 'cycle' : o.facon === 'series' ? f.mode !== 'cycle' : true);
   openForm({
     title: it.nom, saveLabel: 'OK',
     vals: { facon: num(it.cycle) || !num(it.repos) ? 'cycle' : 'series', cyc: num(it.cycle) || 150, materiel: matOf(it), nopoids: it.type === 'reps' && matOf(it) !== 'lest', poids: num(it.charge), reps: num(it.reps) || (isT || (o.circ && o.circ.mode === 'temps') ? 0 : 5), duree: isT ? num(it.reps) || 45 : 45, series: num(it.series) || 4, repos: num(it.repos) || 90, preset: '' },
@@ -895,7 +901,7 @@ function itemQuick(it, o) {
       { k: 'poids', type: 'step', label: 'Poids total', step: 2.5, unit: 'kg', when: v => !v.nopoids },
       { k: '_pl', type: 'calc', fn: v => plates({ nom: it.nom, materiel: v.materiel }, v.poids), when: v => !v.nopoids },
       { k: 'reps', type: 'step', label: C && C.mode === 'temps' ? 'Répétitions (objectif, facultatif)' : 'Répétitions', step: 1, min: 0, unit: 'reps' }
-    ]).concat(C ? [] : FACON_FIELDS),
+    ]).concat(C ? [] : o.facon ? FACON_FIELDS.filter(f => f.k !== 'facon') : FACON_FIELDS),
     onSave: v => {
       if (isT) { it.type = 'temps'; it.reps = String(v.duree); it.charge = ''; }
       else { it.type = v.nopoids ? 'reps' : (v.materiel === 'lest' ? 'reps' : 'charge'); it.charge = v.nopoids ? '' : String(v.poids || ''); it.reps = String(Math.max(0, Math.round(v.reps))); it.materiel = v.nopoids ? 'aucun' : v.materiel; }
@@ -1473,10 +1479,7 @@ function vComposer() {
     ${bodyCard(countMuscles(D.exercices), '', 150)}
     <h3>Exercices${D.exercices.length ? ' (' + D.exercices.length + ')' : ''}</h3>
     ${drList(D.exercices) || ''}
-    <div class="g2"><button class="addtile" data-act="drNewCirc" data-m="temps" style="margin:0">🔁 Circuit</button><button class="addtile" data-act="drNewCirc" data-m="reps" style="margin:0">🔗 Superset</button></div>
-    ${D.exercices.length ? '' : ''}
-    <h3>Ajouter</h3>${bodyChips()}${byZone(bodyFilter(lib), L => `<div class="wrapchips">${L.map(e => `<button class="chip ${inDraft.has(keyOf(e.nom)) ? 'on' : ''}" data-act="drAdd" data-id="${esc(e.id)}" data-lpe="libExoForm">${esc(e.nom)}</button>`).join('')}</div>`)}
-    <div class="wrapchips" style="margin-top:12px"><button class="chip addtile" data-act="drNewExo">＋ Nouvel exercice</button></div>
+    <button class="btn big" data-act="drAddBlock" style="margin-top:6px">＋ Ajouter</button>
     ${isE ? '' : '<h3>Programmation</h3>'}
     ${isE ? '' : isM ? days : `<div class="switch"><div><b>Garder comme séance type</b><div class="meta" style="font-size:13px;color:var(--mute)">Pour la refaire en un clic, ou chaque semaine</div></div><button class="tog ${D.asModele ? 'on' : ''}" data-act="drAsM"></button></div>${D.asModele ? days : ''}`}
     ${D.exercices.length ? `<div class="rtotal">⏱ Durée estimée : <b style="color:var(--txt)">≈ ${fmtDur(dureeSeance(D.exercices))}</b>${groupItems(D.exercices).length > 1 ? '<br><span style="font-size:12px">dont 5 min d’installation entre chaque bloc</span>' : ''}</div>` : ''}
@@ -1489,7 +1492,7 @@ function drList(L) {
       ${up ? `<button class="iconbtn" data-act="drUp" data-i="${i}" aria-label="Monter">↑</button>` : ''}</div>`, 'drDel', `data-i="${i}"`);
   return G.map((g, k) => g.c ? `<div class="circ"><div class="circh" data-act="drCirc" data-g="${esc(g.c.id)}" data-lpe="drCirc"><div class="grow"><b>${esc(circTitle(g.c))}</b><div class="tg1">${esc(circLabel(g.c, g.items.length))}</div></div>${k ? `<button class="iconbtn" data-act="drUpG" data-g="${esc(g.c.id)}" aria-label="Monter">↑</button>` : '<span class="chev">›</span>'}</div>
       ${g.items.map((it, j) => item(it.x, it.i, true, j > 0)).join('')}
-      <button class="addtile sm" data-act="drCircAdd" data-g="${esc(g.c.id)}">＋ Ajouter un exo au circuit</button></div>`
+      <button class="addtile sm" data-act="drCircAdd" data-g="${esc(g.c.id)}">＋ Ajouter un exo</button></div>`
     : item(g.x, g.i, false, k > 0)).join('');
 }
 function itemLabel(x, globalSeries) {
@@ -2492,8 +2495,13 @@ const ACT = {
   drUpG: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); const first = L.indexOf(its[0]);
     const G = groupItems(L), k = G.findIndex(e => e.c && e.c.id === g); if (k < 1) return; const prev = G[k - 1], start = prev.c ? prev.items[0].i : prev.i;
     L.splice(first, its.length); L.splice(start, 0, ...its); haptic(); render(); },
+  drAddBlock: () => openChoice('Comment tu veux travailler ?', [
+    { label: '🔄 Cycle', sub: '1 exo · se relance tout seul', fn: () => drPickOne('cycle') },
+    { label: '🔗 Superset / Triset', sub: '2 ou 3 exos dans le même cycle', fn: () => ACT.drNewCirc({ dataset: { m: 'reps' } }) },
+    { label: '🔁 Circuit', sub: 'Plusieurs exos en temps, en boucle', fn: () => ACT.drNewCirc({ dataset: { m: 'temps' } }) },
+    { label: '📋 Séries + repos', sub: '1 exo · repos entre les séries', fn: () => drPickOne('series') }]),
   drNewCirc: el => openMultiPicker(el.dataset.m === 'reps' ? 'Les exos du superset' : 'Les exos de ta boucle', libs => { const c = el.dataset.m === 'reps' ? { id: uid(), nom: '', mode: 'reps', tours: 4, work: 45, rest: 15, trest: 15, cycle: 150 } : { id: uid(), nom: '', mode: 'temps', tours: 6, work: 45, rest: 15, trest: 15, cycle: 180 };
-    circuitForm(c, { isNew: true, n: libs.length, names: libs.map(e => e.nom), onSave: () => { addCircExos(DRAFT.exercices, c, libs); render(); } }); }),
+    circuitForm(c, { isNew: true, n: libs.length, names: libs.map(e => e.nom), onSave: () => { if (!c.nom && c.mode === 'reps') c.nom = libs.length === 3 ? 'Triset' : 'Superset'; addCircExos(DRAFT.exercices, c, libs); render(); } }); }),
   drCirc: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); if (!its.length) return; const c = circOf(its[0]);
     circuitForm(c, { n: its.length, names: its.map(x => x.nom), onSave: () => { setCirc(its, c); render(); }, onDelete: () => { const before = L.slice(); DRAFT.exercices = L.filter(x => !its.includes(x)); render(); toastUndo('Circuit retiré', () => { if (DRAFT) { DRAFT.exercices = before; render(); } }); } }); },
   drCircAdd: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); if (!its.length) return; const c = circOf(its[0]);

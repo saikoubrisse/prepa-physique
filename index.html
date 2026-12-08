@@ -71,6 +71,9 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .dayhead{font-size:14px;font-weight:800;color:var(--mute);margin:18px 2px 8px}.dayhead.today{color:var(--acc)}.dayhead.soon{color:#7fb2ff}
 .pasthead{font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:800;color:var(--mute);margin:28px 2px 0;padding-top:14px;border-top:1px solid var(--line)}
 .card.soon{border-color:rgba(127,178,255,.35);background:linear-gradient(135deg,rgba(127,178,255,.08),var(--card) 60%)}
+@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}.pop{animation:pop .28s ease-out}
+.madv{padding:14px 16px;margin-top:-4px}.mchips{display:flex;flex-wrap:wrap;gap:6px}.mchip{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--card2);color:var(--mute)}.mchip b{color:var(--txt,#fff);margin-left:3px}
+.mchip.mid{color:#ffd60a}.mchip.good{color:#30d158}.mline{font-size:14px;line-height:1.4;margin-top:10px}.mnote{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.4}
 .sc1{margin:12px 0 0;padding:12px;font-size:16px}
 .h2sec{font-size:20px;font-weight:900;margin:26px 0 10px}
 .circ{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:18px;padding:10px;margin-bottom:12px;background:rgba(255,214,10,.03)}
@@ -371,7 +374,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-24';
+const APP_V = '2026-12-08-25';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1258,7 +1261,7 @@ function render() {
   $('#view').innerHTML = miniHtml() + html + (EDIT ? '<button id="donebtn" data-act="doneEdit">Terminé</button>' : '');
   $('#nav').innerHTML = navHtml(tab);
   { const b = $('#view .back'), hb = $('#hback'), br = $('#top .brand'); if (hb) { if (b) { hb.href = b.getAttribute('href'); hb.textContent = b.textContent.trim(); hb.classList.remove('hidden'); br.classList.add('hidden'); } else { hb.classList.add('hidden'); br.classList.remove('hidden'); } } }
-  persistUI();
+  persistUI(); if (POP) setTimeout(() => { POP = ''; }, 0);
   document.querySelectorAll('[data-keep]').forEach(el => { if (keepX[el.dataset.keep] != null) el.scrollLeft = keepX[el.dataset.keep]; });
   if (!render.nav) {
     window.scrollTo(0, keepY);
@@ -1664,7 +1667,7 @@ function vScores(sid) {
       <input class="tin big" data-sc="${esc(x.id)}" data-f="reps" inputmode="numeric" value="${v.reps || ''}" placeholder="${ph.reps || '0'}"><i>reps</i></div>
       ${x.type === 'charge' ? `<div class="plates" style="margin:8px 0 0" id="pl-${esc(x.id)}">${plates(x, v.poids || ph.poids) ? '= ' + plates(x, v.poids || ph.poids) : ''}</div>` : ''}`;
     return `<div class="card ${v.on ? '' : 'off'}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${targetHTML(x, !!circOf(x))}</div>
-      <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : ''} sc1" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? '✓ Validé' : 'Valider'}</button>` : ''}</div>`;
+      <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : ''} sc1 ${POP === 'sc:' + x.id ? 'pop' : ''}" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? '✓ Validé · Annuler' : 'Valider'}</button>` : ''}</div>`;
   }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <h1 class="h1">Mes performances</h1>
@@ -1753,24 +1756,30 @@ function vExo(sid, eid) {
     ${x.notes ? `<div class="card note" style="margin-top:10px">${esc(x.notes)}</div>` : ''}
     <div class="card">${prev ? `<div class="prevline">Dernière fois : ${prev.map(r => esc(setLabel(r))).join(' · ')}</div>` : ''}${inputs}</div>
     ${cycBtn}
-    <button class="btn big ${val ? 'ok' : ''}" data-act="exoVal" id="exoval">${val ? '✓ Validé' : 'Valider'}</button>
+    <button class="btn big ${val ? 'ok' : ''} ${POP === 'exo' ? 'pop' : ''}" data-act="exoVal" id="exoval">${val ? '✓ Validé · Annuler' : 'Valider'}</button>
     ${num(x.cycle) ? '' : `<div class="reposrow"><button class="mini" data-act="reposAdj" data-d="-15" aria-label="moins de repos">−</button>
       <button class="reposgo" data-act="reposGo">Repos<b id="rp">${fmtTime(W.repos)}</b></button>
       <button class="mini" data-act="reposAdj" data-d="15" aria-label="plus de repos">+</button></div>`}`;
 }
 
 function updPlates() { const el = $('#plates'); if (!el || !W) return; const x = findExo(findSeance(W.sid), W.eid); const p = x ? plates(x, W.poids) : ''; el.textContent = p ? '= ' + p : ''; }
-async function exoResult(s, x, v) {
-  const old = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id);
-  for (const r of old) await delSetNow(r.id, true);
+function exoResult(s, x, v) {
+  const oldIds = new Set(allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).map(r => r.id));
+  S.pending = S.pending.filter(p => !oldIds.has(p.id));
+  const srv = S.data.results.filter(r => oldIds.has(r.id));
+  S.data.results = S.data.results.filter(r => !oldIds.has(r.id));
   if (v) {
     const N = Math.max(1, num(x.series) || 1);
     for (let k = 1; k <= N; k++) S.pending.push({ id: uid(), date: s.date && s.date <= today() ? s.date : today(), seance_id: s.id, exercice_id: x.id, exercice: x.nom, type: x.type, serie: k,
       reps: num(v.reps), poids: num(v.poids), duree: 0, email: S.data.me.email, prenom: S.data.me.prenom, saisi_le: new Date().toISOString() });
     if (!groupe(s.id).some(p => p.moi)) { const g = (S.data.ensemble = S.data.ensemble || {})[s.id] = groupe(s.id).slice(); g.push({ prenom: S.data.me.prenom, moi: true, sets: {} }); api('rejoindre', { seance_id: s.id }).catch(() => {}); }
   }
-  LS.set('pending', S.pending); flush(); haptic();
+  LS.set('pending', S.pending); LS.set('data', S.data);
+  srv.forEach(r => sendOut('supprimerResultat', { id: r.id }, 'r:' + r.id));
+  if (S.pending.length) flush();
+  haptic();
 }
+let POP = '';
 async function validerSerie() {
   const s = findSeance(W.sid), x = findExo(s, W.eid); if (!x) return;
   stopInline(false);
@@ -2144,13 +2153,37 @@ function chart(days, type) {
     <text x="${X(days.length - 1)}" y="${H - 6}" fill="#8b95a3" font-size="11" text-anchor="end">${short(days[days.length - 1].date)}</text></svg>`;
 }
 function bestOf(rs, type) { let b = null; rs.forEach(r => { if (!b || scoreOf(r, type) > scoreOf(b, type)) b = r; }); return b; }
+function muscleAdvice(results, since) {
+  const sets = {};
+  results.filter(r => r.date >= since).forEach(r => musclesOf({ exercice: r.exercice }).forEach((m, i) => { sets[m] = (sets[m] || 0) + (i === 0 ? 1 : 0.5); }));
+  const n = k => sets[k] || 0, f = x => String(Math.round(x * 2) / 2).replace('.', ',');
+  const all = MUSCLES.map(([k, l]) => ({ k, l, n: n(k) }));
+  const top = all.filter(m => m.n > 0).sort((a, b) => b.n - a.n);
+  if (!top.length) return '';
+  const low = all.filter(m => m.n < 3).map(m => m.l);
+  const push = n('pectoraux') + n('epaules') + n('triceps'), pull = n('dos') + n('biceps') + n('trapezes');
+  const up = push + pull + n('avant_bras'), legs = n('quadriceps') + n('ischios') + n('fessiers') + n('mollets');
+  const quad = n('quadriceps'), post = n('ischios') + n('fessiers');
+  const tips = [];
+  if (push >= 6 && push > 1.5 * pull) tips.push(`Tu as plus poussé que tiré (${f(push)} séries contre ${f(pull)}). Ajoute du dos (tractions, rowing) pour équilibrer les épaules.`);
+  if (pull >= 6 && pull > 1.5 * push) tips.push(`Tu as plus tiré que poussé (${f(pull)} séries contre ${f(push)}). Ajoute du développé ou des pompes.`);
+  if (up >= 8 && up > 2 * legs) tips.push(`Peu de jambes cette semaine (${f(legs)} séries contre ${f(up)} pour le haut).`);
+  if (legs >= 8 && legs > 2 * up) tips.push(`Peu de haut du corps cette semaine (${f(up)} séries contre ${f(legs)} pour les jambes).`);
+  if (quad >= 6 && quad > 2 * post) tips.push(`Beaucoup de quadriceps pour peu d’ischios et de fessiers. Ajoute du soulevé de terre, du nordic curl ou du hip thrust : ça protège aussi les genoux.`);
+  const cls = x => x >= 10 ? 'good' : x >= 5 ? 'mid' : '';
+  return `<div class="card madv">
+    <div class="mchips">${top.map(m => `<span class="mchip ${cls(m.n)}">${esc(m.l)} <b>${f(m.n)}</b></span>`).join('')}</div>
+    ${low.length ? `<div class="mline"><b>Peu ou pas travaillés :</b> ${esc(low.join(', '))}</div>` : ''}
+    ${tips.map(t => `<div class="mline">${esc(t)}</div>`).join('')}
+    <div class="mnote">Séries par muscle sur 7 jours (muscle principal = 1, secondaire = ½). Repère courant : autour de 10 séries par muscle et par semaine pour progresser. Vert = 10 et plus.</div></div>`;
+}
 function vProgres(results, base, titre, extraTop) {
   const groups = groupByKey(results).sort((a, b) => a.last < b.last ? 1 : -1);
   let h = (extraTop || '') + (titre ? `<h1 class="h1">${esc(titre)}</h1><div class="sub">${groups.length ? 'Ton record et ta courbe pour chaque exercice.' : ''}</div>` : '');
   const since = isoDay(new Date(Date.now() - 6 * 864e5)), seen = {};
   results.filter(r => r.date >= since).forEach(r => { seen[r.date + '|' + keyOf(r.exercice)] = r; });
   const wk = Object.values(seen);
-  if (wk.length) h += `<h3 style="margin-top:4px">7 derniers jours</h3>` + bodyCard(countMuscles(wk), 'Plus c’est rouge, plus le muscle a été travaillé', 150);
+  if (wk.length) h += `<h3 style="margin-top:4px">7 derniers jours</h3>` + bodyCard(countMuscles(wk), '', 150) + muscleAdvice(results, since);
   if (!groups.length) return h + '<div class="empty">Aucun score pour l’instant.<br>Valide une série pendant une séance et ta progression apparaîtra ici.</div>';
   return h + (titre ? '' : '<h3>Records et courbes</h3>') + groups.map(g => {
     const days = bestPerDay(g.rs, g.type), b = bestOf(g.rs, g.type);
@@ -2494,15 +2527,16 @@ const ACT = {
     updPlates();
   },
   valider: validerSerie,
-  exoVal: async el => { const s = findSeance(W.sid), x = findExo(s, W.eid); if (!x) return;
+  exoVal: el => { const s = findSeance(W.sid), x = findExo(s, W.eid); if (!x) return;
     const mine = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id);
-    if (mine.length && !W.chg) { await exoResult(s, x, null); toast('Validation retirée'); render(); return; }
+    if (mine.length && !W.chg) { exoResult(s, x, null); toast('Validation annulée'); POP = 'exo'; render(); return; }
     if (!(W.reps > 0)) return toast('Indique le nombre de répétitions');
-    await exoResult(s, x, { poids: W.poids, reps: W.reps }); W.chg = false; toast('Validé'); render(); },
+    exoResult(s, x, { poids: W.poids, reps: W.reps }); W.chg = false; toast('Validé'); POP = 'exo'; render(); },
   saveScores: () => saveScores(),
-  scSave1: async el => { const id = el.dataset.id, v = SC && SC.v[id]; if (!v) return;
-    if (v.saved || v.had) { const s = findSeance(SC.sid), x = findExo(s, id); await exoResult(s, x, null); v.saved = false; v.had = false; toast('Validation retirée'); render(); return; }
-    saveScores(id); },
+  scSave1: el => { const id = el.dataset.id, v = SC && SC.v[id]; if (!v) return; const s = findSeance(SC.sid), x = findExo(s, id); if (!x) return;
+    if (v.saved || v.had) { exoResult(s, x, null); v.saved = false; v.had = false; toast('Validation annulée'); }
+    else { const ph = v.ph || {}; const reps = num(v.reps); if (!(reps > 0)) return toast('Indique le nombre de répétitions'); exoResult(s, x, { reps, poids: v.poids === '' ? num(ph.poids) : num(v.poids) }); v.saved = true; v.had = true; toast('Validé'); }
+    POP = 'sc:' + id; render(); },
   scTog: el => { const v = SC && SC.v[el.dataset.id]; if (!v) return; v.on = !v.on; haptic(); render(); },
   joinSeance: el => { const s = findSeance(el.dataset.id); if (s) rejoindre(s, el.dataset.go); },
   delSet: el => delSet(el.dataset.id),

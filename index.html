@@ -114,6 +114,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .chips::-webkit-scrollbar{display:none}
 .wrapchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px}
+.seg a{flex:1;text-align:center;text-decoration:none;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute)}.seg a.on{background:var(--card2);color:var(--txt)}
 .seg button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute)}
 .seg button.on{background:var(--card2);color:var(--txt)}
 .iconbtn{border:0;background:transparent;color:var(--mute);font-size:20px;padding:6px 8px;cursor:pointer}
@@ -375,7 +376,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-32';
+const APP_V = '2026-12-08-33';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1248,6 +1249,7 @@ function render() {
     else if (r === 'exo') { html = vExo(parts[1], parts[2]); tab = 'seances'; }
     else if (r === 'scores') { html = vScores(parts[1]); tab = 'seances'; }
     else if (r === 'timer') html = vTimer();
+    else if (r === 'semaine') { html = vSemaine(parts[1]); tab = 'seances'; }
     else if (r === 'apercu') { html = vApercu(parts[1], parts[2]); tab = 'seances'; }
     else if (r === 'progres' && parts[1]) { html = vProgresDetail(allResults(), parts[1], '#/classement', true, 'Performances'); tab = 'classement'; }
     else if (r === 'progres') { html = vClassement(); tab = 'classement'; }
@@ -1345,6 +1347,7 @@ function vSeances() {
   const libre = '';
   const h = `<div class="h1row"><h1 class="h1">Séances</h1>${coach ? '<button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button>' : ''}</div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`
     + (coach && DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
+  const wkLink = `<a class="card erow" href="#/semaine/0" style="text-decoration:none;color:inherit"><div class="grow"><div class="t">Programme de la semaine</div></div><span class="chev">›</span></a>`;
   const soon = upcoming();
   const soonHtml = soon.length ? `<h3>À venir</h3><div class="card tccard" style="padding:4px 16px">${soon.map(u => `<a class="lrow" href="#/apercu/${encodeURIComponent(u.m.id)}/${u.date}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(u.m.titre)}</div><div class="m" style="text-transform:capitalize">${fmtDate(u.date, true)}</div></div><span class="badge">${u.m.exercices.length} exos</span><span class="chev" style="margin-left:8px">›</span></a>`).join('')}</div>` : '';
   if (ed) return h + list.map(s => `<div class="card jig" data-act="openSeanceEdit" data-id="${esc(s.id)}">${xdel('delSeanceQ', `data-id="${esc(s.id)}"`)}
@@ -1370,7 +1373,7 @@ function vSeances() {
     return coach ? swipe(card, 'seanceSwipe', `data-id="${esc(s.id)}"`) : card;
   };
   const dayHead = s => { if (s.date === lastDay) return ''; lastDay = s.date; const lab = fmtDate(s.date, true); return `<div class="dayhead ${s.date === T ? 'today' : s.date > T ? 'soon' : ''}">${s.date === T ? 'Aujourd’hui · ' : ''}<span style="text-transform:capitalize">${lab}</span></div>`; };
-  return h + fut.map(s => dayHead(s) + cardOf(s)).join('') + (past.length ? '<div class="pasthead">Passées</div>' : '') + past.map(s => dayHead(s) + cardOf(s)).join('');
+  return h + wkLink + fut.map(s => dayHead(s) + cardOf(s)).join('') + (past.length ? '<div class="pasthead">Passées</div>' : '') + past.map(s => dayHead(s) + cardOf(s)).join('');
 }
 function roList(L) {
   return groupItems(L).map((g, k) => {
@@ -1394,6 +1397,34 @@ function vApercu(mid, date) {
     ${made ? `<a class="btn big" href="#/seance/${encodeURIComponent(made.id)}">Ouvrir la séance</a>` : coach ? `<button class="btn big" data-act="apercuCreate" data-id="${esc(m.id)}" data-d="${d}">Créer la séance maintenant</button>` : ''}
     ${coach ? `<button class="btn ghost" data-act="editModele" data-id="${esc(m.id)}">✎ Modifier la séance type</button>` : ''}`;
 }
+function weekRange(off) {
+  const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (isoDow(d) - 1) + 7 * off);
+  return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return isoDay(x); });
+}
+function weekSeances(off) {
+  const days = weekRange(off), coach = isCoach(), M = biblio().modeles.filter(m => (m.jours || []).length);
+  const real = S.data.seances.filter(s => days.includes(s.date) && s.exercices.length && (coach || s.publiee === 'oui'));
+  const virt = []; days.forEach(d => { const dw = isoDow(new Date(d + 'T12:00:00')); M.filter(m => m.jours.map(Number).includes(dw) && !real.some(x => x.modele_id === m.id && x.date === d)).forEach(m => virt.push({ virt: true, id: m.id, date: d, titre: m.titre, exercices: m.exercices || [] })); });
+  return real.concat(virt).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+}
+function planRows(list) {
+  const rows = []; list.forEach(s => s.exercices.forEach(x => { if (!x.nom) return; const n = x.circuit ? num(x.circuit.tours) || 1 : num(x.series) || 1;
+    for (let i = 0; i < n; i++) rows.push({ date: s.date, exercice: x.nom, type: x.type, reps: x.reps, poids: x.charge, muscles: musclesOf(x) }); }));
+  return rows;
+}
+function vSemaine(off) {
+  off = Math.max(0, Math.min(1, num(off))); const days = weekRange(off), list = weekSeances(off), rows = planRows(list), T = today();
+  const f = iso => fmtDate(iso, true);
+  let h = `<a class="back" href="#/seances">Séances</a><h1 class="h1">Programme de la semaine</h1>
+    <div class="seg"><a class="${off === 0 ? 'on' : ''}" href="#/semaine/0">Cette semaine</a><a class="${off === 1 ? 'on' : ''}" href="#/semaine/1">Semaine prochaine</a></div>
+    <div class="sub" style="text-transform:capitalize">${f(days[0])} → ${f(days[6])}</div>`;
+  if (!list.length) return h + '<div class="empty">Aucune séance prévue cette semaine.</div>';
+  h += `<div class="card" style="padding:4px 16px">${list.map(s => { const n = planRows([s]).length;
+    return `<a class="lrow" href="${s.virt ? `#/apercu/${encodeURIComponent(s.id)}/${s.date}` : `#/seance/${encodeURIComponent(s.id)}`}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(s.titre)}</div><div class="m" style="text-transform:capitalize;${s.date === T ? 'color:var(--acc)' : ''}">${f(s.date)}</div></div><span class="badge">${n} séries</span><span class="chev" style="margin-left:8px">›</span></a>`; }).join('')}</div>`;
+  return h + bodyCard(countMuscles(list.flatMap(s => s.exercices.filter(x => x.nom))), '', 150)
+    + muscleAdvice(rows, '0000', allResults().concat(rows));
+}
+
 function upcoming() {
   const M = biblio().modeles.filter(m => (m.jours || []).length), out = [];
   for (let k = 0; k <= 7; k++) { const d = new Date(Date.now() + k * 864e5); M.filter(m => m.jours.map(Number).includes(isoDow(d))).forEach(m => out.push({ m, date: isoDay(d) })); }
@@ -2178,8 +2209,8 @@ function suggestP(p, results) {
   const sc = e => { const k = keyOf(e.nom), bi = best.indexOf(k); return (bi >= 0 ? 20 - bi : 0) + (known.has(k) ? 3 : 0); };
   return biblio().exercices.filter(e => patOf(e.nom) === p && sc(e) > 0 || best.includes(keyOf(e.nom))).sort((x, y) => sc(y) - sc(x)).slice(0, 3).map(e => e.nom);
 }
-function muscleAdvice(results, since) {
-  const wk = results.filter(r => r.date >= since), c = {};
+function muscleAdvice(results, since, hist) {
+  const wk = results.filter(r => r.date >= since), c = {}; if (hist) results = hist;
   wk.forEach(r => { const p = patOf(r.exercice); if (p) c[p] = (c[p] || 0) + 1; });
   const n = k => c[k] || 0, total = Object.values(c).reduce((a, b) => a + b, 0);
   if (!wk.length) return '';

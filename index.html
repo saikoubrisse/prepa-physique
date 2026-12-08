@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-65';
+const APP_V = '2026-12-08-66';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2255,7 +2255,7 @@ function vTimer() {
   if (TC.kind === 'cycle') return `<h1 class="h1">Timer</h1>${seg}${opts}
     <div class="card tccard" style="padding:4px 16px">
       <div class="crow"><b>Cycle</b><button class="mini" data-act="tcStep" data-k="cycle" data-d="-15">−</button>${tfield('tc', 'cycle', TC.cycle)}<button class="mini" data-act="tcStep" data-k="cycle" data-d="15">+</button></div>
-      <div class="crow"><b>Nb de cycles</b><button class="mini" data-act="tcStep" data-k="cycles" data-d="-1">−</button><input class="tin wide" data-tc="cycles" inputmode="numeric" value="${TC.cycles || ''}" placeholder="∞"><button class="mini" data-act="tcStep" data-k="cycles" data-d="1">+</button></div>
+      <div class="crow"><b>Nombre de cycles</b><button class="mini" data-act="tcStep" data-k="cycles" data-d="-1">−</button><input class="tin wide" data-tc="cycles" inputmode="numeric" value="${TC.cycles || ''}" placeholder="∞"><button class="mini" data-act="tcStep" data-k="cycles" data-d="1">+</button></div>
       ${tgl}
     </div>
     <div class="tcfoot"><div class="rtotal" id="tc-total">${TC.cycles ? 'Durée totale ' + fmtTime(TC.cycles * TC.cycle) : 'Sans fin'}</div>

@@ -88,8 +88,8 @@ function doPost(e) {
 
 function router(req) {
   const a = req.action, d = req.data || {};
-  if (a === 'demanderCode') return demanderCode(d.email);
-  if (a === 'verifierCode') return verifierCode(d.email, d.code);
+  if (a === 'demanderCode') return demanderCode(d.email, d.prenom);
+  if (a === 'verifierCode') return verifierCode(d.email, d.code, d.prenom);
 
   const moi = utilisateur(req.token);
   switch (a) {
@@ -113,11 +113,16 @@ function router(req) {
 
 /* ========================= CONNEXION ========================= */
 
-function demanderCode(email) {
+function demanderCode(email, prenom) {
   email = norm(email);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Adresse email invalide.');
-  const el = lire('Eleves').find(function (r) { return r.email === email; });
-  if (!el || el.actif !== 'oui') throw new Error("Cette adresse n'est pas inscrite. Demande à ton coach de t'ajouter.");
+  let el = lire('Eleves').find(function (r) { return r.email === email; });
+  if (el && el.actif !== 'oui') throw new Error('Ton accès a été désactivé. Vois avec ton coach.');
+  if (!el) {
+    prenom = txt(prenom, 40);
+    if (!prenom) { const e = new Error('Première connexion : indique ton prénom.'); e.code = 'INSCRIPTION'; throw e; }
+    el = { prenom: prenom };
+  }
 
   const cache = CacheService.getScriptCache();
   const k = 'nb_' + hash(email).slice(0, 24);
@@ -149,7 +154,7 @@ function demanderCode(email) {
   return { envoye: true };
 }
 
-function verifierCode(email, code) {
+function verifierCode(email, code, prenom) {
   email = norm(email);
   code = String(code || '').replace(/\D/g, '');
   const lock = verrou();
@@ -164,6 +169,9 @@ function verifierCode(email, code) {
       throw new Error('Code incorrect.');
     }
     supprimerLignes('Codes', [ex._ligne]);
+    if (!lire('Eleves').some(function (r) { return r.email === email; })) {
+      ajouter('Eleves', { email: email, prenom: txt(prenom, 40) || email.split('@')[0], role: 'eleve', actif: 'oui', ajoute_le: new Date().toISOString() });
+    }
     const token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
     ajouter('Connexions', { token: hash(token), email: email, cree_le: String(Date.now()) });
     return { token: token };

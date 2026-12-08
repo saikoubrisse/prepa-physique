@@ -370,7 +370,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-20';
+const APP_V = '2026-12-08-21';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1285,16 +1285,17 @@ window.addEventListener('hashchange', () => {
 });
 
 /* ---------------- Connexion ---------------- */
-const L = { step: 'email', email: '', err: '', busy: false, msg: '' };
+const L = { step: 'email', email: '', prenom: '', err: '', busy: false, msg: '' };
 function renderLogin() {
   const demo = DEMO ? `<div class="card" style="margin-top:24px"><div style="font-weight:800;margin-bottom:6px">Mode démo</div>
     <div class="meta" style="margin-bottom:10px">Teste l’appli avec de fausses données, sans email.</div>
     <div class="g2"><button class="btn small ghost" data-act="demoLogin" data-e="coach@demo.fr">Entrer en coach</button>
     <button class="btn small ghost" data-act="demoLogin" data-e="yanis@demo.fr">Entrer en élève</button></div></div>` : '';
   let body;
-  if (L.step === 'email') {
+  if (L.step === 'email' || L.step === 'prenom') {
     body = `<div class="field"><label>Ton adresse email</label><input class="inp" id="lemail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="prenom@email.com" value="${esc(L.email)}"></div>
-      <button class="btn" data-act="reqCode" ${L.busy ? 'disabled' : ''}>${L.busy ? 'Envoi…' : 'Recevoir mon code'}</button>`;
+      ${L.step === 'prenom' ? `<div class="field"><label>Ton prénom</label><input class="inp" id="lprenom" autocomplete="given-name" placeholder="Prénom" value="${esc(L.prenom)}"></div>` : ''}
+      <button class="btn" data-act="reqCode" ${L.busy ? 'disabled' : ''}>${L.busy ? 'Envoi…' : L.step === 'prenom' ? 'Créer mon compte' : 'Recevoir mon code'}</button>`;
   } else {
     body = `<div class="ok-msg">Code envoyé à <b>${esc(L.email)}</b>${DEMO ? ' (démo : 123456)' : ' — pense à regarder dans les spams.'}</div>
       <div class="field"><label>Code à 6 chiffres</label><input class="inp codeinp" id="lcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div>
@@ -1307,16 +1308,17 @@ function renderLogin() {
 async function reqCode() {
   L.email = ($('#lemail').value || '').trim().toLowerCase(); L.err = '';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(L.email)) { L.err = 'Adresse email invalide.'; renderLogin(); return; }
+  if (L.step === 'prenom') { L.prenom = ($('#lprenom') ? $('#lprenom').value : '').trim(); if (!L.prenom) { L.err = 'Indique ton prénom.'; renderLogin(); return; } }
   L.busy = true; renderLogin();
-  try { await api('demanderCode', { email: L.email }); L.step = 'code'; }
-  catch (e) { L.err = e.message; }
+  try { await api('demanderCode', { email: L.email, prenom: L.step === 'prenom' ? L.prenom : '' }); L.step = 'code'; }
+  catch (e) { if (e.code === 'INSCRIPTION') { L.step = 'prenom'; L.err = ''; L.msg = ''; } else L.err = e.message; }
   L.busy = false; renderLogin();
 }
 async function verCode() {
   const code = ($('#lcode').value || '').replace(/\D/g, '');
   if (code.length !== 6) { L.err = 'Le code fait 6 chiffres.'; renderLogin(); return; }
   L.busy = true; L.err = ''; renderLogin();
-  try { const r = await api('verifierCode', { email: L.email, code }); await afterLogin(r.token); }
+  try { const r = await api('verifierCode', { email: L.email, code, prenom: L.prenom }); await afterLogin(r.token); }
   catch (e) { L.err = e.message; L.busy = false; renderLogin(); }
 }
 async function afterLogin(token) {

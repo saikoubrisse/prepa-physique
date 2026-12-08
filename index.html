@@ -377,7 +377,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-38';
+const APP_V = '2026-12-08-39';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1367,7 +1367,7 @@ function vSeances() {
   const libre = '';
   const h = `<div class="h1row"><h1 class="h1">Séances</h1>${coach ? '<button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button>' : ''}</div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`
     + (coach && DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
-  const wkLink = `<a class="card erow" href="#/semaine/0" style="text-decoration:none;color:inherit"><div class="grow"><div class="t">Programme de la semaine</div></div><span class="chev">›</span></a>`;
+  const wkLink = `<a class="card erow" href="#/semaine/0" style="text-decoration:none;color:inherit"><div class="grow"><div class="t">Programmation de la semaine</div></div><span class="chev">›</span></a>`;
   const soon = upcoming();
   const soonHtml = soon.length ? `<h3>À venir</h3><div class="card tccard" style="padding:4px 16px">${soon.map(u => `<a class="lrow" href="#/apercu/${encodeURIComponent(u.m.id)}/${u.date}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(u.m.titre)}</div><div class="m" style="text-transform:capitalize">${fmtDate(u.date, true)}</div></div><span class="badge">${u.m.exercices.length} exos</span><span class="chev" style="margin-left:8px">›</span></a>`).join('')}</div>` : '';
   if (ed) return h + list.map(s => `<div class="card jig" data-act="openSeanceEdit" data-id="${esc(s.id)}">${xdel('delSeanceQ', `data-id="${esc(s.id)}"`)}
@@ -1435,7 +1435,7 @@ function planRows(list) {
 function vSemaine(off) {
   off = Math.max(0, Math.min(1, num(off))); const days = weekRange(off), list = weekSeances(off), rows = planRows(list), T = today();
   const f = iso => fmtDate(iso, true);
-  let h = `<a class="back" href="#/seances">Séances</a><h1 class="h1">Programme de la semaine</h1>
+  let h = `<a class="back" href="#/seances">Séances</a><h1 class="h1">Programmation de la semaine</h1>
     <div class="seg"><a class="${off === 0 ? 'on' : ''}" href="#/semaine/0">Cette semaine</a><a class="${off === 1 ? 'on' : ''}" href="#/semaine/1">Semaine prochaine</a></div>
     <div class="sub" style="text-transform:capitalize">${f(days[0])} → ${f(days[6])}</div>`;
   if (!list.length) return h + '<div class="empty">Aucune séance prévue cette semaine.</div>';

@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-89';
+const APP_V = '2026-12-08-90';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1930,6 +1930,7 @@ async function saveScores(only) {
     for (let k = 1; k <= N; k++) S.pending.push({ id: uid(), date: s.date && s.date <= today() ? s.date : today(), seance_id: s.id, exercice_id: x.id, exercice: x.nom, type: x.type, serie: k,
       reps: x.type === 'temps' ? 0 : num(v.reps), poids: x.type === 'temps' ? 0 : num(v.poids), duree: x.type === 'temps' ? num(v.duree) : 0, email: S.data.me.email, prenom: S.data.me.prenom, saisi_le: new Date().toISOString() });
     n++;
+    if (x.type !== 'temps') propagateCharge(s, effX(s, x), v.poids);
   }
   if (only) { const v = SC.v[only]; if (v) { v.saved = true; v.had = true; } }
   LS.set('pending', S.pending);
@@ -2017,11 +2018,20 @@ function exoResult(s, x, v) {
     for (let k = 1; k <= N; k++) S.pending.push({ id: uid(), date: s.date && s.date <= today() ? s.date : today(), seance_id: s.id, exercice_id: x.id, exercice: x.nom, type: x.type, serie: k,
       reps: x.type === 'temps' ? 0 : num(v.reps), poids: x.type === 'temps' ? 0 : num(v.poids), duree: x.type === 'temps' ? num(v.duree) : 0, email: S.data.me.email, prenom: S.data.me.prenom, saisi_le: new Date().toISOString() });
     if (!groupe(s.id).some(p => p.moi)) { const g = (S.data.ensemble = S.data.ensemble || {})[s.id] = groupe(s.id).slice(); g.push({ prenom: S.data.me.prenom, moi: true, sets: {} }); api('rejoindre', { seance_id: s.id }).catch(() => {}); }
+    if (x.type !== 'temps') propagateCharge(s, x, v.poids);
   }
   LS.set('pending', S.pending); LS.set('data', S.data);
   srv.forEach(r => sendOut('supprimerResultat', { id: r.id }, 'r:' + r.id));
   if (S.pending.length) flush();
   haptic();
+}
+function propagateCharge(s, x, poids) {
+  poids = num(poids); if (!(poids > 0) || !s || s.libre || !s.date || !ownS(s) || x.type === 'temps') return;
+  const k = keyOf(x.nom), w = String(poids);
+  if (allResults().some(r => keyOf(r.exercice) === k && r.seance_id !== s.id && r.date > s.date)) return;
+  const fix = e => { if (keyOf(e.nom) !== k || circOf(e) || e.type === 'temps') return false; const c = String(e.charge || '').trim(); if (c && !parseKg(c)) return false; if (parseKg(c) === poids) return false; e.charge = w; return true; };
+  S.data.seances.slice().forEach(o => { if (o.id === s.id || !(o.date > s.date) || !canEditS(o)) return; let hit = false; o.exercices.forEach(e => { if (fix(e)) hit = true; }); if (hit) saveSeanceObj(o); });
+  if (isCoach()) { let mc = false; biblio().modeles.forEach(m => (m.exercices || []).forEach(e => { if (fix(e)) mc = true; })); if (mc) saveBiblio('modeles'); }
 }
 let POP = '';
 async function validerSerie() {

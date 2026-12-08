@@ -375,7 +375,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-29';
+const APP_V = '2026-12-08-30';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -2185,7 +2185,7 @@ function muscleAdvice(results, since) {
   const st = k => n(k) >= P[k][3] ? 'good' : n(k) >= P[k][2] ? 'mid' : 'low';
   const head = `<div class="mchips">${PATS.map(([k, l, mn]) => `<span class="mchip ${st(k)}">${l} <b>${n(k)}</b><i>/${mn}</i></span>`).join('')}</div>`;
   const note = `<div class="mnote">Séries de la semaine / minimum conseillé. Gainage, poigne, mollets et cardio ne sont pas comptés : les entraînements de combat les travaillent déjà tous les jours.</div>`;
-  const frame = `<div class="mframe">Conseils pensés pour un combattant de MMA : la muscu vient en complément de la lutte, du grappling, du striking et des sparrings quotidiens. Ce ne sont pas des conseils de musculation générale.</div>`;
+  const frame = `<div class="mframe">Conseils pour un combattant de MMA : la muscu vient en plus des entraînements de MMA, pas à leur place.</div>`;
   if (total < 6) return `<div class="card madv">${frame}${head}<div class="mline">Pas encore assez de séries cette semaine pour juger l’équilibre.</div>${note}</div>`;
   const push = n('poussee'), pull = n('tirage'), hip = n('hanche'), sq = n('jambes'), up = push + pull, low = hip + sq + n('explo');
   const bad = [], good = [], cov = new Set();

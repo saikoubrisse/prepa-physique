@@ -59,6 +59,7 @@ h3{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute
 a.card:active{transform:scale(.99);background:var(--card2)}
 .card .title{font-size:18px;font-weight:800;margin:4px 0 2px}
 .card .meta{color:var(--mute);font-size:14px}
+.tccard{min-height:430px}
 .h2sec{font-size:20px;font-weight:900;margin:26px 0 10px}
 .circ{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:18px;padding:10px;margin-bottom:12px;background:rgba(255,214,10,.03)}
 .circ .card{margin-bottom:8px}.circh{display:flex;align-items:center;gap:10px;padding:4px 6px 10px;cursor:pointer}.circh b{font-size:17px}.circh .num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card2);font-weight:900;flex:none}
@@ -358,7 +359,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-13';
+const APP_V = '2026-12-08-15';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -623,7 +624,7 @@ function groupOf(e) {
   return m || 'pecs';
 }
 function byZone(list, fn) {
-  const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="🔍 Rechercher un exo" autocomplete="off" style="margin:4px 0 6px">`;
+  const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="Rechercher un exo" autocomplete="off" style="margin:4px 0 6px">`;
   return search + GROUPS.map(([z, zn, gs]) => {
     const sub = gs.map(([g, gn]) => {
       const M = list.filter(e => groupOf(e) === g).sort((a, b) => (catOf(a) === 'calisthenie') - (catOf(b) === 'calisthenie') || a.nom.localeCompare(b.nom, 'fr'));
@@ -708,10 +709,7 @@ function biblio() {
 const biblioQ = {};
 function saveBiblio(cle) {
   LS.set('data', S.data);
-  clearTimeout(biblioQ[cle]);
-  biblioQ[cle] = setTimeout(() => {
-    sendOut('enregistrerBiblio', { cle, valeur: JSON.stringify(biblio()[cle]) }, 'b:' + cle);
-  }, 500);
+  sendOut('enregistrerBiblio', { cle, valeur: JSON.stringify(biblio()[cle]) }, 'b:' + cle);
 }
 function libFind(nom) { const k = keyOf(nom); return biblio().exercices.find(e => keyOf(e.nom) === k); }
 function musclesOf(x) {
@@ -728,7 +726,7 @@ const exoFormats = () => biblio().formats.filter(f => f.mode !== 'circuit');
 const circFormats = () => biblio().formats.filter(f => f.mode === 'circuit');
 function fmtS(n) { n = num(n); return n < 60 ? n + ' s' : fmtTime(n); }
 function circOf(x) { if (!x || !x.circuit) return null; if (typeof x.circuit === 'string') { try { x.circuit = JSON.parse(x.circuit); } catch (e) { x.circuit = null; } } return x.circuit && x.circuit.id ? x.circuit : null; }
-const circTitle = c => (c.mode === 'reps' ? '🔗 ' : '🔁 ') + (c.nom || (c.mode === 'reps' ? 'Superset' : 'Circuit'));
+const circTitle = c => (c.nom || (c.mode === 'reps' ? 'Superset' : 'Circuit'));
 function circLabel(c, n) { const T = num(c.tours), of = n ? ` de ${n} exos` : ''; return (num(c.prep) ? fmtS(c.prep) + ' de préparation · ' : '') + (c.mode === 'reps' ? `${T} cycle${T > 1 ? 's' : ''} de ${fmtTime(num(c.cycle) || 150)}${of}` : `${T} série${T > 1 ? 's' : ''}${of} · ${fmtS(c.work)} par exo · ${fmtS(c.rest)} pour changer` + (num(c.trest) !== num(c.rest) ? ` · ${num(c.trest) ? fmtS(c.trest) : 'pas de pause'} entre les séries` : '')); }
 function circShort(f) { return f.cmode === 'reps' ? `${f.series} séries ⟳ ${fmtTime(num(f.cycle) || 180)}` : `${fmtS(f.travail)} / ${fmtS(f.repos)} × ${f.series}`; }
 function circDur(c, n) { const T = Math.max(1, num(c.tours)), p = num(c.prep); if (c.mode === 'reps') return p + T * (num(c.cycle) || 180); const w = num(c.work), r = num(c.rest), tr = num(c.trest); return p + T * n * w + T * Math.max(0, n - 1) * r + (T - 1) * tr; }
@@ -770,7 +768,7 @@ function circuitForm(c, o) {
       { k: 'cycle', type: 'step', label: 'Durée du cycle (se relance tout seul)', step: 15, min: 15, time: true, when: v => v.cmode === 'reps' },
       { k: 'prepOn', type: 'toggle', label: 'Préparation avant de démarrer' },
       { k: 'prep', type: 'step', label: 'Temps pour te mettre en place', step: 5, min: 5, time: true, when: v => v.prepOn },
-      { k: '_tot', type: 'calc', pre: '⏱ ', fn: v => { const n = o.n || 0, cc = { prep: v.prepOn ? v.prep : 0, mode: v.cmode, tours: v.tours, work: v.work, rest: v.rest, trest: v.trest, cycle: v.cycle };
+      { k: '_tot', type: 'calc', pre: '', fn: v => { const n = o.n || 0, cc = { prep: v.prepOn ? v.prep : 0, mode: v.cmode, tours: v.tours, work: v.work, rest: v.rest, trest: v.trest, cycle: v.cycle };
         if (v.cmode === 'reps') return 'Durée : ' + fmtTime(circDur(cc, n || 1));
         return n ? 'Une boucle de ' + n + ' exos = ' + fmtTime(n * num(v.work) + (n - 1) * num(v.rest)) + ' · × ' + v.tours + ' ≈ ' + fmtTime(circDur(cc, n)) : 'Exemple avec 3 exos : total ≈ ' + fmtTime(circDur(cc, 3)); } }]),
     onSave: v => { Object.assign(c, { prep: v.prepOn ? Math.max(5, num(v.prep)) : 0, nom: String(v.nom || '').trim(), mode: v.cmode, tours: Math.max(1, Math.round(num(v.tours))), work: Math.max(5, num(v.work)), rest: num(v.rest), trest: num(v.trest), cycle: Math.max(15, num(v.cycle)) }); haptic(); o.onSave(c); },
@@ -818,7 +816,7 @@ function openExoPicker(onPick, chosen, title) {
     <div class="wrapchips" style="margin-top:12px"><button class="chip addtile" data-act="pickNewExo">＋ ${isCoach() ? 'Nouvel exercice' : 'Autre'}</button></div></div>`;
   sh.classList.remove('hidden');
 }
-const WT_DEF = [{ k: 'cycle', nom: '🔄 Cycle', sub: '1 exo · se relance tout seul' }, { k: 'superset', nom: '🔗 Superset / Triset', sub: '2 ou 3 exos dans le même cycle' }, { k: 'circuit', nom: '🔁 Circuit', sub: 'Plusieurs exos en temps, en boucle' }, { k: 'series', nom: '📋 Séries + repos', sub: '1 exo · repos entre les séries' }];
+const WT_DEF = [{ k: 'cycle', nom: 'Cycle', sub: '1 exo · se relance tout seul' }, { k: 'superset', nom: 'Superset / Triset', sub: '2 ou 3 exos dans le même cycle' }, { k: 'circuit', nom: 'Circuit', sub: 'Plusieurs exos en temps, en boucle' }, { k: 'series', nom: 'Séries + repos', sub: '1 exo · repos entre les séries' }];
 function wtypes() { const L = LS.get('wtypes', null); if (Array.isArray(L) && L.length === WT_DEF.length && WT_DEF.every(d => L.some(t => t.k === d.k))) return L; return JSON.parse(JSON.stringify(WT_DEF)); }
 function drPickOne(facon) {
   if (!DRAFT) return;
@@ -861,7 +859,7 @@ async function rejoindre(s, go) {
   if (!g.some(p => p.moi)) g.push({ prenom: S.data.me.prenom, moi: true, sets: {} });
   LS.set('data', S.data); haptic();
   if (go) location.hash = go; else render();
-  toast('Tu as rejoint la séance 💪');
+  toast('Tu as rejoint la séance');
   try { await api('rejoindre', { seance_id: s.id }); } catch (e) { if (!e.offline) toast(e.message); }
 }
 function lastSet(nom) { const k = keyOf(nom); return allResults().filter(r => keyOf(r.exercice) === k).sort((a, b) => (a.date + a.saisi_le) < (b.date + b.saisi_le) ? 1 : -1)[0] || null; }
@@ -1258,7 +1256,7 @@ function render() {
   drawMini();
   keepAwake(needAwake());
 }
-const tcTotal = () => { const t = $('#tc-total'); if (!t) return; if (TC.kind === 'circuit') { t.textContent = 'Une boucle = ' + fmtTime(TC.cn * TC.cw + (TC.cn - 1) * TC.cr) + ' · durée totale ' + fmtTime(circDur(tcCirc(), TC.cn)); return; } if (TC.kind === 'cycle') t.textContent = TC.cycles ? 'Durée totale ' + fmtTime(TC.cycles * TC.cycle) : 'Sans fin : tu arrêtes quand tu veux'; else t.textContent = 'Durée totale ' + fmtTime((TC.prep ? TC.prepSec : 0) + TC.rounds * TC.work + Math.max(0, TC.rounds - 1) * TC.rest); };
+const tcTotal = () => { const t = $('#tc-total'); if (!t) return; if (TC.kind === 'circuit') { t.textContent = 'Durée totale ' + fmtTime(circDur(tcCirc(), TC.cn)); return; } if (TC.kind === 'cycle') t.textContent = TC.cycles ? 'Durée totale ' + fmtTime(TC.cycles * TC.cycle) : 'Sans fin'; else t.textContent = 'Durée totale ' + fmtTime((TC.prep ? TC.prepSec : 0) + TC.rounds * TC.work + Math.max(0, TC.rounds - 1) * TC.rest); };
 const needAwake = () => timerRunning() || RT.on || (location.hash || '').startsWith('#/exo/');
 
 const SCROLLS = {}; let lastHash = location.hash;
@@ -1324,10 +1322,10 @@ function vSeances() {
   const coach = isCoach(), R = allResults(), ed = EDIT === 'seances' && coach;
   const list = S.data.seances.filter(s => coach || s.exercices.length);
   const libre = '';
-  const h = `<div class="h1row"><h1 class="h1">Séances</h1>${coach ? '<button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button>' : ''}</div><div class="sub">Salut ${esc(S.data.me.prenom)} 👊</div>`
-    + (coach && DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">✏️ Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
+  const h = `<div class="h1row"><h1 class="h1">Séances</h1>${coach ? '<button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button>' : ''}</div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`
+    + (coach && DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
   const soon = upcoming();
-  const soonHtml = soon.length ? `<h3>À venir</h3><div class="card" style="padding:4px 16px">${soon.map(u => `<a class="lrow" href="#/apercu/${encodeURIComponent(u.m.id)}/${u.date}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(u.m.titre)}</div><div class="m" style="text-transform:capitalize">${fmtDate(u.date, true)}</div></div><span class="badge">${u.m.exercices.length} exos</span><span class="chev" style="margin-left:8px">›</span></a>`).join('')}</div>` : '';
+  const soonHtml = soon.length ? `<h3>À venir</h3><div class="card tccard" style="padding:4px 16px">${soon.map(u => `<a class="lrow" href="#/apercu/${encodeURIComponent(u.m.id)}/${u.date}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(u.m.titre)}</div><div class="m" style="text-transform:capitalize">${fmtDate(u.date, true)}</div></div><span class="badge">${u.m.exercices.length} exos</span><span class="chev" style="margin-left:8px">›</span></a>`).join('')}</div>` : '';
   if (ed) return h + list.map(s => `<div class="card jig" data-act="openSeanceEdit" data-id="${esc(s.id)}">${xdel('delSeanceQ', `data-id="${esc(s.id)}"`)}
       <div class="row"><span class="date">${fmtDate(s.date)}</span><span class="spacer"></span>${s.publiee !== 'oui' ? '<span class="badge">Masquée</span>' : ''}</div>
       <div class="title">${esc(s.titre)}</div><div class="meta">${s.exercices.length} exercice${s.exercices.length > 1 ? 's' : ''}</div></div>`).join('')
@@ -1358,8 +1356,8 @@ function vApercu(mid, date) {
   const made = S.data.seances.find(s => s.modele_id === m.id && s.date === d);
   return `<a class="back" href="#/seances">Séances</a>
     <h1 class="h1">${esc(m.titre)}</h1>
-    <div class="sub"><span style="text-transform:capitalize">${fmtDate(d, true)}</span>${ex.length ? `<span class="dur">⏱ ≈ ${fmtDur(dureeSeance(ex))}</span>` : ''}</div>
-    <div class="parts">📅 Programmée : elle apparaîtra toute seule ce jour-là.</div>
+    <div class="sub"><span style="text-transform:capitalize">${fmtDate(d, true)}</span>${ex.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(ex))}</span>` : ''}</div>
+    <div class="parts">Programmée : elle apparaîtra toute seule ce jour-là.</div>
     ${m.notes ? `<div class="card note">${esc(m.notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${ex.length ? bodyCard(countMuscles(ex), '', 120) : ''}
     ${roList(ex) || '<div class="empty">Pas encore d’exercice.</div>'}
@@ -1410,23 +1408,23 @@ function vSeance(id) {
     if (!g.c) return cardA[g.i].replace(/<div class="num">(\d+)<\/div>/, '<div class="num">' + (k + 1) + '</div>');
     return `<div class="circ"><div class="circh"><div class="num">${k + 1}</div><div class="grow"><b>${esc(circTitle(g.c))}</b><div class="tg1">${esc(circLabel(g.c, g.items.length))}</div></div></div>
       ${g.items.map((it, j) => cardA[it.i].replace(/<div class="num">(\d+)<\/div>/, '<div class="num">' + 'ABCDEFGHIJKL'.charAt(j) + '</div>')).join('')}
-      <button class="btn ${RD.run ? 'ghost' : 'ok'}" data-act="circRun" data-g="${esc(g.c.id)}" style="margin:6px 0 0">🔔 ${RD.run ? 'Timer en cours' : g.c.mode === 'reps' ? 'Lancer le superset' : 'Lancer le circuit'}</button></div>`;
+      <button class="btn ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}" style="margin:6px 0 0">${RD.run ? 'Timer en cours' : 'Démarrer'}</button></div>`;
   }).join('');
   const target = next || s.exercices[0];
   const addForm = s.libre && s.date === today() && !ed ? `<h3>Ajouter un exercice</h3><div class="wrapchips">${biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(e => `<button class="chip" data-act="libreAdd" data-id="${esc(e.id)}" ${isCoach() ? 'data-lpe="libExoForm"' : ''}>${esc(e.nom)}</button>`).join('')}<button class="chip addtile" data-act="exForm" data-i="-1">＋ Autre</button></div>` : '';
   const editTitle = ed && !s.libre;
   return `<a class="back" href="#/seances">Séances</a>
     <h1 class="h1 ${editTitle ? 'edtitle' : ''}" ${editTitle ? 'data-act="seanceSettings"' : can && !s.libre ? 'data-lpe="seanceSettings"' : ''}>${esc(s.titre)}</h1>
-    <div class="sub"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span>${s.publiee !== 'oui' ? ' · masquée' : ''}${s.exercices.length ? `<span class="dur">⏱ ≈ ${fmtDur(dureeSeance(s.exercices))}</span>` : ''}</div>
-    ${!s.libre ? `<div class="parts">${(() => { const names = G.map(p => p.moi ? 'Toi' : p.prenom); if (isIn && !G.some(p => p.moi)) names.push('Toi'); return names.length ? '👥 <b>' + names.length + '</b> · ' + esc(names.join(', ')) : '👥 Personne n’a encore rejoint'; })()}${isIn ? ' <span class="joined">Tu fais partie de la séance ✓</span>' : ''}</div>` : ''}
+    <div class="sub"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span>${s.publiee !== 'oui' ? ' · masquée' : ''}${s.exercices.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(s.exercices))}</span>` : ''}</div>
+    ${!s.libre ? `<div class="parts">${(() => { const names = G.map(p => p.moi ? 'Toi' : p.prenom); if (isIn && !G.some(p => p.moi)) names.push('Toi'); return names.length ? '<b>' + names.length + '</b> · ' + esc(names.join(', ')) : 'Personne n’a encore rejoint'; })()}${isIn ? ' <span class="joined">Tu fais partie de la séance ✓</span>' : ''}</div>` : ''}
     ${s.notes ? `<div class="card note">${esc(s.notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${s.exercices.length && !ed ? bodyCard(countMuscles(s.exercices), '', 120) : ''}
     ${cards || (s.libre || can ? '' : '<div class="empty">Pas encore d’exercice dans cette séance.</div>')}
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
-    ${s.exercices.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn ${RD.run ? 'ghost' : 'ok'}" data-act="seanceCycle">🔔 ${RD.run ? 'Cycle en cours' : 'Lancer les cycles de la séance'}</button>` : ''}
+    ${s.exercices.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     ${target && !s.libre && !ed ? (isIn ? `<a class="btn big" href="#/scores/${encodeURIComponent(s.id)}">✏️ ${any ? 'Modifier mes performances' : 'Noter mes performances'}</a>`
-      : `<button class="btn big" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/scores/${encodeURIComponent(s.id)}">👥 Rejoindre la séance</button>`) : ''}
+      : `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/scores/${encodeURIComponent(s.id)}">Rejoindre la séance</button>`) : ''}
     ${can && !s.libre && !ed ? `<button class="btn ghost" data-act="editSeanceFull" data-id="${esc(s.id)}">✎ Modifier la séance</button>` : ''}
     ${can && s.exercices.length && !ed ? lpHint(TIP) : ''}`;
 }
@@ -1443,11 +1441,8 @@ function saveSeanceObj(s) {
   if (i >= 0) S.data.seances[i] = c; else S.data.seances.push(c);
   S.data.seances.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
   LS.set('data', S.data);
-  clearTimeout(saveQ[c.id]);
-  saveQ[c.id] = setTimeout(() => {
-    delete saveQ[c.id];
-    sendOut('enregistrerSeance', { seance: c }, 's:' + c.id);
-  }, 500);
+  clearTimeout(saveQ[c.id]); delete saveQ[c.id];
+  sendOut('enregistrerSeance', { seance: c }, 's:' + c.id);
 }
 function newSeance() {
   const M = biblio().modeles;
@@ -1496,7 +1491,7 @@ function vComposer() {
     <button class="btn big" data-act="drAddBlock" style="margin-top:6px">＋ Ajouter</button>
     ${isE ? '' : '<h3>Programmation</h3>'}
     ${isE ? '' : isM ? days : `<div class="switch"><div><b>Garder comme séance type</b><div class="meta" style="font-size:13px;color:var(--mute)">Pour la refaire en un clic, ou chaque semaine</div></div><button class="tog ${D.asModele ? 'on' : ''}" data-act="drAsM"></button></div>${D.asModele ? days : ''}`}
-    ${D.exercices.length ? `<div class="rtotal">⏱ Durée estimée : <b style="color:var(--txt)">≈ ${fmtDur(dureeSeance(D.exercices))}</b>${groupItems(D.exercices).length > 1 ? '<br><span style="font-size:12px">dont 5 min d’installation entre chaque bloc</span>' : ''}</div>` : ''}
+    ${D.exercices.length ? `<div class="rtotal">Durée estimée : <b style="color:var(--txt)">≈ ${fmtDur(dureeSeance(D.exercices))}</b>${groupItems(D.exercices).length > 1 ? '<br><span style="font-size:12px">dont 5 min d’installation entre chaque bloc</span>' : ''}</div>` : ''}
     <button class="btn big" data-act="drSave">${isM ? 'Enregistrer la séance type' : isE ? 'Enregistrer' : 'Créer la séance'}</button>
     ${isM && D.existing ? `<button class="btn ghost" data-act="drUse">Lancer cette séance aujourd’hui</button><button class="btn danger" data-act="drDelM">Supprimer la séance type</button>` : ''}`;
 }
@@ -1672,7 +1667,7 @@ async function saveScores() {
   LS.set('pending', S.pending);
   if (!groupe(s.id).some(p => p.moi)) { const g = (S.data.ensemble = S.data.ensemble || {})[s.id] = groupe(s.id).slice(); g.push({ prenom: S.data.me.prenom, moi: true, sets: {} }); api('rejoindre', { seance_id: s.id }).catch(() => {}); }
   flush(); haptic(); SC = null;
-  toast(n ? 'Performances enregistrées 💪' : 'Rien de nouveau à enregistrer');
+  toast(n ? 'Performances enregistrées' : 'Rien de nouveau à enregistrer');
   location.hash = '#/seance/' + encodeURIComponent(s.id);
 }
 
@@ -1718,23 +1713,23 @@ function vExo(sid, eid) {
   else if (x.type === 'reps') inputs = stepper('Répétitions', 'reps', W.reps, 'reps', 1) + stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5, true);
   else inputs = `<div class="chronobox"><div class="h" id="ic-h">${num(x.reps) ? 'Objectif ' + fmtTime(num(x.reps)) : 'Chrono'}</div><div class="t" id="ic-t">${fmtTime(IC.run ? IC.el : 0)}</div>
       <button class="btn ${IC.run ? 'ghost' : 'ok'}" data-act="inlineChrono" id="ic-b">${IC.run ? '■ Stop' : '▶ Lancer le chrono'}</button>
-      ${N > mine.length && num(x.reps) ? `<button class="btn ghost" data-act="exoRounds">🔔 Lancer ${N - mine.length} série${N - mine.length > 1 ? 's' : ''} de ${fmtTime(num(x.reps))}</button>` : ''}</div>` + stepper('Durée tenue', 'duree', W.duree, 's', 5, true);
+      ${N > mine.length && num(x.reps) ? `<button class="btn ghost" data-act="exoRounds">Démarrer · ${N - mine.length} série${N - mine.length > 1 ? 's' : ''} de ${fmtTime(num(x.reps))}</button>` : ''}</div>` + stepper('Durée tenue', 'duree', W.duree, 's', 5, true);
 
   const t = targetLabel(x);
-  const cycBtn = num(x.cycle) && !finished ? `<button class="btn ${RD.run ? 'ghost' : 'ok'}" data-act="exoCycle" style="margin-top:12px">🔔 ${RD.run ? 'Cycle en cours' : 'Lancer ' + Math.max(1, N - mine.length) + ' cycle' + (N - mine.length > 1 ? 's' : '') + ' de ' + fmtTime(num(x.cycle))}</button>` : '';
+  const cycBtn = num(x.cycle) && !finished ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="exoCycle" style="margin-top:12px">${RD.run ? 'Timer en cours' : 'Démarrer · ' + Math.max(1, N - mine.length) + ' cycle' + (N - mine.length > 1 ? 's' : '') + ' de ' + fmtTime(num(x.cycle))}</button>` : '';
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <div class="kicker">${idx + 1} / ${s.exercices.length}</div>
     <h1 class="h1">${esc(x.nom)}</h1>
     <div style="margin:2px 0 12px">${targetHTML(x)}</div>
     ${x.notes ? `<div class="card note" style="margin-top:10px">${esc(x.notes)}</div>` : ''}
-    ${finished ? `<div class="card donecard"><div class="big">💪</div><div class="title">Exercice terminé</div>
+    ${finished ? `<div class="card donecard"><div class="big">✓</div><div class="title">Exercice terminé</div>
        ${nextEx ? `<a class="btn" href="${link(nextEx)}">${esc(nextEx.nom)} ›</a>` : `<a class="btn ok" href="#/seance/${encodeURIComponent(s.id)}">Séance terminée ✓</a>`}</div>` : ''}
     <div class="card"><div class="serietag" style="margin-top:0"><b>${finished ? 'Série bonus' : 'Série ' + serie}</b><span>${N && !finished ? '/ ' + N : ''}</span></div>
       ${prev ? `<div class="prevline">Dernière fois : ${prev.map(r => esc(setLabel(r))).join(' · ')}</div>` : ''}${inputs}</div>
     ${cycBtn}
     <button class="btn big ${finished ? 'ghost' : ''}" data-act="valider">${finished ? '+ Ajouter une série' : '✓ Valider'}</button>
     ${num(x.cycle) ? '' : `<div class="reposrow"><button class="mini" data-act="reposAdj" data-d="-15" aria-label="moins de repos">−</button>
-      <button class="reposgo" data-act="reposGo">⏱ Repos<b id="rp">${fmtTime(W.repos)}</b></button>
+      <button class="reposgo" data-act="reposGo">Repos<b id="rp">${fmtTime(W.repos)}</b></button>
       <button class="mini" data-act="reposAdj" data-d="15" aria-label="plus de repos">+</button></div>`}
     ${mine.length ? `<div class="setpills">${mine.map((r, i) => `<button class="setpill ${pendingIds.has(r.id) ? 'pend' : ''} ${EDIT === 'sets' ? 'jig' : ''}" data-act="setForm" data-id="${esc(r.id)}" data-lpe="setForm">${EDIT === 'sets' ? xdel('delSetQuick', `data-id="${esc(r.id)}"`) : ''}${i + 1}. ${esc(setLabel(r))}</button>`).join('')}</div>
       ${EDIT ? '' : ''}` : ''}
@@ -1763,7 +1758,7 @@ async function validerSerie() {
   const N = num(x.series), done = mine.length + 1;
   render();
   flush();
-  if (best > 0 && scoreOf(set) > best) toast('🔥 Nouveau record perso !', 3000);
+  if (best > 0 && scoreOf(set) > best) toast('Nouveau record perso !', 3000);
   if (RD.run) toast('Série ' + done + ' validée ✓');
   else if (!N || done < N) openRest(W.repos, N ? 'Série ' + (done + 1) + ' / ' + N : 'Repos');
   else window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1865,7 +1860,7 @@ function drawRest() {
     <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#1f242b" stroke-width="6"/>
     <circle id="rt-c" cx="50" cy="50" r="45" fill="none" stroke="${RT.fin ? '#2fd27a' : '#ffd21f'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="0"/></svg>
     <div class="t"><b id="rt-t"></b><span id="rt-s"></span></div></div>
-    ${RT.fin ? `<div class="ctrls"><button class="btn ok big" data-act="restClose">C’est reparti 💪</button></div>`
+    ${RT.fin ? `<div class="ctrls"><button class="btn ok big" data-act="restClose">C’est reparti</button></div>`
       : `<div class="ctrls"><button class="btn ghost" data-act="restAdj" data-d="-15">−15 s</button><button class="btn ghost" data-act="restPause">${RT.paused ? '▶' : '❚❚'}</button><button class="btn ghost" data-act="restAdj" data-d="15">+15 s</button></div>
          <div class="ctrls" style="margin-top:12px"><button class="btn" data-act="restClose">Passer le repos</button></div>`}`;
   tickRest();
@@ -1962,9 +1957,9 @@ function drawMini() {
   if (!RD.run || isTimerView()) { m.classList.add('hidden'); return; }
   const ph = RD.phases[RD.idx], rem = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000;
   const warn = ph.k === 'work' && TC.warn && ph.d >= 20 && rem <= 10;
-  if (ph.k === 'wait') { m.className = 'hdt warn'; $('#hdt-l').textContent = '⏸ ' + ph.ex; $('#hdt-t').textContent = '▶'; return; }
+  if (ph.k === 'wait') { m.className = 'hdt warn'; $('#hdt-l').textContent = ph.ex; $('#hdt-t').textContent = '▶'; return; }
   m.className = 'hdt ' + (warn ? 'warn' : ph.k === 'rest' ? 'rest' : '');
-  $('#hdt-l').textContent = '🔔 ' + phaseName(ph).replace('Cycle ', '').replace('Série ', 'S') + (RD.paused ? ' ❚❚' : '');
+  $('#hdt-l').textContent = phaseName(ph).replace('Cycle ', '').replace('Série ', 'S') + (RD.paused ? ' ❚❚' : '');
   $('#hdt-t').textContent = fmtTime(Math.ceil(Math.max(0, rem)));
 }
 function phaseName(ph) {
@@ -2017,43 +2012,38 @@ function vTimer() {
   const seg = `<div class="seg"><button class="${TC.kind === 'cycle' ? 'on' : ''}" data-act="tcKind" data-k="cycle">Cycle</button><button class="${TC.kind === 'rounds' ? 'on' : ''}" data-act="tcKind" data-k="rounds">Travail + repos</button><button class="${TC.kind === 'circuit' ? 'on' : ''}" data-act="tcKind" data-k="circuit">Circuit</button></div>`;
   const cnt = (k, l) => `<div class="crow"><b>${l}</b><button class="mini" data-act="tcStep" data-k="${k}" data-d="-1">−</button><input class="tin wide" data-tc="${k}" inputmode="numeric" value="${TC[k]}"><button class="mini" data-act="tcStep" data-k="${k}" data-d="1">+</button></div>`;
   const tim = (k, l, d) => `<div class="crow"><b>${l}</b><button class="mini" data-act="tcStep" data-k="${k}" data-d="-${d}">−</button>${tfield('tc', k, TC[k])}<button class="mini" data-act="tcStep" data-k="${k}" data-d="${d}">+</button></div>`;
-  if (TC.kind === 'circuit') return `<h1 class="h1">Timer</h1>${seg}
-    <div class="card" style="padding:4px 16px">
-      ${tim('cw', 'Effort par exo', 5)}${tim('cr', 'Pour changer', 5)}${cnt('cn', 'Exos par boucle')}${cnt('cs', 'Séries (boucles)')}
-      <div class="crow"><b style="font-size:15px">Préparation avant de démarrer</b><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
+  const tgl = `<div class="crow"><b style="font-size:15px">Préparation avant de démarrer</b><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
       ${TC.prep ? `<div class="crow"><b style="font-size:15px">Durée de préparation</b>${tfield('tc', 'prepSec', TC.prepSec)}</div>` : ''}
-      <div class="crow"><b style="font-size:15px">Claquoir 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>
+      <div class="crow"><b style="font-size:15px">Claquoir 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>`;
+  if (TC.kind === 'circuit') return `<h1 class="h1">Timer</h1>${seg}
+    <div class="card tccard" style="padding:4px 16px">
+      ${tim('cw', 'Effort par exo', 5)}${tim('cr', 'Pour changer', 5)}${cnt('cn', 'Exos par boucle')}${cnt('cs', 'Séries (boucles)')}
+      ${tgl}
     </div>
-    <div class="rtotal" id="tc-total">Une boucle = ${fmtTime(TC.cn * TC.cw + (TC.cn - 1) * TC.cr)} · durée totale ${fmtTime(circDur(tcCirc(), TC.cn))}</div>
-    <button class="btn big" data-act="rdGo">🔔 Lancer le circuit</button>`;
-  if (TC.kind === 'cycle') return `<h1 class="h1">Timer</h1><div class="sub">Un départ toutes les X minutes : tu fais ta série, tu récupères le reste du temps, et ça repart tout seul.</div>${seg}
-
-    <div class="card" style="padding:4px 16px">
+    <div class="tcfoot"><div class="rtotal" id="tc-total">Durée totale ${fmtTime(circDur(tcCirc(), TC.cn))}</div>
+    <button class="btn big" data-act="rdGo">Démarrer</button></div>`;
+  if (TC.kind === 'cycle') return `<h1 class="h1">Timer</h1>${seg}
+    <div class="card tccard" style="padding:4px 16px">
       <div class="crow"><b>Cycle</b><button class="mini" data-act="tcStep" data-k="cycle" data-d="-15">−</button>${tfield('tc', 'cycle', TC.cycle)}<button class="mini" data-act="tcStep" data-k="cycle" data-d="15">+</button></div>
       <div class="crow"><b>Nb de cycles</b><button class="mini" data-act="tcStep" data-k="cycles" data-d="-1">−</button><input class="tin wide" data-tc="cycles" inputmode="numeric" value="${TC.cycles || ''}" placeholder="∞"><button class="mini" data-act="tcStep" data-k="cycles" data-d="1">+</button></div>
-      <div class="crow"><b style="font-size:15px">Claquoir 10 s avant la relance</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>
-      <div class="crow"><b style="font-size:15px">Préparation avant de démarrer</b><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
-      ${TC.prep ? `<div class="crow"><b style="font-size:15px">Durée de préparation</b>${tfield('tc', 'prepSec', TC.prepSec)}</div>` : ''}
+      ${tgl}
     </div>
-    <div class="rtotal" id="tc-total">${TC.cycles ? 'Durée totale ' + fmtTime(TC.cycles * TC.cycle) : 'Sans fin : tu arrêtes quand tu veux'}</div>
-    <button class="btn big" data-act="rdGo">🔔 Lancer le cycle</button>`;
-  return `<h1 class="h1">Timer</h1><div class="sub">Un temps de travail, un temps de repos, x fois. Idéal pour les circuits et le gainage.</div>${seg}
-
-    <div class="card" style="padding:4px 16px">
+    <div class="tcfoot"><div class="rtotal" id="tc-total">${TC.cycles ? 'Durée totale ' + fmtTime(TC.cycles * TC.cycle) : 'Sans fin'}</div>
+    <button class="btn big" data-act="rdGo">Démarrer</button></div>`;
+  return `<h1 class="h1">Timer</h1>${seg}
+    <div class="card tccard" style="padding:4px 16px">
       <div class="crow"><b>Travail</b><button class="mini" data-act="tcStep" data-k="work" data-d="-15">−</button>${tfield('tc', 'work', TC.work)}<button class="mini" data-act="tcStep" data-k="work" data-d="15">+</button></div>
       <div class="crow"><b>Repos</b><button class="mini" data-act="tcStep" data-k="rest" data-d="-15">−</button>${tfield('tc', 'rest', TC.rest)}<button class="mini" data-act="tcStep" data-k="rest" data-d="15">+</button></div>
       <div class="crow"><b>Séries</b><button class="mini" data-act="tcStep" data-k="rounds" data-d="-1">−</button><input class="tin wide" data-tc="rounds" inputmode="numeric" value="${TC.rounds}"><button class="mini" data-act="tcStep" data-k="rounds" data-d="1">+</button></div>
-      <div class="crow"><b style="font-size:15px">Claquoir 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>
-      <div class="crow"><b style="font-size:15px">Préparation avant la 1re série</b><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
-      ${TC.prep ? `<div class="crow"><b style="font-size:15px">Durée de préparation</b>${tfield('tc', 'prepSec', TC.prepSec)}</div>` : ''}
+      ${tgl}
     </div>
-    <div class="rtotal" id="tc-total">Durée totale ${fmtTime(total)}</div>
-    <button class="btn big" data-act="rdGo">🔔 Commencer</button>
+    <div class="tcfoot"><div class="rtotal" id="tc-total">Durée totale ${fmtTime(total)}</div>
+    <button class="btn big" data-act="rdGo">Démarrer</button></div>
 `;
 }
 function drawTimer() {
   const c = $('#rd-card'); if (!c) return;
-  if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.kind === 'circuit' ? 'Circuit terminé 🔥' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : '') + ' 🔥'; return; }
+  if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.kind === 'circuit' ? 'Circuit terminé' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : ''); return; }
   const ph = RD.phases[RD.idx], rem = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000;
   if (ph.k === 'wait') { c.className = 'rcard prep'; $('#rd-p').textContent = 'Pause'; $('#rd-t').style.fontSize = '30px'; $('#rd-t').style.letterSpacing = '0'; $('#rd-t').textContent = 'Installe : ' + ph.ex; $('#rd-b').style.width = '0%'; $('#rd-n').textContent = 'Le timer attend. Appuie sur ▶ quand tu es prêt.'; return; }
   $('#rd-t').style.fontSize = ''; $('#rd-t').style.letterSpacing = '';
@@ -2202,7 +2192,7 @@ function lastPerfsHtml(results) {
   const L = G.map(g => { const last = g.rs.reduce((m, r) => (r.date + (r.saisi_le || '')) > (m.date + (m.saisi_le || '')) ? r : m, g.rs[0]);
     const day = g.rs.filter(r => r.date === last.date && r.seance_id === last.seance_id).sort(bySerie); return { g, day, date: last.date }; })
     .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).slice(0, 8);
-  return '<h2 class="h2sec" style="margin-top:6px">Mes dernières perfs</h2><div class="card" style="padding:4px 16px">' + L.map(o => `<a class="lrow" href="#/progres/${encodeURIComponent(o.g.key)}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(o.g.nom)}</div><div class="m">${fmtDate(o.date)}</div></div><div style="text-align:right;font-weight:800;font-size:15px;max-width:55%">${esc(sumSets(o.day, o.g.type))}</div><span class="chev" style="margin-left:8px">›</span></a>`).join('') + '</div>';
+  return '<h2 class="h2sec" style="margin-top:6px">Mes dernières perfs</h2><div class="card tccard" style="padding:4px 16px">' + L.map(o => `<a class="lrow" href="#/progres/${encodeURIComponent(o.g.key)}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(o.g.nom)}</div><div class="m">${fmtDate(o.date)}</div></div><div style="text-align:right;font-weight:800;font-size:15px;max-width:55%">${esc(sumSets(o.day, o.g.type))}</div><span class="chev" style="margin-left:8px">›</span></a>`).join('') + '</div>';
 }
 
 /* ---------------- Réglages (coach) ---------------- */
@@ -2514,7 +2504,7 @@ const ACT = {
     });
     if (!blocks.length) return toast('Aucun exercice en cycle dans cette séance');
     const multi = blocks.length > 1;
-    openForm({ title: 'Lancer les cycles', saveLabel: '🔔 Lancer', vals: { pause: LS.get('cycPause', true) },
+    openForm({ title: 'Démarrer', saveLabel: 'Démarrer', vals: { pause: LS.get('cycPause', true) },
       fields: [{ k: 'info', type: 'note', label: blocks.map(b => b.nom + ' : ' + b.n + ' × ' + fmtTime(b.work)).join('\n') }].concat(multi ? [{ k: 'pause', type: 'toggle', label: 'Pause entre les exercices (le temps d’installer)' }] : []),
       onSave: v => { LS.set('cycPause', !!v.pause); startRounds({ kind: 'cycle', blocks, pause: multi && v.pause, prep: TC.prep, prepSec: TC.prepSec }, null, true); } }); },
   libreAdd: el => { const s = currentSeance(), e = biblio().exercices.find(x => x.id === el.dataset.id); if (!s || !e) return; addExoTo(s.exercices, e, it => { persistSeance(s); location.hash = '#/exo/' + encodeURIComponent(s.id) + '/' + encodeURIComponent(it.id); }, true); },

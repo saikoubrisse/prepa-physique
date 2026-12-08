@@ -28,7 +28,7 @@ a{color:inherit}
 
 /* Header */
 #top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(var(--st) + 10px) 16px 10px;background:rgba(12,14,17,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.brand{display:flex;flex-direction:column;line-height:1}
+.brand{display:flex;align-items:center;gap:10px;line-height:1}.brand img{width:34px;height:34px;border-radius:9px;flex:none}.brand>div{display:flex;flex-direction:column}
 .brand b{font-size:17px;font-weight:900;letter-spacing:2px}
 .brand b i{font-style:normal;color:var(--acc)}
 .brand span{font-size:10px;color:var(--mute);letter-spacing:1.5px;text-transform:uppercase;margin-top:3px}
@@ -59,7 +59,13 @@ h3{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute
 a.card:active{transform:scale(.99);background:var(--card2)}
 .card .title{font-size:18px;font-weight:800;margin:4px 0 2px}
 .card .meta{color:var(--mute);font-size:14px}
-.tccard{min-height:430px}
+.tccard{min-height:404px}
+[data-act=fstep],[data-act=step],[data-act=tcStep]{display:none !important}
+.stepper .ctl{justify-content:center}.stepper .val{flex:none;justify-content:center}
+.stepper input,.stepper.small input{flex:none;width:130px;max-width:130px;font-size:28px;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
+.trow{justify-content:center}
+.crow .tfield,.crow .tin.wide{margin-left:auto}
+.crow b{flex:1}
 .h2sec{font-size:20px;font-weight:900;margin:26px 0 10px}
 .circ{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:18px;padding:10px;margin-bottom:12px;background:rgba(255,214,10,.03)}
 .circ .card{margin-bottom:8px}.circh{display:flex;align-items:center;gap:10px;padding:4px 6px 10px;cursor:pointer}.circh b{font-size:17px}.circh .num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card2);font-weight:900;flex:none}
@@ -359,7 +365,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-15';
+const APP_V = '2026-12-08-16';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -758,7 +764,7 @@ function circuitForm(c, o) {
   const sup = c.mode === 'reps';
   openForm({ title: o.isNew ? (sup ? 'Nouveau superset' : 'Nouveau circuit') : circTitle(c), saveLabel: o.isNew ? (sup ? 'Créer le superset' : 'Créer le circuit') : 'OK',
     vals: { prepOn: num(c.prep) > 0, prep: num(c.prep) || 10, nom: c.nom || '', cmode: c.mode || 'temps', tours: num(c.tours) || 6, work: num(c.work) || 45, rest: num(c.rest), trest: num(c.trest), cycle: num(c.cycle) || 180, preset: '' },
-    fields: (o.names ? [{ k: 'boucle', type: 'note', label: 'Ta boucle (' + o.names.length + ' exos) :\n' + o.names.join(' → ') }] : []).concat(F.length ? [{ k: 'preset', type: 'presets', label: 'Raccourcis', opts: F }] : []).concat([
+    fields: (o.names ? [{ k: 'boucle', type: 'note', label: 'Ta boucle (' + o.names.length + ' exos) :\n' + o.names.join(' → ') }] : []).concat([
       { k: 'nom', type: 'text', label: 'Nom (optionnel)', ph: 'ex. Circuit cardio, Tractions + dips + squat' },
       { k: 'cmode', type: 'chips', label: 'Type', opts: [['temps', 'Circuit (en temps)'], ['reps', 'Superset (dans un cycle)']] },
       { k: 'work', type: 'step', label: 'Temps d’effort pour chaque exo', step: 5, min: 5, time: true, when: v => v.cmode === 'temps' },
@@ -901,7 +907,7 @@ function itemQuick(it, o) {
   openForm({
     title: it.nom, saveLabel: 'OK',
     vals: { facon: num(it.cycle) || !num(it.repos) ? 'cycle' : 'series', cyc: num(it.cycle) || 150, materiel: matOf(it), nopoids: it.type === 'reps' && matOf(it) !== 'lest', poids: num(it.charge), reps: num(it.reps) || (isT || (o.circ && o.circ.mode === 'temps') ? 0 : 5), duree: isT ? num(it.reps) || 45 : 45, series: num(it.series) || 4, repos: num(it.repos) || 90, preset: '' },
-    fields: (F.length && !C ? [{ k: 'preset', type: 'presets', label: 'Raccourcis', opts: sortF(F) }] : []).concat(isT ? (C && C.mode === 'temps' ? [] : [
+    fields: [].concat(isT ? (C && C.mode === 'temps' ? [] : [
       { k: 'duree', type: 'step', label: 'Durée', step: 15, min: 5, time: true }
     ]) : [
       { k: 'nopoids', type: 'toggle', label: 'Sans poids' },
@@ -1188,7 +1194,7 @@ function shell() {
   const app = $('#app');
   if (!$('#view')) {
     app.innerHTML = (DEMO ? '<div class="demo-band">Mode démo — données fictives, rien n’est envoyé</div>' : '') +
-      '<header id="top"><a id="hback" class="hback hidden" href="#/seances"></a><div class="brand"><b>PRÉ<i>PA</i></b><span>Les Gaulois MMA</span></div><div class="spacer"></div><a id="hdt" class="hdt hidden" href="#/timer"><span id="hdt-l"></span><b id="hdt-t"></b></a>' +
+      '<header id="top"><a id="hback" class="hback hidden" href="#/seances"></a><div class="brand"><img src="icon-192.png" alt=""><div><b>PRÉPA <i>PHYSIQUE</i></b><span>Pour les mecs solides</span></div></div><div class="spacer"></div><a id="hdt" class="hdt hidden" href="#/timer"><span id="hdt-l"></span><b id="hdt-t"></b></a>' +
       '<div class="sync" id="sync"><i></i><span></span></div><button class="avatar" data-act="account" id="avatar"></button></header>' +
       '<main id="view"></main><nav id="nav"></nav>';
   }
@@ -1198,7 +1204,7 @@ function shell() {
 function navHtml(cur) {
   const items = [['seances', 'Séances'], ['timer', 'Timer'], ['classement', 'Perfs']];
   if (isCoach()) items.push(['reglages', 'Réglages']);
-  return items.map(([k, l]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ICONS[k]}${l}${k === 'timer' && timerRunning() ? '<span class="dot"></span>' : ''}</a>`).join('');
+  return items.map(([k, l]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}" data-lpe="lblEdit" data-k="nav_${k}">${ICONS[k]}${esc(lbl('nav_' + k))}${k === 'timer' && timerRunning() ? '<span class="dot"></span>' : ''}</a>`).join('');
 }
 
 function updateSync() {
@@ -1289,7 +1295,7 @@ function renderLogin() {
       <button class="btn" data-act="verCode" ${L.busy ? 'disabled' : ''}>${L.busy ? 'Vérification…' : 'Se connecter'}</button>
       <button class="link" data-act="lback">Changer d’adresse / renvoyer un code</button>`;
   }
-  $('#app').innerHTML = `${DEMO ? '<div class="demo-band">Mode démo — données fictives, rien n’est envoyé</div>' : ''}<div class="login"><div class="logo">PRÉ<i>PA</i></div><div class="tag">Les Gaulois MMA · Prépa physique</div>${body}<div class="err">${esc(L.err)}</div>${demo}</div>`;
+  $('#app').innerHTML = `${DEMO ? '<div class="demo-band">Mode démo — données fictives, rien n’est envoyé</div>' : ''}<div class="login"><img src="icon-192.png" alt="" style="width:72px;height:72px;border-radius:18px;display:block;margin:0 auto 14px"><div class="logo">PRÉPA <i>PHYSIQUE</i></div><div class="tag">Pour les mecs solides</div>${body}<div class="err">${esc(L.err)}</div>${demo}</div>`;
   const f = $('#lcode') || $('#lemail'); if (f && !DEMO) setTimeout(() => f.focus(), 50);
 }
 async function reqCode() {
@@ -1481,7 +1487,7 @@ function vComposer() {
   const inDraft = new Set(D.exercices.map(x => keyOf(x.nom)));
   const lib = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   const days = `<div class="days">${'LMMJVSD'.split('').map((l, i) => `<button class="${D.jours.includes(i + 1) ? 'on' : ''}" data-act="drDay" data-d="${i + 1}">${l}</button>`).join('')}</div><div class="hint">${joursLabel(D.jours) || 'Touche un ou plusieurs jours pour la programmer chaque semaine.'}</div>`;
-  return `<a class="back" href="${isM ? '#/reglages/modeles' : isE ? '#/seance/' + encodeURIComponent(D.id) : '#/seances'}">${isM ? 'Séances types' : isE ? 'Séance' : 'Séances'}</a>
+  return `<a class="back" href="${isM ? '#/reglages/modeles' : isE ? '#/seance/' + encodeURIComponent(D.id) : '#/seances'}">${isM ? esc(lbl('modeles')) : isE ? 'Séance' : esc(lbl('nav_seances'))}</a>
     <h1 class="h1">${isM ? (D.existing ? 'Séance type' : 'Nouvelle séance type') : isE ? 'Modifier la séance' : 'Nouvelle séance'}</h1><div style="height:8px"></div>
     <div class="field"><input class="inp" data-dr="titre" placeholder="${isM ? 'Nom, ex. Prépa force du mardi' : 'Titre (facultatif)'}" value="${esc(D.titre)}"></div>
     ${isM ? '' : `<div class="field"><input class="inp" type="date" data-dr="date" value="${esc(D.date)}"></div>`}
@@ -1643,7 +1649,7 @@ function vScores(sid) {
       <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp : ''}</div>`;
   }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
-    <h1 class="h1">Mes performances</h1><div class="sub">Tes poids de la dernière fois sont déjà remplis : change seulement ce qui a bougé. Décoche ce que tu n’as pas fait.</div>
+    <h1 class="h1">Mes performances</h1>
     ${rows}<button class="btn big" data-act="saveScores">✓ Enregistrer mes performances</button>`;
 }
 async function saveScores() {
@@ -1921,7 +1927,7 @@ function startRounds(cfg, link, stay, hint) {
     for (let i = 1; i <= n; i++) { ph.push({ k: 'work', d: cfg.work, r: i, n: inf ? 0 : n }); if (cfg.rest > 0 && i < n) ph.push({ k: 'rest', d: cfg.rest, r: i }); }
   }
   Object.assign(RD, { run: true, paused: false, phases: ph, idx: 0, end: Date.now() + ph[0].d * 1000, rem: ph[0].d, fin: false, warned: -1, link: link || null, rounds: inf ? 0 : cfg.rounds, kind: cfg.kind || 'rounds', infinite: inf, hint: hint || 0 });
-  if (ph[0].k === 'work') bellStart();
+  bellStart();
   keepAwake(true);
   if (stay) { render(); toast(cfg.blocks ? 'C’est parti : ' + cfg.blocks[0].nom : cfg.phases ? 'Circuit lancé' : 'Cycle lancé : il se relance tout seul'); } else if (isTimerView()) render(); else location.hash = '#/timer';
 }
@@ -2009,12 +2015,13 @@ function vTimer() {
   const chips = TC.presets.map((p, i) => EDIT === 'presets'
     ? `<button class="chip jig" data-act="presetForm" data-i="${i}">${xdel('presetDel', `data-i="${i}"`)}${esc(p.n)}</button>`
     : `<button class="chip" data-act="intPreset" data-i="${i}" data-lpe="presetForm">${esc(p.n)} <span style="color:var(--mute);font-weight:600">${fmtTime(p.w)}${p.r ? '/' + fmtTime(p.r) : ''} ×${p.k}</span></button>`).join('');
-  const seg = `<div class="seg"><button class="${TC.kind === 'cycle' ? 'on' : ''}" data-act="tcKind" data-k="cycle">Cycle</button><button class="${TC.kind === 'rounds' ? 'on' : ''}" data-act="tcKind" data-k="rounds">Travail + repos</button><button class="${TC.kind === 'circuit' ? 'on' : ''}" data-act="tcKind" data-k="circuit">Circuit</button></div>`;
+  const sb = k => `<button class="${TC.kind === k ? 'on' : ''}" data-act="tcKind" data-k="${k}" data-lpe="lblEdit" data-k2="tm_${k}">${esc(lbl('tm_' + k))}</button>`;
+  const seg = `<div class="seg">${sb('cycle')}${sb('circuit')}${sb('rounds')}</div>`;
   const cnt = (k, l) => `<div class="crow"><b>${l}</b><button class="mini" data-act="tcStep" data-k="${k}" data-d="-1">−</button><input class="tin wide" data-tc="${k}" inputmode="numeric" value="${TC[k]}"><button class="mini" data-act="tcStep" data-k="${k}" data-d="1">+</button></div>`;
   const tim = (k, l, d) => `<div class="crow"><b>${l}</b><button class="mini" data-act="tcStep" data-k="${k}" data-d="-${d}">−</button>${tfield('tc', k, TC[k])}<button class="mini" data-act="tcStep" data-k="${k}" data-d="${d}">+</button></div>`;
   const tgl = `<div class="crow"><b style="font-size:15px">Préparation avant de démarrer</b><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
       ${TC.prep ? `<div class="crow"><b style="font-size:15px">Durée de préparation</b>${tfield('tc', 'prepSec', TC.prepSec)}</div>` : ''}
-      <div class="crow"><b style="font-size:15px">Claquoir 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>`;
+      <div class="crow"><b style="font-size:15px">Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>`;
   if (TC.kind === 'circuit') return `<h1 class="h1">Timer</h1>${seg}
     <div class="card tccard" style="padding:4px 16px">
       ${tim('cw', 'Effort par exo', 5)}${tim('cr', 'Pour changer', 5)}${cnt('cn', 'Exos par boucle')}${cnt('cs', 'Séries (boucles)')}
@@ -2196,18 +2203,15 @@ function lastPerfsHtml(results) {
 }
 
 /* ---------------- Réglages (coach) ---------------- */
+const LBL_DEF = { modeles: 'Séances types', exercices: 'Exercices', categories: 'Catégories', eleves: 'Élèves', export: 'Exporter mes données', import: 'Importer des données', sauvegarde: 'Sauvegarde', nav_seances: 'Séances', nav_timer: 'Timer', nav_classement: 'Perfs', nav_reglages: 'Réglages', tm_cycle: 'Cycle', tm_circuit: 'Circuit', tm_rounds: 'Travail + repos' };
+const lbl = k => (LS.get('labels', {}) || {})[k] || LBL_DEF[k] || k;
 function vReglages() {
-  const b = biblio();
-  const row = (href, t, m) => `<a class="card erow" href="${href}"><div class="grow"><div class="t">${t}</div><div class="m">${m}</div></div><div class="chev">›</div></a>`;
+  const row = (href, k) => `<a class="card erow" href="${href}" data-lpe="lblEdit" data-k="${k}"><div class="grow"><div class="t">${esc(lbl(k))}</div></div><div class="chev">›</div></a>`;
+  const brow = (act, k) => `<button class="card erow" data-act="${act}" data-lpe="lblEdit" data-k="${k}" style="width:100%;text-align:left"><div class="grow"><div class="t">${esc(lbl(k))}</div></div><div class="chev">›</div></button>`;
   return `<h1 class="h1">Réglages</h1>
-    ${row('#/reglages/modeles', 'Séances types', b.modeles.length + ' séance' + (b.modeles.length > 1 ? 's' : '') + ' · à refaire en un clic ou chaque semaine')}
-    ${row('#/reglages/exercices', 'Exercices', b.exercices.length + ' exercices · avec les muscles travaillés')}
-    ${row('#/reglages/categories', 'Catégories d’exercices', b.cats.length + ' catégories · Musculation, Cardio…')}
-    ${row('#/reglages/formats', 'Formats de travail', b.formats.length + ' formats · ex. 4 × 8, repos 1:30')}
-    ${row('#/eleves', 'Élèves', (S.data.eleves || []).filter(e => e.actif === 'oui').length + ' actifs')}
-    <h3>Sauvegarde</h3>
-    <button class="card erow" data-act="expData" style="width:100%;text-align:left"><div class="grow"><div class="t">Exporter mes données</div><div class="m">Séances, séances types, exercices, formats · à copier</div></div><div class="chev">›</div></button>
-    <button class="card erow" data-act="impData" style="width:100%;text-align:left"><div class="grow"><div class="t">Importer des données</div><div class="m">Colle un export (par exemple celui de la démo)</div></div><div class="chev">›</div></button>`;
+    ${row('#/reglages/modeles', 'modeles')}${row('#/reglages/exercices', 'exercices')}${row('#/reglages/categories', 'categories')}${row('#/eleves', 'eleves')}
+    <h3 data-lpe="lblEdit" data-k="sauvegarde">${esc(lbl('sauvegarde'))}</h3>
+    ${brow('expData', 'export')}${brow('impData', 'import')}`;
 }
 function exportText() {
   const b = biblio();
@@ -2242,7 +2246,7 @@ function importData(o) {
 function vLibExos() {
   const ed = EDIT === 'libexos';
   const L = bodyFilter(biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')));
-  return `<a class="back" href="#/reglages">Réglages</a><div class="h1row"><h1 class="h1">Exercices</h1><button class="plus" data-act="libExoForm" aria-label="Nouvel exercice">+</button></div>
+  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('exercices'))}</h1><button class="plus" data-act="libExoForm" aria-label="Nouvel exercice">+</button></div>
     ${bodyChips()}
     ${L.length ? '' : '<div class="empty">Aucun exercice pour cette partie du corps.</div>'}
     ${byZone(L, G => G.map(e => { const c = `<div class="card erow ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed ? '' : 'data-lpe="libExoForm"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}
@@ -2280,14 +2284,14 @@ function propagateExo(old, o) {
 }
 function vCats() {
   const C = biblio().cats, L = biblio().exercices;
-  return `<a class="back" href="#/reglages">Réglages</a><div class="h1row"><h1 class="h1">Catégories</h1><button class="plus" data-act="catForm" aria-label="Nouvelle catégorie">+</button></div>
+  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('categories'))}</h1><button class="plus" data-act="catForm" aria-label="Nouvelle catégorie">+</button></div>
     <div class="sub">Pour ranger tes exercices.</div>
     ${C.map(c => swipe(`<div class="card erow" data-act="catForm" data-id="${esc(c.id)}" data-lpe="catForm"><div class="grow"><div class="t">${esc(c.nom)}</div><div class="m">${L.filter(e => catOf(e) === c.id).length} exercices</div></div></div>`, 'catSwipe', `data-id="${esc(c.id)}"`)).join('')}
     `;
 }
 function vLibFormats() {
   const ed = EDIT === 'libformats', F = sortF(biblio().formats);
-  return `<a class="back" href="#/reglages">Réglages</a><div class="h1row"><h1 class="h1">Formats de travail</h1><button class="plus" data-act="formatForm" aria-label="Nouveau format">+</button></div>
+  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">Formats de travail</h1><button class="plus" data-act="formatForm" aria-label="Nouveau format">+</button></div>
     
     ${F.map(f => { const c = `<div class="card erow ${ed ? 'jig' : ''}" data-act="formatForm" data-id="${esc(f.id)}" ${ed ? '' : 'data-lpe="formatForm"'}>${ed ? xdel('formatDel', `data-id="${esc(f.id)}"`) : ''}
       <div class="grow"><div class="t">${esc(f.nom || formatLabel(f))}</div><div class="m">${f.nom ? esc(formatLabel(f)) : f.mode === 'circuit' ? 'Circuit : plusieurs exos enchaînés' : f.mode === 'temps' ? 'Série en temps + repos' : f.mode === 'cycle' ? 'Cycle, se relance tout seul' : 'Série en répétitions + repos'}</div></div></div>`; return ed ? c : swipe(c, 'formatSwipe', `data-id="${esc(f.id)}"`); }).join('')}
@@ -2336,7 +2340,7 @@ function modeleQuick(id) {
 }
 function vModeles() {
   const ed = EDIT === 'modeles', M = biblio().modeles;
-  return `<a class="back" href="#/reglages">Réglages</a><div class="h1row"><h1 class="h1">Séances types</h1><button class="plus" data-act="newModele" aria-label="Nouvelle séance type">+</button></div>
+  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('modeles'))}</h1><button class="plus" data-act="newModele" aria-label="Nouvelle séance type">+</button></div>
     <div class="sub">Tes séances habituelles. Programme-les « tous les mardis » : elles apparaissent toutes seules ce jour-là.</div>
     ${M.length ? M.map(m => swipe(`<div class="card erow" data-act="editModele" data-id="${esc(m.id)}" data-lpe="modeleQuick">
       <div class="grow"><div class="t">${esc(m.titre)}</div><div class="m">${m.exercices.length} exercices${joursLabel(m.jours) ? ' · ' + joursLabel(m.jours).toLowerCase() : ''}</div></div><div class="chev">›</div></div>`, 'modeleSwipe', `data-id="${esc(m.id)}"`)).join('') + lpHint(TIP)
@@ -2350,7 +2354,7 @@ function vEleves() {
   const ed = EDIT === 'eleves';
   const E = (S.data.eleves || []).slice().sort((a, b) => (a.role === 'coach' ? -1 : b.role === 'coach' ? 1 : 0) || (a.actif === b.actif ? 0 : a.actif === 'oui' ? -1 : 1) || a.prenom.localeCompare(b.prenom, 'fr'));
   const row = e => `<div class="erow"><div class="grow"><div class="t">${esc(e.prenom)} ${e.role === 'coach' ? '<span class="badge acc">Coach</span>' : e.actif !== 'oui' ? '<span class="badge">Désactivé</span>' : ''}</div><div class="m">${esc(e.email)} · ${e.nb || 0} séries</div></div>${ed ? '' : '<div class="chev">›</div>'}</div>`;
-  return `<a class="back" href="#/reglages">Réglages</a><div class="h1row"><h1 class="h1">Élèves</h1><button class="plus" data-act="eleveForm" aria-label="Ajouter un élève">+</button></div>
+  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('eleves'))}</h1><button class="plus" data-act="eleveForm" aria-label="Ajouter un élève">+</button></div>
     <div class="sub">${E.filter(e => e.actif === 'oui').length} actifs · seuls les élèves ajoutés ici peuvent se connecter.</div>
     ${E.map(e => ed
       ? `<div class="card jig ${e.actif === 'oui' ? '' : 'off'}" data-act="eleveForm" data-e="${esc(e.email)}">${e.role !== 'coach' && e.actif === 'oui' ? xdel('eleveOffQ', `data-e="${esc(e.email)}"`) : ''}${row(e)}</div>`
@@ -2396,17 +2400,17 @@ async function eleveOff(email) {
 }
 function vEleve(email, key) {
   const e = (S.data.eleves || []).find(x => x.email === email);
-  if (!e) return '<a class="back" href="#/eleves">Élèves</a><div class="empty">Élève introuvable.</div>';
+  if (!e) return '<a class="back" href="#/eleves">' + esc(lbl('eleves')) + '</a><div class="empty">Élève introuvable.</div>';
 
   if (!S.viewing || S.viewing.email !== email) {
     S.viewing = { email, loading: true, results: [] };
     api('resultatsEleve', { email }).then(r => { if (S.viewing && S.viewing.email === email) { S.viewing.results = r.results; S.viewing.loading = false; render(); } })
       .catch(err => { toast(err.message); S.viewing = null; });
   }
-  if (S.viewing.loading) return '<a class="back" href="#/eleves">Élèves</a><div class="loader"><i></i></div>';
+  if (S.viewing.loading) return '<a class="back" href="#/eleves">' + esc(lbl('eleves')) + '</a><div class="loader"><i></i></div>';
   const base = '#/eleve/' + encodeURIComponent(email);
   if (key) return vProgresDetail(S.viewing.results, key, base, true, esc(e.prenom));
-  return vProgres(S.viewing.results, base, 'Progrès de ' + e.prenom, '<a class="back" href="#/eleves">Élèves</a>');
+  return vProgres(S.viewing.results, base, 'Progrès de ' + e.prenom, '<a class="back" href="#/eleves">' + esc(lbl('eleves')) + '</a>');
 }
 
 /* ---------------- Compte ---------------- */
@@ -2551,6 +2555,10 @@ const ACT = {
   xImp: () => { let o = null; try { o = JSON.parse($('#xtxt').value.trim()); } catch (e) {} if (!o || o.app !== 'prepa') { toast('Ce texte n’est pas un export de l’appli'); return; } importData(o); },
   draftDrop: () => { DRAFT = null; persistUI(); haptic(); render(); },
   clKey: el => { LS.set('clKey', el.dataset.k); haptic(); render(); },
+  lblEdit: el => { const k = el.dataset.k2 || el.dataset.k; haptic();
+    openForm({ title: 'Renommer', vals: { nom: lbl(k) }, fields: [{ k: 'nom', type: 'text', label: 'Nom', autofocus: true }],
+      onSave: v => { const L = LS.get('labels', {}) || {}; const n = String(v.nom || '').trim(); if (n && n !== LBL_DEF[k]) L[k] = n; else delete L[k]; LS.set('labels', L); render(); },
+      extra: [{ label: 'Nom d’origine', fn: () => { const L = LS.get('labels', {}) || {}; delete L[k]; LS.set('labels', L); closeForm(); render(); } }] }); },
   modeleOpen: el => modeleQuick(el.dataset.id),
   apercuCreate: el => { const m = biblio().modeles.find(x => x.id === el.dataset.id); if (m) instantiate(m, el.dataset.d); },
   editModele: el => { const m = biblio().modeles.find(x => x.id === el.dataset.id); if (!m) return; DRAFT = newDraft('modele', m); location.hash = '#/composer'; },

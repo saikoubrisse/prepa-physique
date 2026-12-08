@@ -218,7 +218,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .swdel{position:absolute;right:0;top:0;bottom:0;width:110px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:15px;border:0;background:transparent;cursor:pointer}
 #toast .undo{margin-left:12px;background:var(--acc);color:var(--on-acc);border:0;border-radius:9px;padding:6px 12px;font-weight:900;pointer-events:auto;cursor:pointer}
 #toast.withbtn{pointer-events:auto}
-.subhead{font-size:13px;font-weight:800;color:var(--mute);margin:10px 0 6px}
+.ghead{font-size:19px;font-weight:900;margin:12px 0 8px}.minilab{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 6px}
 .zgrp{margin-bottom:6px}
 .cathead{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--acc);font-weight:800;margin:14px 0 8px}
 .minibar{position:sticky;top:calc(var(--st) + 61px);z-index:15;display:flex;align-items:center;justify-content:space-between;margin:-16px -16px 14px;padding:10px 16px;background:#0f3a22;color:#4be08b;font-weight:800;text-decoration:none;border-bottom:1px solid #1f6b40}
@@ -351,7 +351,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-3';
+const APP_V = '2026-12-08-4';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -602,18 +602,35 @@ function zoneOf(e) {
   const u = m.filter(x => U.includes(x)).length, l = m.filter(x => L.includes(x)).length;
   if (!u && !l) return 'tronc'; if (u > l) return 'haut'; if (l > u) return 'bas'; return 'entier';
 }
+const GROUPS = [['haut', 'Haut du corps', [['pecs', 'Pectoraux'], ['dos', 'Dos'], ['epaules', 'Épaules'], ['bras', 'Bras']]], ['bas', 'Bas du corps', [['jambes', 'Jambes']]], ['tronc', 'Tronc', [['abdos', 'Abdos / gainage']]], ['entier', 'Corps entier', [['entier', 'Cardio, explosivité, combat']]]];
+const M2G = { pectoraux: 'pecs', dos: 'dos', trapezes: 'dos', lombaires: 'dos', epaules: 'epaules', biceps: 'bras', triceps: 'bras', avant_bras: 'bras', quadriceps: 'jambes', ischios: 'jambes', fessiers: 'jambes', mollets: 'jambes', abdos: 'abdos' };
+const GROUP_DEF = { 'dips': 'pecs', 'corde a sauter': 'entier', 'skin the cat': 'dos', 'suspension barre (dead hang)': 'dos' };
+function groupOf(e) {
+  if (e.groupe) return e.groupe; const d = GROUP_DEF[keyOf(e.nom)]; if (d) return d;
+  const z = zoneOf(e);
+  if (z === 'entier') return 'entier';
+  if (z === 'tronc') return 'abdos';
+  if (z === 'bas') return 'jambes';
+  const m = musclesOf(e).map(x => M2G[x]).find(g => g && g !== 'jambes' && g !== 'abdos');
+  return m || 'pecs';
+}
 function byZone(list, fn) {
-  const C = biblio().cats, ids = new Set(C.map(c => c.id)), cats = C.map(c => [c.id, c.nom]).concat([['__autres', 'Autres']]);
   const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="🔍 Rechercher un exo" autocomplete="off" style="margin:4px 0 6px">`;
-  return search + ZONES.map(([z, n]) => {
-    const L = list.filter(e => zoneOf(e) === z); if (!L.length) return '';
-    const sub = cats.map(([id, cn]) => { const M = L.filter(e => id === '__autres' ? !ids.has(catOf(e)) : catOf(e) === id); return M.length ? `<div class="cgrp"><div class="subhead">${esc(cn)}</div>${fn(M)}</div>` : ''; }).join('');
-    return `<div class="zgrp"><div class="cathead">${n}</div>${sub}</div>`;
+  return search + GROUPS.map(([z, zn, gs]) => {
+    const sub = gs.map(([g, gn]) => {
+      const M = list.filter(e => groupOf(e) === g).sort((a, b) => (catOf(a) === 'calisthenie') - (catOf(b) === 'calisthenie') || a.nom.localeCompare(b.nom, 'fr'));
+      if (!M.length) return '';
+      const cal = M.filter(e => catOf(e) === 'calisthenie'), oth = M.filter(e => catOf(e) !== 'calisthenie');
+      const body = cal.length && oth.length ? fn(oth) + '<div class="minilab">Calisthénie</div>' + fn(cal) : fn(M);
+      return `<div class="cgrp"><div class="ghead">${esc(gn)}</div>${body}</div>`;
+    }).join('');
+    return sub ? `<div class="zgrp"><div class="cathead">${zn}</div>${sub}</div>` : '';
   }).join('') + '<div class="empty exnone" style="display:none">Aucun exo trouvé.</div>';
 }
 const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function exFilter(inp) {
   const root = inp.parentElement, q = fold(inp.value.trim());
+  root.querySelectorAll('.minilab').forEach(m => { m.style.display = q ? 'none' : ''; });
   root.querySelectorAll('.cgrp').forEach(g => {
     let vis = 0;
     [...g.querySelectorAll('.chip, [data-n]')].map(c => c.closest('.swwrap') || c).forEach(w => {
@@ -1433,7 +1450,7 @@ function vComposer() {
     <h1 class="h1">${isM ? (D.existing ? 'Séance type' : 'Nouvelle séance type') : isE ? 'Modifier la séance' : 'Nouvelle séance'}</h1><div style="height:8px"></div>
     <div class="field"><input class="inp" data-dr="titre" placeholder="${isM ? 'Nom, ex. Prépa force du mardi' : 'Titre (facultatif)'}" value="${esc(D.titre)}"></div>
     ${isM ? '' : `<div class="field"><input class="inp" type="date" data-dr="date" value="${esc(D.date)}"></div>`}
-    ${bodyCard(countMuscles(D.exercices), D.exercices.length ? 'En rouge : ce que la séance travaille' : 'Ajoute des exercices : les muscles travaillés s’allument', 150)}
+    ${bodyCard(countMuscles(D.exercices), '', 150)}
     <h3>Exercices${D.exercices.length ? ' (' + D.exercices.length + ')' : ''}</h3>
     ${drList(D.exercices) || ''}
     <button class="addtile" data-act="drNewCirc">🔁 Créer un circuit (exos enchaînés)</button>

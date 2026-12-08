@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-90';
+const APP_V = '2026-12-08-92';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1145,7 +1145,7 @@ async function refresh() {
     const missing = ['exercices', 'formats', 'cats'].filter(k => !Array.isArray(S.data.biblio[k]));
     biblio();
     S.data.seances.forEach(se => fixCycles(se.exercices, se.cycle));
-    if (d.me.role === 'coach') { missing.forEach(saveBiblio); migrateLib(); if (!S.data.biblio.ui && (Object.keys(LS.get('labels', {}) || {}).length || LS.get('wtypes', null))) saveUI({}); }
+    if (d.me.role === 'coach') { missing.forEach(saveBiblio); migrateLib(); try { ensureWeek(); } catch (e) {} if (!S.data.biblio.ui && (Object.keys(LS.get('labels', {}) || {}).length || LS.get('wtypes', null))) saveUI({}); }
     LS.set('data', S.data); S.online = true;
     softRender();
   } catch (e) {
@@ -1545,7 +1545,6 @@ function vApercu(mid, date) {
   return `<a class="back" href="#/seances">Séances</a>
     <h1 class="h1">${esc(m.titre)}</h1>
     <div class="sub"><span style="text-transform:capitalize">${fmtDate(d, true)}</span>${m.heure ? ' · ' + esc(m.heure) : ''}${ex.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(ex))}</span>` : ''}</div>
-    <div class="parts">Programmée : elle apparaîtra toute seule ce jour-là.</div>
     ${m.notes ? `<div class="card note">${esc(m.notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${ex.length ? bodyCard(countMuscles(ex), '', 120) : ''}
     ${roList(ex) || '<div class="empty">Pas encore d’exercice.</div>'}
@@ -1702,6 +1701,24 @@ function newSeance() {
   openChoice('Nouvelle séance', M.map(m => ({ label: m.titre, sub: m.exercices.length + ' exercices' + (joursLabel(m.jours) ? ' · ' + joursLabel(m.jours).toLowerCase() + (m.heure ? ' à ' + m.heure : '') : ''), fn: () => instantiate(m) }))
     .concat([{ label: '＋ Créer une nouvelle séance', primary: true, fn: create }]));
 }
+function ensureWeek(force) {
+  if (!isCoach()) return;
+  const done = LS.get('instMade', {}) || {}; let ch = false;
+  if (force) upcoming().forEach(u => { const k = u.m.id + '|' + u.date; if (done[k] && !S.data.seances.some(s => s.modele_id === u.m.id && s.date === u.date) && !(LS.get('instDel', {}) || {})[k]) delete done[k]; });
+  upcoming().filter(u => u.date > today()).forEach(u => { const k = u.m.id + '|' + u.date; if (done[k]) return; done[k] = 1; ch = true;
+    if (!S.data.seances.some(s => s.modele_id === u.m.id && s.date === u.date)) saveSeanceObj(instObj(u.m, u.date)); });
+  if (ch) { Object.keys(done).forEach(k => { if (k.split('|')[1] < today()) delete done[k]; }); LS.set('instMade', done); }
+}
+function syncFuture(m) {
+  if (!m || !isCoach()) return;
+  const R = allResults();
+  S.data.seances.slice().forEach(o => { if (o.modele_id !== m.id || !(o.date > today()) || groupe(o.id).length || R.some(r => r.seance_id === o.id)) return;
+    const n = instObj(m, o.date); Object.assign(o, { titre: n.titre, heure: n.heure, notes: n.notes, exercices: n.exercices }); saveSeanceObj(o); });
+  ensureWeek(true);
+}
+function instObj(m, date) {
+  return { id: uid(), date, titre: m.titre, heure: m.heure || '', notes: m.notes || '', publiee: 'oui', modele_id: m.id, cycle: 0, exercices: m.exercices.map(x => Object.assign({}, x, { id: uid(), muscles: musclesOf(x).slice() }, num(m.cycle) && !num(x.cycle) ? { cycle: String(m.cycle), repos: '0' } : {})) };
+}
 function instantiate(m, date) {
   date = date || today();
   const ex = S.data.seances.find(s => s.modele_id === m.id && s.date === date);
@@ -1730,7 +1747,7 @@ function drAutoSave() {
   if (D.mode === 'edit') { const s = findSeance(D.id); if (!s) return; Object.assign(s, { titre, date: D.date || s.date, heure: D.heure || '', cycle: 0, exercices: D.exercices.map(x => Object.assign({}, x, { id: x.id || uid(), muscles: musclesOf(x).slice() })) }); saveSeanceObj(s); }
   else if (D.mode === 'modele') { const M = biblio().modeles, i = M.findIndex(x => x.id === D.id); const old = M[i] || {};
     const m = Object.assign({}, old, { id: D.id, titre, heure: D.heure || '', notes: D.notes || '', jours: D.jours.slice().sort(), exercices: D.exercices.map(x => Object.assign({}, x)) });
-    if (i >= 0) M[i] = m; else M.push(m); saveBiblio('modeles'); }
+    if (i >= 0) M[i] = m; else M.push(m); saveBiblio('modeles'); syncFuture(m); }
   toast('Modifications enregistrées');
 }
 function newDraft0(mode, src) {
@@ -1785,7 +1802,7 @@ function drSave() {
     const M = biblio().modeles;
     m = { id: isM ? D.id : uid(), titre, heure: D.heure || '', notes: D.notes || '', jours: D.jours.slice().sort(), series: D.series || 0, cycle: D.cycle || 0, exercices: D.exercices.map(x => Object.assign({}, x, D.series ? { series: String(D.series) } : {})) };
     const i = M.findIndex(x => x.id === m.id); if (i >= 0) M[i] = m; else M.push(m);
-    saveBiblio('modeles');
+    saveBiblio('modeles'); syncFuture(m);
   }
   haptic();
   if (isM) { DRAFT = null; toast('Séance type enregistrée'); location.hash = '#/reglages/modeles'; return; }
@@ -1812,6 +1829,7 @@ function seanceSettings(id) {
 async function deleteSeance(id, confirmed) {
   const s = findSeance(id); if (!s) return;
   if (!confirmed && !(await ask('Supprimer « ' + s.titre + ' » ? Les scores déjà enregistrés sont conservés.', 'Supprimer'))) return;
+  if (s.modele_id) { const dl = LS.get('instDel', {}) || {}; dl[s.modele_id + '|' + s.date] = 1; LS.set('instDel', dl); }
   S.data.seances = S.data.seances.filter(x => x.id !== id); LS.set('data', S.data);
   if ((location.hash || '').includes(encodeURIComponent(id))) { S.nextEdit = null; location.hash = '#/seances'; } else render();
   sendOut('supprimerSeance', { id }, 's:' + id);

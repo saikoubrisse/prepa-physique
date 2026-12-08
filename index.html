@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-82';
+const APP_V = '2026-12-08-83';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1984,6 +1984,7 @@ function vExo(sid, eid) {
   let inputs;
   if (x.type === 'charge') inputs = stepper('Poids', 'poids', W.poids, 'kg', 2.5) + `<div class="plates" id="plates">${plates(x, W.poids) ? '= ' + plates(x, W.poids) : ''}</div>` + stepper('Répétitions', 'reps', W.reps, 'reps', 1);
   else if (x.type === 'reps') inputs = stepper('Répétitions', 'reps', W.reps, 'reps', 1) + stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5, true);
+  else if (circOf(x)) inputs = stepper('Durée', 'duree', W.duree, 's', 5, true);
   else inputs = `<div class="chronobox"><div class="h" id="ic-h">${num(x.reps) ? 'Objectif ' + fmtTime(num(x.reps)) : 'Chrono'}</div><div class="t" id="ic-t">${fmtTime(IC.run ? IC.el : 0)}</div>
       <button class="btn ${IC.run ? 'ghost' : 'ok'}" data-act="inlineChrono" id="ic-b">${IC.run ? '■ Stop' : '▶ Lancer le chrono'}</button>
       ${own && N > mine.length && num(x.reps) ? `<button class="btn ghost" data-act="exoRounds">Démarrer · ${N - mine.length} série${N - mine.length > 1 ? 's' : ''} de ${fmtTime(num(x.reps))}</button>` : ''}</div>` + stepper('Durée tenue', 'duree', W.duree, 's', 5, true);
@@ -2013,7 +2014,7 @@ function exoResult(s, x, v) {
   if (v) {
     const N = Math.max(1, num(x.series) || 1);
     for (let k = 1; k <= N; k++) S.pending.push({ id: uid(), date: s.date && s.date <= today() ? s.date : today(), seance_id: s.id, exercice_id: x.id, exercice: x.nom, type: x.type, serie: k,
-      reps: num(v.reps), poids: num(v.poids), duree: 0, email: S.data.me.email, prenom: S.data.me.prenom, saisi_le: new Date().toISOString() });
+      reps: x.type === 'temps' ? 0 : num(v.reps), poids: x.type === 'temps' ? 0 : num(v.poids), duree: x.type === 'temps' ? num(v.duree) : 0, email: S.data.me.email, prenom: S.data.me.prenom, saisi_le: new Date().toISOString() });
     if (!groupe(s.id).some(p => p.moi)) { const g = (S.data.ensemble = S.data.ensemble || {})[s.id] = groupe(s.id).slice(); g.push({ prenom: S.data.me.prenom, moi: true, sets: {} }); api('rejoindre', { seance_id: s.id }).catch(() => {}); }
   }
   LS.set('pending', S.pending); LS.set('data', S.data);
@@ -2848,16 +2849,17 @@ const ACT = {
   exoVal: el => { const s = findSeance(W.sid), x = findExo(s, W.eid); if (!x) return;
     const mine = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id);
     if (mine.length && !W.chg) { exoResult(s, x, null); toast('Validation annulée'); POP = 'exo'; render(); return; }
-    if (!(W.reps > 0)) return toast('Indique le nombre de répétitions');
+    if (x.type === 'temps') { stopInline(false); if (!(W.duree > 0)) return toast('Indique la durée'); }
+    else if (!(W.reps > 0)) return toast('Indique le nombre de répétitions');
     if (x.type === 'charge' && !(W.poids > 0)) return toast('Indique le poids');
-    exoResult(s, x, { poids: W.poids, reps: W.reps }); W.chg = false; toast('Validé');
+    exoResult(s, x, { poids: W.poids, reps: W.reps, duree: W.duree }); W.chg = false; toast('Validé');
     const R = allResults(), idx = s.exercices.findIndex(e => e.id === x.id);
     const nx = s.exercices.slice(idx + 1).concat(s.exercices.slice(0, idx)).find(e => !R.some(r => r.seance_id === s.id && r.exercice_id === e.id));
     location.hash = nx ? '#/exo/' + encodeURIComponent(s.id) + '/' + encodeURIComponent(nx.id) : '#/seance/' + encodeURIComponent(s.id); },
   saveScores: () => saveScores(),
   scSave1: el => { const id = el.dataset.id, v = SC && SC.v[id]; if (!v) return; const s = findSeance(SC.sid), x = findExo(s, id); if (!x) return;
     if (v.saved || v.had) { exoResult(s, x, null); v.saved = false; v.had = false; toast('Validation annulée'); }
-    else { const ph = v.ph || {}; const reps = num(v.reps), poids = v.poids === '' ? num(ph.poids) : num(v.poids); if (!(reps > 0)) return toast('Indique le nombre de répétitions'); if (x.type === 'charge' && !(poids > 0)) return toast('Indique le poids'); exoResult(s, x, { reps, poids }); v.saved = true; v.had = true; toast('Validé');
+    else { const ph = v.ph || {}; const reps = num(v.reps), poids = v.poids === '' ? num(ph.poids) : num(v.poids), duree = num(v.duree); if (x.type === 'temps') { if (!(duree > 0)) return toast('Indique la durée'); } else if (!(reps > 0)) return toast('Indique le nombre de répétitions'); if (x.type === 'charge' && !(poids > 0)) return toast('Indique le poids'); exoResult(s, x, { reps, poids, duree }); v.saved = true; v.had = true; toast('Validé');
       POP = 'sc:' + id; render();
       const ids = s.exercices.map(e => e.id), i0 = ids.indexOf(id), nid = ids.slice(i0 + 1).find(k => SC.v[k] && SC.v[k].on && !SC.v[k].had && !SC.v[k].saved);
       const el = nid && document.getElementById('scc-' + nid); if (el) setTimeout(() => window.scrollBy({ top: el.getBoundingClientRect().top - 80, behavior: 'smooth' }), 60);

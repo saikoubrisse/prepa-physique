@@ -378,7 +378,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-48';
+const APP_V = '2026-12-08-49';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1631,17 +1631,18 @@ function vComposer() {
   const isM = D.mode === 'modele', isE = D.mode === 'edit';
   const inDraft = new Set(D.exercices.map(x => keyOf(x.nom)));
   const lib = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-  const days = `<div class="days">${'LMMJVSD'.split('').map((l, i) => `<button class="${D.jours.includes(i + 1) ? 'on' : ''}" data-act="drDay" data-d="${i + 1}">${l}</button>`).join('')}</div><div class="hint">${joursLabel(D.jours) ? joursLabel(D.jours) + (D.heure ? ' à ' + D.heure : '') : 'Touche un ou plusieurs jours pour la programmer chaque semaine.'}</div>`;
+  const HR = `<div class="field grow"><div class="inp" style="display:flex;align-items:center;gap:10px;padding-top:0;padding-bottom:0"><span style="color:var(--mute);font-size:16px;text-transform:none;letter-spacing:0;font-weight:400">Heure</span><input type="time" data-dr="heure" value="${esc(D.heure || '')}" style="flex:1;min-width:0;background:transparent;border:0;color:var(--txt);font:inherit;padding:14px 0;text-align:right"></div></div>`;
+  const days = `<div class="days">${'LMMJVSD'.split('').map((l, i) => `<button class="${D.jours.includes(i + 1) ? 'on' : ''}" data-act="drDay" data-d="${i + 1}">${l}</button>`).join('')}</div><div class="hint">${joursLabel(D.jours) || 'Touche un ou plusieurs jours pour la programmer chaque semaine.'}</div>`;
   return `<a class="back" href="${isM ? '#/reglages/modeles' : isE ? '#/seance/' + encodeURIComponent(D.id) : '#/seances'}">${isM ? esc(lbl('modeles')) : isE ? 'Séance' : esc(lbl('nav_seances'))}</a>
     <h1 class="h1">${isM ? (D.existing ? 'Séance type' : 'Nouvelle séance type') : isE ? 'Modifier la séance' : 'Nouvelle séance'}</h1><div style="height:8px"></div>
     <div class="field"><input class="inp" data-dr="titre" placeholder="${isM ? 'Nom, ex. Prépa force du mardi' : 'Titre (facultatif)'}" value="${esc(D.titre)}"></div>
-    <div class="row" style="gap:10px">${isM ? '' : `<div class="field grow" style="flex:1.4"><input class="inp" type="date" data-dr="date" value="${esc(D.date)}"></div>`}<div class="field grow"><div class="inp" style="display:flex;align-items:center;gap:10px;padding-top:0;padding-bottom:0"><span style="color:var(--mute);font-size:16px;text-transform:none;letter-spacing:0;font-weight:400">Heure</span><input type="time" data-dr="heure" value="${esc(D.heure || '')}" style="flex:1;min-width:0;background:transparent;border:0;color:var(--txt);font:inherit;padding:14px 0;text-align:right"></div></div></div>
     ${bodyCard(countMuscles(D.exercices), '', 150)}
     <h3>Exercices${D.exercices.length ? ' (' + D.exercices.length + ')' : ''}</h3>
     ${drList(D.exercices) || ''}
     <button class="btn big" data-act="drAddBlock" style="margin-top:6px">＋ Ajouter</button>
-    ${isE || !isCoach() ? '' : '<h3>Programmation</h3>'}
-    ${isE || !isCoach() ? '' : isM ? days : `<div class="switch"><div><b>Garder comme séance type</b><div class="meta" style="font-size:13px;color:var(--mute)">Pour la refaire en un clic, ou chaque semaine</div></div><button class="tog ${D.asModele ? 'on' : ''}" data-act="drAsM"></button></div>${D.asModele ? days : ''}`}
+    <h3>Programmation</h3>
+    ${isM ? days + `<div class="row" style="gap:10px;margin-top:10px">${HR}</div>` : `<div class="row" style="gap:10px"><div class="field grow" style="flex:1.4"><input class="inp" type="date" data-dr="date" value="${esc(D.date)}"></div>${HR}</div>`}
+    ${isE || !isCoach() || isM ? '' : `<div class="switch"><div><b>Garder comme séance type</b><div class="meta" style="font-size:13px;color:var(--mute)">Pour la refaire en un clic, ou chaque semaine</div></div><button class="tog ${D.asModele ? 'on' : ''}" data-act="drAsM"></button></div>${D.asModele ? days : ''}`}
     ${D.exercices.length ? `<div class="rtotal">Durée estimée : <b style="color:var(--txt)">≈ ${fmtDur(dureeSeance(D.exercices))}</b>${groupItems(D.exercices).length > 1 ? '<br><span style="font-size:12px">dont 5 min d’installation entre chaque bloc</span>' : ''}</div>` : ''}
     <button class="btn big" data-act="drSave">${isM ? 'Enregistrer la séance type' : isE ? 'Enregistrer' : 'Créer la séance'}</button>
     ${isM && D.existing ? `<button class="btn ghost" data-act="drUse">Lancer cette séance aujourd’hui</button><button class="btn danger" data-act="drDelM">Supprimer la séance type</button>` : ''}`;

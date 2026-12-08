@@ -371,7 +371,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-23';
+const APP_V = '2026-12-08-24';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1664,7 +1664,7 @@ function vScores(sid) {
       <input class="tin big" data-sc="${esc(x.id)}" data-f="reps" inputmode="numeric" value="${v.reps || ''}" placeholder="${ph.reps || '0'}"><i>reps</i></div>
       ${x.type === 'charge' ? `<div class="plates" style="margin:8px 0 0" id="pl-${esc(x.id)}">${plates(x, v.poids || ph.poids) ? '= ' + plates(x, v.poids || ph.poids) : ''}</div>` : ''}`;
     return `<div class="card ${v.on ? '' : 'off'}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${targetHTML(x, !!circOf(x))}</div>
-      <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ghost' : ''} sc1" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? '✓ Enregistré · mettre à jour' : 'Valider'}</button>` : ''}</div>`;
+      <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : ''} sc1" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? '✓ Validé' : 'Valider'}</button>` : ''}</div>`;
   }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <h1 class="h1">Mes performances</h1>
@@ -1744,27 +1744,33 @@ function vExo(sid, eid) {
       ${N > mine.length && num(x.reps) ? `<button class="btn ghost" data-act="exoRounds">Démarrer · ${N - mine.length} série${N - mine.length > 1 ? 's' : ''} de ${fmtTime(num(x.reps))}</button>` : ''}</div>` + stepper('Durée tenue', 'duree', W.duree, 's', 5, true);
 
   const t = targetLabel(x);
-  const cycBtn = num(x.cycle) && !finished ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="exoCycle" style="margin-top:12px">${RD.run ? 'Timer en cours' : 'Démarrer · ' + Math.max(1, N - mine.length) + ' cycle' + (N - mine.length > 1 ? 's' : '') + ' de ' + fmtTime(num(x.cycle))}</button>` : '';
+  const cycBtn = num(x.cycle) ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="exoCycle" style="margin-top:12px">${RD.run ? 'Timer en cours' : 'Démarrer · ' + Math.max(1, N) + ' cycle' + (N > 1 ? 's' : '') + ' de ' + fmtTime(num(x.cycle))}</button>` : '';
+  const val = mine.length > 0;
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <div class="kicker">${idx + 1} / ${s.exercices.length}</div>
     <h1 class="h1">${esc(x.nom)}</h1>
     <div style="margin:2px 0 12px">${targetHTML(x)}</div>
     ${x.notes ? `<div class="card note" style="margin-top:10px">${esc(x.notes)}</div>` : ''}
-    ${finished ? `<div class="card donecard"><div class="big">✓</div><div class="title">Exercice terminé</div>
-       ${nextEx ? `<a class="btn" href="${link(nextEx)}">${esc(nextEx.nom)} ›</a>` : `<a class="btn ok" href="#/seance/${encodeURIComponent(s.id)}">Séance terminée ✓</a>`}</div>` : ''}
-    <div class="card"><div class="serietag" style="margin-top:0"><b>${finished ? 'Série bonus' : 'Série ' + serie}</b><span>${N && !finished ? '/ ' + N : ''}</span></div>
-      ${prev ? `<div class="prevline">Dernière fois : ${prev.map(r => esc(setLabel(r))).join(' · ')}</div>` : ''}${inputs}</div>
+    <div class="card">${prev ? `<div class="prevline">Dernière fois : ${prev.map(r => esc(setLabel(r))).join(' · ')}</div>` : ''}${inputs}</div>
     ${cycBtn}
-    <button class="btn big ${finished ? 'ghost' : ''}" data-act="valider">${finished ? '+ Ajouter une série' : '✓ Valider'}</button>
+    <button class="btn big ${val ? 'ok' : ''}" data-act="exoVal" id="exoval">${val ? '✓ Validé' : 'Valider'}</button>
     ${num(x.cycle) ? '' : `<div class="reposrow"><button class="mini" data-act="reposAdj" data-d="-15" aria-label="moins de repos">−</button>
       <button class="reposgo" data-act="reposGo">Repos<b id="rp">${fmtTime(W.repos)}</b></button>
-      <button class="mini" data-act="reposAdj" data-d="15" aria-label="plus de repos">+</button></div>`}
-    ${mine.length ? `<div class="setpills">${mine.map((r, i) => `<button class="setpill ${pendingIds.has(r.id) ? 'pend' : ''} ${EDIT === 'sets' ? 'jig' : ''}" data-act="setForm" data-id="${esc(r.id)}" data-lpe="setForm">${EDIT === 'sets' ? xdel('delSetQuick', `data-id="${esc(r.id)}"`) : ''}${i + 1}. ${esc(setLabel(r))}</button>`).join('')}</div>
-      ${EDIT ? '' : ''}` : ''}
-    ${nextEx && !finished ? `<a class="nextlink" href="${link(nextEx)}">Suivant : ${esc(nextEx.nom)} ›</a>` : ''}`;
+      <button class="mini" data-act="reposAdj" data-d="15" aria-label="plus de repos">+</button></div>`}`;
 }
 
 function updPlates() { const el = $('#plates'); if (!el || !W) return; const x = findExo(findSeance(W.sid), W.eid); const p = x ? plates(x, W.poids) : ''; el.textContent = p ? '= ' + p : ''; }
+async function exoResult(s, x, v) {
+  const old = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id);
+  for (const r of old) await delSetNow(r.id, true);
+  if (v) {
+    const N = Math.max(1, num(x.series) || 1);
+    for (let k = 1; k <= N; k++) S.pending.push({ id: uid(), date: s.date && s.date <= today() ? s.date : today(), seance_id: s.id, exercice_id: x.id, exercice: x.nom, type: x.type, serie: k,
+      reps: num(v.reps), poids: num(v.poids), duree: 0, email: S.data.me.email, prenom: S.data.me.prenom, saisi_le: new Date().toISOString() });
+    if (!groupe(s.id).some(p => p.moi)) { const g = (S.data.ensemble = S.data.ensemble || {})[s.id] = groupe(s.id).slice(); g.push({ prenom: S.data.me.prenom, moi: true, sets: {} }); api('rejoindre', { seance_id: s.id }).catch(() => {}); }
+  }
+  LS.set('pending', S.pending); flush(); haptic();
+}
 async function validerSerie() {
   const s = findSeance(W.sid), x = findExo(s, W.eid); if (!x) return;
   stopInline(false);
@@ -2488,8 +2494,15 @@ const ACT = {
     updPlates();
   },
   valider: validerSerie,
+  exoVal: async el => { const s = findSeance(W.sid), x = findExo(s, W.eid); if (!x) return;
+    const mine = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id);
+    if (mine.length && !W.chg) { await exoResult(s, x, null); toast('Validation retirée'); render(); return; }
+    if (!(W.reps > 0)) return toast('Indique le nombre de répétitions');
+    await exoResult(s, x, { poids: W.poids, reps: W.reps }); W.chg = false; toast('Validé'); render(); },
   saveScores: () => saveScores(),
-  scSave1: el => saveScores(el.dataset.id),
+  scSave1: async el => { const id = el.dataset.id, v = SC && SC.v[id]; if (!v) return;
+    if (v.saved || v.had) { const s = findSeance(SC.sid), x = findExo(s, id); await exoResult(s, x, null); v.saved = false; v.had = false; toast('Validation retirée'); render(); return; }
+    saveScores(id); },
   scTog: el => { const v = SC && SC.v[el.dataset.id]; if (!v) return; v.on = !v.on; haptic(); render(); },
   joinSeance: el => { const s = findSeance(el.dataset.id); if (s) rejoindre(s, el.dataset.go); },
   delSet: el => delSet(el.dataset.id),
@@ -2511,7 +2524,7 @@ const ACT = {
   tcTog: el => { TC[el.dataset.k] = !TC[el.dataset.k]; saveTC(); render(); },
   intPreset: el => { const p = TC.presets[num(el.dataset.i)]; TC.work = p.w; TC.rest = p.r; TC.rounds = p.k; saveTC(); render(); haptic(); },
   exoCycle: () => { if (RD.run) { location.hash = '#/timer'; return; } const s = findSeance(W.sid), x = findExo(s, W.eid); const N = num(x.series), done = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).length;
-    startRounds({ kind: 'cycle', work: num(x.cycle), rest: 0, rounds: Math.max(1, N - done), prep: TC.prep, prepSec: TC.prepSec }, null, true); },
+    startRounds({ kind: 'cycle', work: num(x.cycle), rest: 0, rounds: Math.max(1, N), prep: TC.prep, prepSec: TC.prepSec }, null, true); },
   exoRounds: () => { const s = findSeance(W.sid), x = findExo(s, W.eid); const N = num(x.series), done = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).length, n = Math.max(1, N - done);
     startRounds({ work: num(x.reps), rest: num(x.repos), rounds: n, prep: TC.prep, prepSec: TC.prepSec }, { sid: s.id, eid: x.id, n, d: num(x.reps) }); },
   lbType: el => { LB.type = el.dataset.t; document.querySelectorAll('#lb-types button').forEach(b => b.classList.toggle('on', b.dataset.t === LB.type)); },
@@ -2670,7 +2683,7 @@ document.addEventListener('input', ev => {
   if (t.dataset.w) {
     const f = t.dataset.w;
     if (['work', 'rest', 'rounds'].includes(f)) { TC[f] = Math.max(f === 'rounds' ? 1 : 0, Math.round(num(t.value))); saveTC(); }
-    else if (W) { W[f] = Math.max(0, num(t.value)); updPlates(); }
+    else if (W) { W[f] = Math.max(0, num(t.value)); updPlates(); const b = $('#exoval'); if (b && b.classList.contains('ok')) { W.chg = true; b.classList.remove('ok'); b.textContent = 'Mettre à jour'; } }
   }
   else if (t.id === 'lb-nom') {
     const k = knownType(t.value);
@@ -2688,7 +2701,7 @@ document.addEventListener('input', ev => {
   }
   else if (t.dataset.sc && SC) {
     const v = SC.v[t.dataset.sc]; if (v) { v[t.dataset.f] = t.value === '' ? '' : Math.max(0, num(t.value));
-      v.saved = false; v.had = false; { const bt = document.querySelector(`[data-act=scSave1][data-id="${CSS.escape(t.dataset.sc)}"]`); if (bt) { bt.textContent = 'Valider'; bt.classList.remove('ghost'); } }
+      { const bt = document.querySelector(`[data-act=scSave1][data-id="${CSS.escape(t.dataset.sc)}"]`); if (bt && (v.saved || v.had)) { v.saved = false; v.had = false; v.upd = true; bt.textContent = 'Mettre à jour'; bt.classList.remove('ok'); } }
       if (t.dataset.f === 'poids') { const s = findSeance(SC.sid), x = findExo(s, t.dataset.sc), el = document.getElementById('pl-' + t.dataset.sc); if (el && x) { const p = plates(x, v.poids === '' ? (v.ph || {}).poids : v.poids); el.textContent = p ? '= ' + p : ''; } } }
   }
   else if (t.dataset.tc) { const k = t.dataset.tc; if (k === 'cn' || k === 'cs') TC.circT = new Date().toISOString(); TC[k] = k === 'cycles' ? Math.max(0, Math.min(99, Math.round(num(t.value)))) : Math.max(1, Math.min(99, Math.round(num(t.value)) || 1)); saveTC(); tcTotal(); }

@@ -2077,7 +2077,41 @@ function vReglages() {
     ${row('#/reglages/exercices', 'Exercices', b.exercices.length + ' exercices · avec les muscles travaillés')}
     ${row('#/reglages/categories', 'Catégories d’exercices', b.cats.length + ' catégories · Musculation, Cardio…')}
     ${row('#/reglages/formats', 'Formats de travail', b.formats.length + ' formats · ex. 4 × 8, repos 1:30')}
-    ${row('#/eleves', 'Élèves', (S.data.eleves || []).filter(e => e.actif === 'oui').length + ' actifs')}`;
+    ${row('#/eleves', 'Élèves', (S.data.eleves || []).filter(e => e.actif === 'oui').length + ' actifs')}
+    <h3>Sauvegarde</h3>
+    <button class="card erow" data-act="expData" style="width:100%;text-align:left"><div class="grow"><div class="t">Exporter mes données</div><div class="m">Séances, séances types, exercices, formats · à copier</div></div><div class="chev">›</div></button>
+    <button class="card erow" data-act="impData" style="width:100%;text-align:left"><div class="grow"><div class="t">Importer des données</div><div class="m">Colle un export (par exemple celui de la démo)</div></div><div class="chev">›</div></button>`;
+}
+function exportText() {
+  const b = biblio();
+  return JSON.stringify({ app: 'prepa', v: 1, biblio: { exercices: b.exercices, formats: b.formats, modeles: b.modeles, cats: b.cats },
+    seances: S.data.seances.map(x => { const c = JSON.parse(JSON.stringify(x)); delete c.libre; return c; }) });
+}
+function sheetText(title, hint, text, btn, act) {
+  const sh = $('#sheet'); FORM = null;
+  sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(title)}</b><button class="iconbtn" data-act="closeSheet">✕</button></div>
+    <div class="hint" style="margin-top:0">${hint}</div>
+    <textarea id="xtxt" class="inp" style="height:180px;font-size:12px;font-family:monospace" ${text ? 'readonly' : 'placeholder="Colle ici le texte copié"'}>${esc(text || '')}</textarea>
+    <button class="btn big" data-act="${act}" style="margin-top:12px">${btn}</button></div>`;
+  sh.classList.remove('hidden');
+}
+function importData(o) {
+  const b = biblio(), mine = new Set(S.data.seances.map(x => x.id));
+  const SE = (o.seances || []).filter(x => x && x.id && Array.isArray(x.exercices) && !mine.has(x.id));
+  const lab = x => (x.titre || 'Séance') + ' · ' + fmtDate(x.date) + ' · ' + x.exercices.length + ' exos';
+  const parts = [['modeles', 'Séances types'], ['exercices', 'Exercices'], ['formats', 'Formats de travail'], ['cats', 'Catégories']].filter(([k]) => Array.isArray((o.biblio || {})[k]));
+  const vals = { seances: SE.filter(x => !/^demo-/.test(x.id)).map(x => x.id) }; parts.forEach(([k]) => { vals['b_' + k] = true; });
+  openForm({ title: 'Importer', saveLabel: 'Importer', vals,
+    fields: [{ k: 'n1', type: 'note', label: 'Ce que tu coches remplace ce que tu as ici (exercices, formats…). Les séances cochées sont ajoutées.' }]
+      .concat(parts.map(([k, l]) => ({ k: 'b_' + k, type: 'toggle', label: l + ' (' + o.biblio[k].length + ')' })))
+      .concat(SE.length ? [{ k: 'seances', type: 'multi', label: 'Séances à ajouter', opts: SE.map(x => [x.id, lab(x)]) }] : [{ k: 'n2', type: 'note', label: 'Aucune nouvelle séance à ajouter.' }]),
+    onSave: v => {
+      let n = 0;
+      parts.forEach(([k]) => { if (v['b_' + k]) { b[k] = JSON.parse(JSON.stringify(o.biblio[k])); saveBiblio(k); n++; } });
+      const pick = SE.filter(x => (v.seances || []).includes(x.id));
+      pick.forEach(x => { const c = JSON.parse(JSON.stringify(x)); c.exercices.forEach(e => { if (typeof e.circuit === 'object' && e.circuit) e.circuit = JSON.parse(JSON.stringify(e.circuit)); }); saveSeanceObj(c); });
+      haptic(); render(); toast('Importé : ' + pick.length + ' séance' + (pick.length > 1 ? 's' : '') + (n ? ' + réglages' : ''));
+    } });
 }
 function vLibExos() {
   const ed = EDIT === 'libexos';
@@ -2374,6 +2408,11 @@ const ACT = {
   drUse: () => { const m = biblio().modeles.find(x => x.id === DRAFT.id); if (m) { DRAFT = null; instantiate(m); } },
   drDelM: async () => { if (!(await ask('Supprimer cette séance type ? Les séances déjà faites sont conservées.', 'Supprimer'))) return; const b = biblio(); b.modeles = b.modeles.filter(x => x.id !== DRAFT.id); saveBiblio('modeles'); DRAFT = null; location.hash = '#/reglages/modeles'; },
   newModele: () => { DRAFT = newDraft('modele'); EDIT = null; location.hash = '#/composer'; },
+  expData: () => sheetText('Exporter mes données', 'Appuie sur « Copier », puis va dans l’autre appli : Réglages → Importer des données → colle.', exportText(), 'Copier', 'xCopy'),
+  impData: () => sheetText('Importer des données', 'Colle le texte copié depuis « Exporter mes données ».', '', 'Continuer', 'xImp'),
+  xCopy: async () => { const t = $('#xtxt'); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) {} if (!ok) { t.removeAttribute('readonly'); t.focus(); t.select(); t.setSelectionRange(0, t.value.length); try { ok = document.execCommand('copy'); } catch (e) {} t.setAttribute('readonly', ''); }
+    toast(ok ? 'Copié ✓' : 'Sélectionne le texte et copie-le à la main'); haptic(); },
+  xImp: () => { let o = null; try { o = JSON.parse($('#xtxt').value.trim()); } catch (e) {} if (!o || o.app !== 'prepa') { toast('Ce texte n’est pas un export de l’appli'); return; } importData(o); },
   clKey: el => { LS.set('clKey', el.dataset.k); haptic(); render(); },
   modeleOpen: el => modeleQuick(el.dataset.id),
   apercuCreate: el => { const m = biblio().modeles.find(x => x.id === el.dataset.id); if (m) instantiate(m, el.dataset.d); },

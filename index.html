@@ -376,7 +376,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-34';
+const APP_V = '2026-12-08-35';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -2194,11 +2194,11 @@ const PATS = [['hanche', 'Hanche', 3, 6, 'Pour un combattant de MMA : soulever e
   ['explo', 'Explosivité', 2, 4, 'Pour un combattant de MMA, la force ne sert que si elle sort vite : projection, sprawl, coup qui part.']];
 const PAT_DEF = { 'shrugs avec harnais de cou': '', 'kettlebell swing': 'explo', 'power snatch': 'explo', 'squat saute': 'explo', 'souleve de terre': 'hanche', 'souleve de terre roumain': 'hanche', 'hip thrust': 'hanche', 'nordic curl': 'hanche',
   'fentes bulgares': 'jambes', 'zercher squat': 'jambes', 'handstand push-up': 'poussee', 'planche': 'poussee', 'pompes pseudo-planche': 'poussee', 'front lever': 'tirage', 'back lever': 'tirage', 'muscle-up': 'tirage',
-  'farmer walk (trap bar)': '', 'burpees': '', 'sprawls': '', 'asian squat (squat profond)': '', 'l-sit': '', 'skin the cat': '', 'suspension barre (dead hang)': '', 'human flag': '', 'handstand': '', 'maintien aux dips (support hold)': '' };
+  'farmer walk (trap bar)': '', 'burpees': '', 'sprawls': '', 'asian squat (squat profond)': '', 'l-sit': '', 'skin the cat': '', 'human flag': '', 'handstand': '', 'maintien aux dips (support hold)': '' };
 const PAT_BEST = { hanche: ['souleve de terre', 'hip thrust', 'nordic curl', 'souleve de terre roumain'], jambes: ['squat', 'zercher squat', 'fentes bulgares', 'fentes'], tirage: ['tractions', 'rowing barre', 'rowing haltere'],
   poussee: ['developpe couche', 'dips', 'developpe militaire', 'pompes'], explo: ['kettlebell swing', 'squat saute', 'power snatch'] };
 function patOf(nom) {
-  const k = keyOf(nom); if (k in PAT_DEF) return PAT_DEF[k];
+  const k = keyOf(nom); if (k in PAT_DEF) return PAT_DEF[k]; if (/suspension|hang|traction|pull/.test(k)) return 'tirage';
   const e = libFind(nom) || { nom }, c = catOf(e);
   if (c === 'explo') return 'explo'; if (['cardio', 'combat', 'gainage', 'mobilite'].includes(c)) return '';
   const m = musclesOf(e)[0];

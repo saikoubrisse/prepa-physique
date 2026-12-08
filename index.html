@@ -74,7 +74,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 @keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}.pop{animation:pop .28s ease-out}
 .madv{padding:14px 16px;margin-top:-4px}.mchips{display:flex;flex-wrap:wrap;gap:6px}.mchip{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--card2);color:var(--mute)}.mchip b{color:var(--txt,#fff);margin-left:3px}
 .mchip.mid,.mchip.low{color:#ffd60a}.mchip.high{color:#64d2ff}.mchip i{margin-left:4px}.mchip.good{color:#30d158}.mchip i{font-style:normal;font-weight:500;color:var(--mute);font-size:11px}.mline{font-size:14px;line-height:1.4;margin-top:10px}.mline.good{color:#30d158}
-.mframe{font-size:12px;line-height:1.4;color:var(--mute);margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line,#2a3038)}.mverd{font-size:16px;font-weight:800;margin-bottom:10px}.mverd.ok{color:#30d158}.mverd.warn{color:#ffd60a}.mitem{margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#2a3038);font-size:14px;line-height:1.4}.mitem b{display:block;margin-bottom:2px}.altchips{margin:6px 0 10px}.altline{font-size:13px;color:var(--mute);margin:2px 0 6px}
+.mframe{font-size:12px;line-height:1.4;color:var(--mute);margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line,#2a3038)}.mverd{font-size:16px;font-weight:800;margin-bottom:10px}.mverd.ok{color:#30d158}.mverd.warn{color:#ffd60a}.mitem{margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#2a3038);font-size:14px;line-height:1.4}.mitem b{display:block;margin-bottom:2px}.altblk{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line,#2a3038)}.altor{font-weight:800;font-size:16px;margin-bottom:2px}.altchips{margin:6px 0 10px}.altline{font-size:13px;color:var(--mute);margin:2px 0 6px}
 .mex{margin-top:4px;color:var(--acc);font-weight:600}.mbd{margin-top:6px;font-size:13px;color:var(--mute)}.mbd b{display:inline;color:var(--txt);margin:0}.mact{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,210,31,.08);color:var(--acc);font-weight:600}.mact div+div{margin-top:4px;font-weight:500;opacity:.85}.mnote{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.4}
 .sc1{margin:12px 0 0;padding:12px;font-size:16px}
 .h2sec{font-size:20px;font-weight:900;margin:26px 0 10px}
@@ -378,7 +378,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-52';
+const APP_V = '2026-12-08-53';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1013,8 +1013,14 @@ function altChoice(s, x) {
 }
 function effX(s, x) {
   if (!x || !altsOf(x).length) return x; const nm = altChoice(s, x); if (keyOf(nm) === keyOf(x.nom)) return x;
-  const e = libFind(nm) || { nom: nm, type: x.type }, c = altCfg(x, nm), ty = c.type || e.type || x.type;
+  return altItem(x, altCfg(x, nm));
+}
+function altItem(x, c) {
+  const nm = c.nom, e = libFind(nm) || { nom: nm, type: x.type }, ty = c.type || e.type || x.type;
   return Object.assign({}, x, { nom: nm, type: ty, materiel: c.materiel || matOf(e), muscles: musclesOf(e).slice(), charge: c.charge || '', reps: c.reps != null && c.reps !== '' ? c.reps : (ty === 'temps') !== (x.type === 'temps') ? '' : x.reps, _alt: true });
+}
+function altBlocks(x, inC, skip) {
+  return altList(x).filter(o => !skip || keyOf(o.nom) !== keyOf(skip)).map(o => `<div class="altblk"><div class="altor">ou ${esc(o.nom)}</div>${targetHTML(altItem(x, o), inC)}</div>`).join('');
 }
 function altChips(s, x, locked) {
   const A = altsOf(x); if (!A.length) return ''; const cur = altChoice(s, x), L = [x.nom].concat(A);
@@ -1475,7 +1481,7 @@ function vSeances() {
 }
 function roList(L) {
   return groupItems(L).map((g, k) => {
-    const card = (x, n, inC) => `<div class="card exo"><div class="num">${n}</div><div class="body"><div class="title">${esc([x.nom].concat(altsOf(x)).join(' ou '))}</div>${targetHTML(x, inC)}</div></div>`;
+    const card = (x, n, inC) => `<div class="card exo"><div class="num">${n}</div><div class="body"><div class="title">${esc(x.nom)}</div>${targetHTML(x, inC)}${altBlocks(x, inC)}</div></div>`;
     if (!g.c) return card(g.x, k + 1, false);
     return `<div class="circ"><div class="circh" style="cursor:default"><div class="num">${k + 1}</div><div class="grow"><b>${esc(circTitle(g.c))}</b><div class="tg1">${esc(circLabel(g.c, g.items.length))}</div></div></div>${g.items.map((it, j) => card(it.x, 'ABCDEFGHIJKL'.charAt(j), true)).join('')}</div>`;
   }).join('');
@@ -1559,8 +1565,8 @@ function vSeance(id) {
       <div class="num">${i + 1}</div><div class="body"><div class="title">${esc(x.nom)}</div>${targetHTML(x)}</div>${s.libre ? '' : '<div class="grip" aria-label="Déplacer">≡</div>'}</div>`;
     const card = `<a class="card exo ${done ? 'done' : ''}" ${can ? `data-lpe="exForm" data-i="${i}"` : ''} href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}">
       <div class="num">${done ? '✓' : i + 1}</div>
-      <div class="body"><div class="title">${esc(effX(s, x).nom)}</div>${altsOf(x).length ? `<div class="altline">Au choix : ${esc([x.nom].concat(altsOf(x)).join(' ou '))}</div>` : ''}
-      ${mine.length ? `<div class="sets">${mine.map(r => esc(setLabel(r))).join(' · ')}</div>` : targetHTML(x, !!circOf(x))}
+      <div class="body"><div class="title">${esc(mine.length ? effX(s, x).nom : x.nom)}</div>
+      ${mine.length ? `<div class="sets">${mine.map(r => esc(setLabel(r))).join(' · ')}</div>` : targetHTML(x, !!circOf(x)) + altBlocks(x, !!circOf(x))}
       ${others.length ? `<div class="grp">${others.map(o => { const b = bestOfSets(o.sets[x.id], x.type); return b ? `<b>${esc(o.prenom)}</b> ${esc(setLabel(b))}` : ''; }).filter(Boolean).join(' · ')}</div>` : ''}</div>
       <div class="chev">›</div></a>`;
     return can ? swipe(card, 'exSwipe', `data-i="${i}"`) : card;
@@ -1660,7 +1666,7 @@ function vComposer() {
 }
 function drList(L) {
   const G = groupItems(L);
-  const item = (x, i, inC, up) => swipe(`<div class="card item" data-lpe="drItem" data-i="${i}"><div class="grow" data-act="drItem" data-i="${i}"><b>${esc([x.nom].concat(altsOf(x)).join(' ou '))}</b>${targetHTML(x, inC)}</div>
+  const item = (x, i, inC, up) => swipe(`<div class="card item" data-lpe="drItem" data-i="${i}"><div class="grow" data-act="drItem" data-i="${i}"><b>${esc(x.nom)}</b>${targetHTML(x, inC)}${altBlocks(x, inC)}</div>
       ${up ? `<button class="iconbtn" data-act="drUp" data-i="${i}" aria-label="Monter">↑</button>` : ''}</div>`, 'drDel', `data-i="${i}"`);
   return G.map((g, k) => g.c ? `<div class="circ"><div class="circh" data-act="drCirc" data-g="${esc(g.c.id)}" data-lpe="drCirc"><div class="grow"><b>${esc(circTitle(g.c))}</b><div class="tg1">${esc(circLabel(g.c, g.items.length))}</div></div>${k ? `<button class="iconbtn" data-act="drUpG" data-g="${esc(g.c.id)}" aria-label="Monter">↑</button>` : '<span class="chev">›</span>'}</div>
       ${g.items.map((it, j) => item(it.x, it.i, true, j > 0)).join('')}

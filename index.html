@@ -375,7 +375,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-27';
+const APP_V = '2026-12-08-28';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -2154,64 +2154,55 @@ function chart(days, type) {
     <text x="${X(days.length - 1)}" y="${H - 6}" fill="#8b95a3" font-size="11" text-anchor="end">${short(days[days.length - 1].date)}</text></svg>`;
 }
 function bestOf(rs, type) { let b = null; rs.forEach(r => { if (!b || scoreOf(r, type) > scoreOf(b, type)) b = r; }); return b; }
-const MTARGET = { dos: [1, 6, 10], fessiers: [1, 5, 8], ischios: [1, 4, 8], quadriceps: [1, 5, 8], abdos: [1, 4, 8],
-  pectoraux: [2, 4, 8], epaules: [2, 3, 6], trapezes: [2, 2, 5], lombaires: [3, 1, 4], avant_bras: [2, 2, 5], biceps: [3, 1, 4], triceps: [3, 1, 4], mollets: [3, 1, 4] };
-const MWHY = { dos: 'Le plus important du haut du corps : tirer, contrôler en lutte, équilibrer les pectoraux et protéger les épaules.',
-  fessiers: 'Le moteur des sauts, des sprints, des projections et du sprawl.',
-  ischios: 'Le muscle qui se déchire le plus en sprint et en explosivité. Le renforcer, surtout en nordic curl, réduit nettement ce risque.',
-  quadriceps: 'La base de la puissance de jambes : changements de niveau, double leg, explosivité.',
-  abdos: 'Transmet la force des jambes aux bras et encaisse les coups au corps.',
-  pectoraux: 'Pousser, cadrer contre la cage, frapper fort.',
-  epaules: 'Tenir la garde et frapper sans s’épuiser. Articulation souvent blessée en combat.',
-  trapezes: 'Protègent le cou à l’impact et en clinch.',
-  avant_bras: 'La poigne : contrôles, grips, clinch.' };
-const MBEST = { dos: ['tractions', 'rowing barre', 'rowing haltere', 'tirage'], ischios: ['nordic curl', 'souleve de terre roumain', 'souleve de terre', 'hip thrust'], fessiers: ['hip thrust', 'souleve de terre', 'fentes bulgares', 'kettlebell swing'],
-  quadriceps: ['squat', 'zercher squat', 'fentes bulgares', 'fentes'], abdos: ['gainage', 'gainage lateral', 'l-sit'], pectoraux: ['developpe couche', 'pompes', 'dips'], epaules: ['developpe militaire', 'pompes pike'],
-  trapezes: ['farmer walk (trap bar)', 'shrugs', 'souleve de terre'], avant_bras: ['suspension barre (dead hang)', 'farmer walk (trap bar)', 'tractions'] };
-const MHARD = new Set(['front lever', 'back lever', 'planche', 'human flag', 'dragon flag', 'muscle-up', 'handstand push-up', 'skin the cat', 'power snatch']);
-function suggestFor(m, results) {
-  const known = new Set(results.map(r => keyOf(r.exercice))), best = MBEST[m] || [];
-  const score = e => { const k = keyOf(e.nom), ms = musclesOf(e), i = ms.indexOf(m), bi = best.indexOf(k); if (i < 0 && bi < 0) return -1;
-    return (bi >= 0 ? 20 - bi : 0) + (i === 0 ? 10 : i === 1 ? 4 : 0) + (known.has(k) ? 3 : 0) - (MHARD.has(k) ? 12 : 0); };
-  return biblio().exercices.filter(e => e.cat !== 'mobilite' && score(e) >= 8).sort((x, y) => score(y) - score(x)).slice(0, 3).map(e => e.nom);
+const PATS = [['hanche', 'Hanche', 3, 6, 'Soulever et projeter, finir un double leg, sprawler, se relever contre la cage. C’est aussi ce qui protège les ischios, les muscles qui lâchent le plus en explosivité.'],
+  ['jambes', 'Jambes', 3, 6, 'Changements de niveau, pénétration sur double leg, tenir les positions basses et se relever.'],
+  ['tirage', 'Tirage', 3, 6, 'Clinch, contrôles, cravates, ramener l’adversaire à soi. Compense aussi le striking, qui pousse toute la semaine.'],
+  ['poussee', 'Poussée', 2, 5, 'Frames, repousser contre la cage, puissance des coups.'],
+  ['explo', 'Explosivité', 2, 4, 'En combat, la force ne sert que si elle sort vite : projection, sprawl, coup qui part.']];
+const PAT_DEF = { 'kettlebell swing': 'explo', 'power snatch': 'explo', 'squat saute': 'explo', 'souleve de terre': 'hanche', 'souleve de terre roumain': 'hanche', 'hip thrust': 'hanche', 'nordic curl': 'hanche',
+  'fentes bulgares': 'jambes', 'zercher squat': 'jambes', 'handstand push-up': 'poussee', 'planche': 'poussee', 'pompes pseudo-planche': 'poussee', 'front lever': 'tirage', 'back lever': 'tirage', 'muscle-up': 'tirage',
+  'farmer walk (trap bar)': '', 'burpees': '', 'sprawls': '', 'asian squat (squat profond)': '', 'l-sit': '', 'skin the cat': '', 'suspension barre (dead hang)': '', 'human flag': '', 'handstand': '', 'maintien aux dips (support hold)': '' };
+const PAT_BEST = { hanche: ['souleve de terre', 'hip thrust', 'nordic curl', 'souleve de terre roumain'], jambes: ['squat', 'zercher squat', 'fentes bulgares', 'fentes'], tirage: ['tractions', 'rowing barre', 'rowing haltere'],
+  poussee: ['developpe couche', 'dips', 'developpe militaire', 'pompes'], explo: ['kettlebell swing', 'squat saute', 'power snatch'] };
+function patOf(nom) {
+  const k = keyOf(nom); if (k in PAT_DEF) return PAT_DEF[k];
+  const e = libFind(nom) || { nom }, c = catOf(e);
+  if (c === 'explo') return 'explo'; if (['cardio', 'combat', 'gainage', 'mobilite'].includes(c)) return '';
+  const m = musclesOf(e)[0];
+  return m === 'ischios' || m === 'fessiers' ? 'hanche' : m === 'quadriceps' ? 'jambes' : m === 'dos' || m === 'trapezes' ? 'tirage' : ['pectoraux', 'epaules', 'triceps'].includes(m) ? 'poussee' : '';
+}
+function suggestP(p, results) {
+  const known = new Set(results.map(r => keyOf(r.exercice))), best = PAT_BEST[p] || [];
+  const sc = e => { const k = keyOf(e.nom), bi = best.indexOf(k); return (bi >= 0 ? 20 - bi : 0) + (known.has(k) ? 3 : 0); };
+  return biblio().exercices.filter(e => patOf(e.nom) === p && sc(e) > 0 || best.includes(keyOf(e.nom))).sort((x, y) => sc(y) - sc(x)).slice(0, 3).map(e => e.nom);
 }
 function muscleAdvice(results, since) {
-  const sets = {}, wk = results.filter(r => r.date >= since);
-  wk.forEach(r => musclesOf({ exercice: r.exercice }).forEach((m, i) => { sets[m] = (sets[m] || 0) + (i === 0 ? 1 : 0.5); }));
-  const n = k => sets[k] || 0, f = x => String(Math.round(x * 2) / 2).replace('.', ',');
-  const total = Object.values(sets).reduce((a, b) => a + b, 0);
-  if (!total) return '';
-  const st = k => { const t = MTARGET[k]; return n(k) >= t[2] ? 'good' : n(k) >= t[1] ? 'mid' : 'low'; };
-  const chips = MUSCLES.map(([k, l]) => ({ k, l })).sort((a, b) => MTARGET[a.k][0] - MTARGET[b.k][0] || n(b.k) - n(a.k))
-    .map(m => `<span class="mchip ${st(m.k)}">${esc(m.l)} <b>${f(n(m.k))}</b><i>/${MTARGET[m.k][1]}</i></span>`).join('');
-  const head = `<div class="mchips">${chips}</div>`;
-  const note = `<div class="mnote">Séries de la semaine / minimum conseillé pour un combattant (exercice principal = 1, muscle secondaire = ½). Au-dessus du minimum le muscle progresse, en dessous il stagne. Vert = volume idéal.</div>`;
+  const wk = results.filter(r => r.date >= since), c = {};
+  wk.forEach(r => { const p = patOf(r.exercice); if (p) c[p] = (c[p] || 0) + 1; });
+  const n = k => c[k] || 0, total = Object.values(c).reduce((a, b) => a + b, 0);
+  if (!wk.length) return '';
+  const P = Object.fromEntries(PATS.map(x => [x[0], x]));
+  const st = k => n(k) >= P[k][3] ? 'good' : n(k) >= P[k][2] ? 'mid' : 'low';
+  const head = `<div class="mchips">${PATS.map(([k, l, mn]) => `<span class="mchip ${st(k)}">${l} <b>${n(k)}</b><i>/${mn}</i></span>`).join('')}</div>`;
+  const note = `<div class="mnote">Séries de la semaine / minimum conseillé en complément du MMA. Gainage, poigne, mollets et cardio ne sont pas comptés : les entraînements de combat les travaillent déjà tous les jours.</div>`;
   if (total < 6) return `<div class="card madv">${head}<div class="mline">Pas encore assez de séries cette semaine pour juger l’équilibre.</div>${note}</div>`;
-  const push = n('pectoraux') + n('epaules'), pull = n('dos') + n('trapezes'), quad = n('quadriceps'), post = n('ischios') + n('fessiers');
-  const up = n('pectoraux') + n('dos') + n('epaules'), legs = quad + post;
-  const bad = [], goodR = [];
-  if (push + pull >= 4) {
-    if (push > 1.3 * pull) bad.push({ t: 'Tu pousses plus que tu ne tires', d: `${f(push)} séries de poussée contre ${f(pull)} de tirage. La garde enroule déjà les épaules vers l’avant : ce déséquilibre augmente le risque de blessure à l’épaule. Vise au moins autant de tirage que de poussée.`, ex: suggestFor('dos', results), m: ['dos', 'trapezes'] });
-    else if (pull >= push && pull <= 2.2 * push) goodR.push(`Tu tires au moins autant que tu pousses (${f(pull)} contre ${f(push)}). C’est le bon sens du déséquilibre : jusqu’à 2 fois plus de tirage que de poussée, c’est bénéfique pour les épaules.`);
+  const push = n('poussee'), pull = n('tirage'), hip = n('hanche'), sq = n('jambes'), up = push + pull, low = hip + sq + n('explo');
+  const bad = [], good = [], cov = new Set();
+  if (push + pull >= 3) {
+    if (push > pull) { bad.push({ t: 'Plus de poussée que de tirage', d: `${push} séries de poussée contre ${pull} de tirage. Le striking pousse déjà les épaules vers l’avant toute la semaine : en muscu il faut l’inverse, au moins autant de tirage, idéalement plus. Sinon les épaules s’enroulent et se blessent.`, ex: suggestP('tirage', results) }); cov.add('tirage'); }
+    else if (pull <= 2.5 * Math.max(push, 1)) good.push(`Plus de tirage que de poussée (${pull} contre ${push}) : c’est le bon déséquilibre pour un combattant.`);
   }
-  if (quad + post >= 4) {
-    if (quad > 1.5 * post) bad.push({ t: 'Beaucoup d’avant de cuisse, peu d’arrière', d: `${f(quad)} séries de quadriceps contre ${f(post)} d’ischios et fessiers. Des ischios faibles par rapport aux quadriceps, c’est le profil type des déchirures et des blessures au genou.`, ex: suggestFor('ischios', results), m: ['ischios', 'fessiers'] });
-    else if (post >= quad && post <= 2.2 * quad) goodR.push(`Plus d’arrière de cuisse que d’avant (${f(post)} contre ${f(quad)}). Bon déséquilibre pour un combattant : genoux et ischios protégés, projections plus puissantes.`);
-  }
-  if (up >= 6 && up > 2 * legs) bad.push({ t: 'Peu de jambes', d: `${f(legs)} séries de jambes contre ${f(up)} pour le haut. En combat, la puissance part des jambes : ce sont les plus gros muscles, ils doivent avoir au moins autant de volume que le haut.`, ex: suggestFor(n('quadriceps') <= post ? 'quadriceps' : 'fessiers', results), m: ['quadriceps', 'ischios', 'fessiers'] });
-  const inBad = new Set(bad.map(b => b.ex).flat());
-  const cov = new Set(bad.map(b => b.m).flat());
-  const weak = Object.keys(MWHY).filter(k => MTARGET[k][0] <= 2 && st(k) === 'low' && !cov.has(k)).sort((a, b) => MTARGET[a][0] - MTARGET[b][0] || n(a) - n(b));
-  const weakH = weak.map(k => ({ t: MLAB[k] + (MTARGET[k][0] === 1 ? ' · prioritaire' : ''), d: `${f(n(k))} série${n(k) > 1 ? 's' : ''} sur ${MTARGET[k][1]} conseillées. ${MWHY[k]}`, ex: suggestFor(k, results).filter(x => !inBad.has(x)) }));
-  const fine = ['biceps', 'triceps', 'mollets', 'lombaires'].filter(k => st(k) === 'low');
-  const why3 = { biceps: 'les tirages', triceps: 'les pompes, dips et développés', mollets: 'les sauts, la course et la corde', lombaires: 'le soulevé de terre, le squat et le gainage' };
-  const items = bad.concat(weakH.slice(0, Math.max(1, 3 - bad.length)));
+  if (up >= 4 && up > 1.5 * low) { bad.push({ t: 'Plus de haut du corps que de bas', d: `${low} séries de jambes, hanches et explosivité contre ${up} pour le haut. En MMA, la puissance part du sol : projections, sprawl, coups. Le bas doit avoir au moins autant de séries que le haut.`, ex: suggestP(hip <= sq ? 'hanche' : 'jambes', results) }); cov.add('hanche'); cov.add('jambes'); }
+  else if (sq >= 3 && sq > 2 * hip) { bad.push({ t: 'Beaucoup de squat, peu de hanche', d: `${sq} séries de squat contre ${hip} d’extension de hanche. Pour la lutte, soulevé de terre et hip thrust sont les mouvements clés, et des ischios faibles par rapport aux quadriceps se déchirent.`, ex: suggestP('hanche', results) }); cov.add('hanche'); }
+  else if (low >= up && low >= 4) good.push(`Autant ou plus de bas que de haut (${low} contre ${up}) : c’est là que se trouve la puissance d’un combattant.`);
+  const weak = PATS.filter(([k]) => !cov.has(k) && st(k) === 'low').map(([k, l, mn, , why]) => ({ t: k === 'explo' && !n(k) ? 'Pas d’explosivité cette semaine' : l + ' insuffisant', d: `${n(k)} série${n(k) > 1 ? 's' : ''} sur ${mn} conseillées. ${why}`, ex: suggestP(k, results) }));
+  const items = bad.concat(weak).slice(0, 3);
+  const heavy = wk.filter(r => r.type === 'charge' && num(r.reps) > 0 && patOf(r.exercice) && patOf(r.exercice) !== 'explo').map(r => num(r.reps)).sort((a, b) => a - b);
+  if (heavy.length >= 6 && heavy[Math.floor(heavy.length / 2)] >= 10) items.push({ t: 'Séries trop légères pour de la force', d: 'La plupart de tes séries avec charge dépassent 10 répétitions. En complément du MMA, la muscu sert surtout la force et la puissance : sur les gros mouvements, vise des séries lourdes de 3 à 6 répétitions. L’endurance musculaire, les entraînements de combat s’en chargent déjà.', ex: [] });
+  if (total > 30) items.push({ t: 'Grosse semaine de muscu', d: `${total} séries. Au-delà d’environ 30, la récupération empiète sur la lutte et les sparrings. Si la semaine de combat est chargée, mieux vaut moins de séries mais plus lourdes.`, ex: [] });
   const verdict = items.length ? `<div class="mverd warn">${items.length} point${items.length > 1 ? 's' : ''} à corriger</div>` : `<div class="mverd ok">Semaine équilibrée</div>`;
   const itemH = items.map(i => `<div class="mitem"><b>${esc(i.t)}</b><div>${esc(i.d)}</div>${i.ex.length ? `<div class="mex">À ajouter : ${esc(i.ex.join(', '))}</div>` : ''}</div>`).join('');
-  return `<div class="card madv">${verdict}${head}${itemH}
-    ${goodR.map(t => `<div class="mline good">${esc(t)}</div>`).join('')}
-    ${fine.length ? `<div class="mline">${fine.map(k => `${esc(MLAB[k])} : peu de travail direct, pas un problème. Ils travaillent déjà dans ${esc(why3[k])}.`).join('<br>')}</div>` : ''}
-    ${note}</div>`;
+  return `<div class="card madv">${verdict}${head}${itemH}${good.map(t => `<div class="mline good">${esc(t)}</div>`).join('')}${note}</div>`;
 }
 function vProgres(results, base, titre, extraTop) {
   const groups = groupByKey(results).sort((a, b) => a.last < b.last ? 1 : -1);

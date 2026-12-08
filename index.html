@@ -378,7 +378,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-49';
+const APP_V = '2026-12-08-50';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -988,19 +988,24 @@ function itemQuick(it, o) {
       { k: '_pl', type: 'calc', fn: v => plates({ nom: it.nom, materiel: v.materiel }, v.poids), when: v => !v.nopoids },
       { k: 'reps', type: 'step', label: ctT ? 'Répétitions (objectif, facultatif)' : 'Répétitions', step: 1, min: 0, unit: 'reps', when: v => !(v.nopoids && v.mesure === 'temps') },
       { k: 'duree', type: 'step', label: 'Durée visée (0 = le plus longtemps possible)', step: 5, min: 0, time: true, when: v => v.nopoids && v.mesure === 'temps' && !ctT }
-    ]).concat(C ? [] : o.facon ? FACON_FIELDS.filter(f => f.k !== 'facon') : FACON_FIELDS),
+    ]).concat(C || o.noFacon ? [] : o.facon ? FACON_FIELDS.filter(f => f.k !== 'facon') : FACON_FIELDS),
     onSave: v => {
       const T = v.nopoids && v.mesure === 'temps';
       if (T) { it.type = 'temps'; it.reps = num(v.duree) ? String(v.duree) : ''; it.charge = ''; it.materiel = 'aucun'; }
       else { it.type = v.nopoids ? 'reps' : (v.materiel === 'lest' ? 'reps' : 'charge'); it.charge = v.nopoids ? '' : String(v.poids || ''); it.reps = String(Math.max(0, Math.round(v.reps))); it.materiel = v.nopoids ? 'aucun' : v.materiel; }
-      if (C) { if (C.mode === 'temps' && !T && !num(v.reps)) it.reps = ''; setCirc([it], C); } else applyFacon(it, v);
+      if (o.noFacon) { if (C && C.mode === 'temps' && !T && !num(v.reps)) it.reps = ''; } else if (C) { if (C.mode === 'temps' && !T && !num(v.reps)) it.reps = ''; setCirc([it], C); } else applyFacon(it, v);
       delete it.formatId; haptic(); if (o.onSave) o.onSave(it);
     },
     onDelete: o.onCancelRemove || null, delLabel: 'Retirer'
   }, it, () => { if (o.onSave) o.onSave(it); itemQuick(it, o); }));
 }
 
-const altsOf = x => { const a = x && x.alts; return (Array.isArray(a) ? a : a ? String(a).split('|') : []).map(t => String(t).trim()).filter(t => t && keyOf(t) !== keyOf(x.nom)); };
+function altList(x) {
+  let a = x && x.alts; if (typeof a === 'string') { const t = a.trim(); if (t[0] === '[') { try { a = JSON.parse(t); } catch (e) { a = []; } } else a = t ? t.split('|') : []; }
+  return (Array.isArray(a) ? a : []).map(o => typeof o === 'string' ? { nom: o.trim() } : Object.assign({}, o, { nom: String(o.nom || '').trim() })).filter(o => o.nom && keyOf(o.nom) !== keyOf(x.nom));
+}
+const altsOf = x => altList(x).map(o => o.nom);
+const altCfg = (x, nm) => altList(x).find(o => keyOf(o.nom) === keyOf(nm)) || { nom: nm };
 function altChoice(s, x) {
   const L = [x.nom].concat(altsOf(x)); if (L.length < 2) return x.nom;
   const r = allResults().find(r => r.seance_id === s.id && r.exercice_id === x.id); if (r && L.some(n => keyOf(n) === keyOf(r.exercice))) return L.find(n => keyOf(n) === keyOf(r.exercice));
@@ -1008,22 +1013,28 @@ function altChoice(s, x) {
 }
 function effX(s, x) {
   if (!x || !altsOf(x).length) return x; const nm = altChoice(s, x); if (keyOf(nm) === keyOf(x.nom)) return x;
-  const e = libFind(nm) || { nom: nm, type: x.type }, ty = e.type || x.type;
-  return Object.assign({}, x, { nom: nm, type: ty, materiel: matOf(e), muscles: musclesOf(e).slice(), charge: '', reps: (ty === 'temps') !== (x.type === 'temps') ? '' : x.reps, _alt: true });
+  const e = libFind(nm) || { nom: nm, type: x.type }, c = altCfg(x, nm), ty = c.type || e.type || x.type;
+  return Object.assign({}, x, { nom: nm, type: ty, materiel: c.materiel || matOf(e), muscles: musclesOf(e).slice(), charge: c.charge || '', reps: c.reps != null && c.reps !== '' ? c.reps : (ty === 'temps') !== (x.type === 'temps') ? '' : x.reps, _alt: true });
 }
 function altChips(s, x, locked) {
   const A = altsOf(x); if (!A.length) return ''; const cur = altChoice(s, x), L = [x.nom].concat(A);
   if (locked) return `<div class="altline">Au choix : ${esc(L.join(' ou '))}</div>`;
   return `<div class="wrapchips altchips">${L.map(n => `<button class="chip ${keyOf(n) === keyOf(cur) ? 'on' : ''}" data-act="altPick" data-k="${esc(s.id + ':' + x.id)}" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
 }
+function altEdit(it, i, reopen) {
+  const L = altList(it), o = L[i]; if (!o) return reopen();
+  const e = libFind(o.nom) || {}, tmp = { id: 'alt', nom: o.nom, type: o.type || e.type || it.type, materiel: o.materiel || matOf(e), charge: o.charge || '', reps: o.reps != null && o.reps !== '' ? o.reps : it.reps, series: it.series, cycle: it.cycle, repos: it.repos };
+  itemQuick(tmp, { noFacon: true, noAlts: true, circ: circOf(it), onSave: t => { Object.assign(L[i], { type: t.type, materiel: t.materiel, charge: t.charge || '', reps: t.reps || '' }); it.alts = L; reopen(); }, onCancelRemove: () => { L.splice(i, 1); it.alts = L; reopen(); } });
+}
 function withAlts(cfg, it, reopen) {
-  if (!isCoach()) return cfg;
+  if (!isCoach() || it.id === 'alt') return cfg;
   const A = () => altsOf(it);
   cfg.fields = cfg.fields.concat([{ k: '_alts', type: 'calc', pre: '', fn: () => A().length ? 'Au choix : ' + it.nom + ' ou ' + A().join(' ou ') : '' }]);
   cfg.extra = (cfg.extra || []).concat([{ label: 'Ajouter un exercice au choix', fn: () => {
     if (FORM.onSave(FORM.vals) === false) return;
-    openExoPicker(e => { if (keyOf(e.nom) !== keyOf(it.nom) && !A().some(n => keyOf(n) === keyOf(e.nom))) it.alts = A().concat(e.nom); reopen(); }, new Set([it.nom].concat(A()).map(keyOf)), 'Exercice au choix');
-  } }], A().length ? [{ label: 'Retirer les exercices au choix', fn: () => { it.alts = []; if (FORM.onSave(FORM.vals) !== false) closeForm(); } }] : []);
+    openExoPicker(e => { if (keyOf(e.nom) !== keyOf(it.nom) && !A().some(n => keyOf(n) === keyOf(e.nom))) { const L = altList(it); L.push({ nom: e.nom, type: e.type, materiel: matOf(e), charge: lastWeight(e.nom) ? String(lastWeight(e.nom)) : '', reps: '' }); it.alts = L; altEdit(it, L.length - 1, reopen); return; } reopen(); }, new Set([it.nom].concat(A()).map(keyOf)), 'Exercice au choix');
+  } }], altList(it).map((o, i) => ({ label: 'Régler ' + o.nom, fn: () => { if (FORM.onSave(FORM.vals) === false) return; altEdit(it, i, reopen); } })),
+  A().length ? [{ label: 'Retirer les exercices au choix', fn: () => { it.alts = []; if (FORM.onSave(FORM.vals) !== false) closeForm(); } }] : []);
   return cfg;
 }
 const findExo = (s, id) => { const x = s && s.exercices.find(x => x.id === id); return x ? effX(s, x) : x; };
@@ -3012,7 +3023,7 @@ const Demo = {
         if (!coach) { if (ex0 && ex0.auteur !== me.email) throw this.err('Cette séance appartient au coach.'); s.auteur = me.email; s.publiee = 'non'; } else if (ex0 && ex0.auteur) throw this.err('Séance d’un élève.');
         const o = { id: s.id, date: s.date, titre: s.titre, heure: s.heure || '', auteur: s.auteur || '', notes: s.notes || '', publiee: s.publiee === 'oui' || s.publiee === true ? 'oui' : 'non', modele_id: s.modele_id || '', cycle: String(num(s.cycle) || ''), maj_le: new Date().toISOString() };
         db.seances = db.seances.filter(x => x.id !== s.id).concat([o]);
-        db.exercices = db.exercices.filter(x => x.seance_id !== s.id).concat(s.exercices.map((x, i) => ({ id: x.id, seance_id: s.id, ordre: i + 1, nom: x.nom, type: x.type, series: String(x.series), reps: String(x.reps || ''), charge: x.charge || '', repos: String(x.repos || 0), notes: x.notes || '', muscles: musclesOf(x), cycle: String(num(x.cycle) || ''), materiel: x.materiel || '', circuit: x.circuit ? (typeof x.circuit === 'string' ? x.circuit : JSON.stringify(x.circuit)) : '', alts: altsOf(x).join('|') })));
+        db.exercices = db.exercices.filter(x => x.seance_id !== s.id).concat(s.exercices.map((x, i) => ({ id: x.id, seance_id: s.id, ordre: i + 1, nom: x.nom, type: x.type, series: String(x.series), reps: String(x.reps || ''), charge: x.charge || '', repos: String(x.repos || 0), notes: x.notes || '', muscles: musclesOf(x), cycle: String(num(x.cycle) || ''), materiel: x.materiel || '', circuit: x.circuit ? (typeof x.circuit === 'string' ? x.circuit : JSON.stringify(x.circuit)) : '', alts: altList(x).length ? JSON.stringify(altList(x)) : '' })));
         this.save(db); return {};
       }
       case 'supprimerSeance': { const x0 = db.seances.find(x => x.id === data.id); if (!coach && (!x0 || x0.auteur !== me.email)) throw this.err('Réservé au coach.'); } db.seances = db.seances.filter(x => x.id !== data.id); db.exercices = db.exercices.filter(x => x.seance_id !== data.id); this.save(db); return {};

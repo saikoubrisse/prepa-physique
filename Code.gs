@@ -509,7 +509,15 @@ function feuille(nom) {
   return sh;
 }
 function heureTxt(h) { h = String(h || '').trim(); return /^\d{1,2}:\d{2}$/.test(h) ? h : ''; }
-function altsTxt(a) { return (Array.isArray(a) ? a : String(a || '').split('|')).map(function (t) { return txt(t, 80); }).filter(function (t) { return t; }).slice(0, 6).join('|'); }
+function altsTxt(a) {
+  if (typeof a === 'string') { const t = a.trim(); if (t.charAt(0) === '[') { try { a = JSON.parse(t); } catch (e) { a = []; } } else a = t ? t.split('|') : []; }
+  if (!Array.isArray(a)) return '';
+  const L = a.slice(0, 6).map(function (o) {
+    if (typeof o === 'string') o = { nom: o };
+    return { nom: txt(o.nom, 80), type: TYPES.indexOf(o.type) >= 0 ? o.type : '', materiel: txt(o.materiel, 20), charge: txt(o.charge, 40), reps: txt(o.reps, 30) };
+  }).filter(function (o) { return o.nom; });
+  return L.length ? JSON.stringify(L) : '';
+}
 
 function lire(nom) {
   const sh = feuille(nom), cols = TABLES[nom], last = sh.getLastRow();

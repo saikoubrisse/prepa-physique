@@ -356,7 +356,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-9';
+const APP_V = '2026-12-08-10';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -564,7 +564,7 @@ const BODY_BACK=[[null,HEAD],['trapezes','<path d="M38 30 L62 30 L57 46 L43 46 Z
 function bodyMap(counts,h){
   const fig=parts=>parts.map(([g,shape])=>{ const n=g?(counts[g]||0):-1;
     if(g&&counts.__focus===g) return `<g fill="#ffd60a">${shape}</g>`;
-    const fill=n<0?'#20252c':n===0?'#363c46':'#ff4646'; const op=n>0?Math.min(1,.5+.25*(n-1)):1;
+    const fill=n<0?'#4a515c':n===0?'#363c46':'#ff4646'; const op=n>0?Math.min(1,.5+.25*(n-1)):1;
     return `<g fill="${fill}" opacity="${op}">${shape}</g>`; }).join('');
   return `<svg class="bodymap" viewBox="0 0 210 186" style="height:${h||170}px;width:auto;display:block;margin:0 auto"><g>${fig(BODY_FRONT)}</g><g transform="translate(110 0)">${fig(BODY_BACK)}</g><text x="50" y="185" fill="#8b95a3" font-size="9" text-anchor="middle">Face</text><text x="160" y="185" fill="#8b95a3" font-size="9" text-anchor="middle">Dos</text></svg>`;
 }
@@ -2236,7 +2236,7 @@ function vLibExos() {
 function libExoForm(id, after) {
   const b = biblio(), e = id && b.exercices.find(x => x.id === id), isNew = !e;
   openForm({ title: isNew ? 'Nouvel exercice' : e.nom, vals: { materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? e.type : 'charge', cat: e ? catOf(e) : 'muscu', muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '' },
-    fields: [{ k: '_bp', type: 'bodyprev' }, { k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew }, { k: 'cat', type: 'chips', label: 'Catégorie', opts: b.cats.map(c => [c.id, c.nom]) },
+    fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew }, { k: '_bp', type: 'bodyprev' }, { k: 'cat', type: 'chips', label: 'Catégorie', opts: b.cats.map(c => [c.id, c.nom]) },
       { k: 'type', type: 'chips', label: 'Type', opts: [['charge', 'Avec charge'], ['reps', 'Poids du corps'], ['temps', 'En durée']] },
       { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => v.type === 'charge' },
       { k: 'muscles', type: 'multi', label: 'Muscles travaillés', opts: MUSCLES }],

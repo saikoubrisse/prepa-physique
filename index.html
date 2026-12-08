@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-74';
+const APP_V = '2026-12-08-75';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -395,7 +395,11 @@ function applyUpdate() {
   if (!NEWV || busy) return; const v = NEWV; NEWV = null; persistUI(); sessionStorage.setItem('pp_upd', v);
   location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash);
 }
-setTimeout(checkUpdate, 1500);
+// Au lancement : si une version plus récente existe et que rien n'a encore été touché, on recharge tout de suite
+const BOOT_T = Date.now(); let TOUCHED = false;
+document.addEventListener('pointerdown', () => { TOUCHED = true; }, { capture: true, once: true });
+setTimeout(async () => { await checkUpdate(); if (NEWV && !TOUCHED && Date.now() - BOOT_T < 6000) applyUpdate(); }, 300);
+if (!DEMO && 'serviceWorker' in navigator && /^https:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); else applyUpdate(); });
 const P = DEMO ? 'ppdemo_' : 'pp_';
 

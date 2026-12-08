@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-72';
+const APP_V = '2026-12-08-73';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2501,7 +2501,7 @@ function vGroupe(sid) {
   const s = findSeance(sid); if (!s) return '<a class="back" href="#/seances">Séances</a><div class="empty">Séance introuvable.</div>';
   const others = groupe(sid).filter(p => !p.moi);
   const cards = s.exercices.map(x => { const rows = others.map(o => { const L = (o.sets || {})[x.id] || []; if (!L.length) return '';
-      const b = bestOfSets(L, x.type); return `<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">${esc(o.prenom)}</div><div class="m">${L.slice().sort(bySerie).map(r => esc(setLabel(r))).join(' · ')}</div></div>${b ? `<b style="white-space:nowrap">${esc(setLabel(b))}</b>` : ''}</div>`; }).filter(Boolean);
+      const b = bestOfSets(L, x.type); return `<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">${esc(o.prenom)}</div></div>${b ? `<b style="white-space:nowrap">${esc(setLabel(b))}</b>` : ''}</div>`; }).filter(Boolean);
     return rows.length ? `<div class="card" style="padding:4px 16px"><div class="ghead" style="margin:10px 0 0">${esc(x.nom)}</div>${rows.join('')}</div>` : ''; }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(sid)}">${esc(s.titre)}</a><h1 class="h1">Perfs des autres</h1>${cards || '<div class="empty">Personne d’autre n’a encore noté de perf.</div>'}`;
 }

@@ -74,7 +74,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 @keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}.pop{animation:pop .28s ease-out}
 .madv{padding:14px 16px;margin-top:-4px}.mchips{display:flex;flex-wrap:wrap;gap:6px}.mchip{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--card2);color:var(--mute)}.mchip b{color:var(--txt,#fff);margin-left:3px}
 .mchip.mid{color:#ffd60a}.mchip.good{color:#30d158}.mchip i{font-style:normal;font-weight:500;color:var(--mute);font-size:11px}.mline{font-size:14px;line-height:1.4;margin-top:10px}.mline.good{color:#30d158}
-.mverd{font-size:16px;font-weight:800;margin-bottom:10px}.mverd.ok{color:#30d158}.mverd.warn{color:#ffd60a}.mitem{margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#2a3038);font-size:14px;line-height:1.4}.mitem b{display:block;margin-bottom:2px}.mex{margin-top:4px;color:var(--acc);font-weight:600}.mnote{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.4}
+.mframe{font-size:12px;line-height:1.4;color:var(--mute);margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line,#2a3038)}.mverd{font-size:16px;font-weight:800;margin-bottom:10px}.mverd.ok{color:#30d158}.mverd.warn{color:#ffd60a}.mitem{margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#2a3038);font-size:14px;line-height:1.4}.mitem b{display:block;margin-bottom:2px}.mex{margin-top:4px;color:var(--acc);font-weight:600}.mnote{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.4}
 .sc1{margin:12px 0 0;padding:12px;font-size:16px}
 .h2sec{font-size:20px;font-weight:900;margin:26px 0 10px}
 .circ{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:18px;padding:10px;margin-bottom:12px;background:rgba(255,214,10,.03)}
@@ -375,7 +375,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-28';
+const APP_V = '2026-12-08-29';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -2154,11 +2154,11 @@ function chart(days, type) {
     <text x="${X(days.length - 1)}" y="${H - 6}" fill="#8b95a3" font-size="11" text-anchor="end">${short(days[days.length - 1].date)}</text></svg>`;
 }
 function bestOf(rs, type) { let b = null; rs.forEach(r => { if (!b || scoreOf(r, type) > scoreOf(b, type)) b = r; }); return b; }
-const PATS = [['hanche', 'Hanche', 3, 6, 'Soulever et projeter, finir un double leg, sprawler, se relever contre la cage. C’est aussi ce qui protège les ischios, les muscles qui lâchent le plus en explosivité.'],
-  ['jambes', 'Jambes', 3, 6, 'Changements de niveau, pénétration sur double leg, tenir les positions basses et se relever.'],
-  ['tirage', 'Tirage', 3, 6, 'Clinch, contrôles, cravates, ramener l’adversaire à soi. Compense aussi le striking, qui pousse toute la semaine.'],
-  ['poussee', 'Poussée', 2, 5, 'Frames, repousser contre la cage, puissance des coups.'],
-  ['explo', 'Explosivité', 2, 4, 'En combat, la force ne sert que si elle sort vite : projection, sprawl, coup qui part.']];
+const PATS = [['hanche', 'Hanche', 3, 6, 'Pour un combattant de MMA : soulever et projeter, finir un double leg, sprawler, se relever contre la cage. C’est aussi ce qui protège les ischios, les muscles qui lâchent le plus en explosivité.'],
+  ['jambes', 'Jambes', 3, 6, 'Pour un combattant de MMA : changements de niveau, pénétration sur double leg, tenir les positions basses et se relever.'],
+  ['tirage', 'Tirage', 3, 6, 'Pour un combattant de MMA : clinch, contrôles, cravates, ramener l’adversaire à soi. Compense aussi le striking, qui pousse toute la semaine.'],
+  ['poussee', 'Poussée', 2, 5, 'Pour un combattant de MMA : frames, repousser contre la cage, puissance des coups.'],
+  ['explo', 'Explosivité', 2, 4, 'Pour un combattant de MMA, la force ne sert que si elle sort vite : projection, sprawl, coup qui part.']];
 const PAT_DEF = { 'kettlebell swing': 'explo', 'power snatch': 'explo', 'squat saute': 'explo', 'souleve de terre': 'hanche', 'souleve de terre roumain': 'hanche', 'hip thrust': 'hanche', 'nordic curl': 'hanche',
   'fentes bulgares': 'jambes', 'zercher squat': 'jambes', 'handstand push-up': 'poussee', 'planche': 'poussee', 'pompes pseudo-planche': 'poussee', 'front lever': 'tirage', 'back lever': 'tirage', 'muscle-up': 'tirage',
   'farmer walk (trap bar)': '', 'burpees': '', 'sprawls': '', 'asian squat (squat profond)': '', 'l-sit': '', 'skin the cat': '', 'suspension barre (dead hang)': '', 'human flag': '', 'handstand': '', 'maintien aux dips (support hold)': '' };
@@ -2184,25 +2184,26 @@ function muscleAdvice(results, since) {
   const P = Object.fromEntries(PATS.map(x => [x[0], x]));
   const st = k => n(k) >= P[k][3] ? 'good' : n(k) >= P[k][2] ? 'mid' : 'low';
   const head = `<div class="mchips">${PATS.map(([k, l, mn]) => `<span class="mchip ${st(k)}">${l} <b>${n(k)}</b><i>/${mn}</i></span>`).join('')}</div>`;
-  const note = `<div class="mnote">Séries de la semaine / minimum conseillé en complément du MMA. Gainage, poigne, mollets et cardio ne sont pas comptés : les entraînements de combat les travaillent déjà tous les jours.</div>`;
-  if (total < 6) return `<div class="card madv">${head}<div class="mline">Pas encore assez de séries cette semaine pour juger l’équilibre.</div>${note}</div>`;
+  const note = `<div class="mnote">Séries de la semaine / minimum conseillé. Gainage, poigne, mollets et cardio ne sont pas comptés : les entraînements de combat les travaillent déjà tous les jours.</div>`;
+  const frame = `<div class="mframe">Conseils pensés pour un combattant de MMA : la muscu vient en complément de la lutte, du grappling, du striking et des sparrings quotidiens. Ce ne sont pas des conseils de musculation générale.</div>`;
+  if (total < 6) return `<div class="card madv">${frame}${head}<div class="mline">Pas encore assez de séries cette semaine pour juger l’équilibre.</div>${note}</div>`;
   const push = n('poussee'), pull = n('tirage'), hip = n('hanche'), sq = n('jambes'), up = push + pull, low = hip + sq + n('explo');
   const bad = [], good = [], cov = new Set();
   if (push + pull >= 3) {
-    if (push > pull) { bad.push({ t: 'Plus de poussée que de tirage', d: `${push} séries de poussée contre ${pull} de tirage. Le striking pousse déjà les épaules vers l’avant toute la semaine : en muscu il faut l’inverse, au moins autant de tirage, idéalement plus. Sinon les épaules s’enroulent et se blessent.`, ex: suggestP('tirage', results) }); cov.add('tirage'); }
-    else if (pull <= 2.5 * Math.max(push, 1)) good.push(`Plus de tirage que de poussée (${pull} contre ${push}) : c’est le bon déséquilibre pour un combattant.`);
+    if (push > pull) { bad.push({ t: 'Plus de poussée que de tirage', d: `${push} séries de poussée contre ${pull} de tirage. Pour un combattant de MMA, le striking pousse déjà les épaules vers l’avant toute la semaine : en muscu il faut l’inverse, au moins autant de tirage, idéalement plus. Sinon les épaules s’enroulent et se blessent.`, ex: suggestP('tirage', results) }); cov.add('tirage'); }
+    else if (pull <= 2.5 * Math.max(push, 1)) good.push(`Plus de tirage que de poussée (${pull} contre ${push}) : c’est le bon déséquilibre pour un combattant de MMA, qui pousse déjà beaucoup en striking.`);
   }
-  if (up >= 4 && up > 1.5 * low) { bad.push({ t: 'Plus de haut du corps que de bas', d: `${low} séries de jambes, hanches et explosivité contre ${up} pour le haut. En MMA, la puissance part du sol : projections, sprawl, coups. Le bas doit avoir au moins autant de séries que le haut.`, ex: suggestP(hip <= sq ? 'hanche' : 'jambes', results) }); cov.add('hanche'); cov.add('jambes'); }
-  else if (sq >= 3 && sq > 2 * hip) { bad.push({ t: 'Beaucoup de squat, peu de hanche', d: `${sq} séries de squat contre ${hip} d’extension de hanche. Pour la lutte, soulevé de terre et hip thrust sont les mouvements clés, et des ischios faibles par rapport aux quadriceps se déchirent.`, ex: suggestP('hanche', results) }); cov.add('hanche'); }
-  else if (low >= up && low >= 4) good.push(`Autant ou plus de bas que de haut (${low} contre ${up}) : c’est là que se trouve la puissance d’un combattant.`);
+  if (up >= 4 && up > 1.5 * low) { bad.push({ t: 'Plus de haut du corps que de bas', d: `${low} séries de jambes, hanches et explosivité contre ${up} pour le haut. Pour un combattant de MMA, la puissance part du sol : projections, sprawl, coups. Le bas doit avoir au moins autant de séries que le haut.`, ex: suggestP(hip <= sq ? 'hanche' : 'jambes', results) }); cov.add('hanche'); cov.add('jambes'); }
+  else if (sq >= 3 && sq > 2 * hip) { bad.push({ t: 'Beaucoup de squat, peu de hanche', d: `${sq} séries de squat contre ${hip} d’extension de hanche. Pour un combattant de MMA, soulevé de terre et hip thrust sont les mouvements clés de la lutte ; et des ischios faibles par rapport aux quadriceps se déchirent.`, ex: suggestP('hanche', results) }); cov.add('hanche'); }
+  else if (low >= up && low >= 4) good.push(`Autant ou plus de bas que de haut (${low} contre ${up}) : pour un combattant de MMA, c’est là que se trouve la puissance.`);
   const weak = PATS.filter(([k]) => !cov.has(k) && st(k) === 'low').map(([k, l, mn, , why]) => ({ t: k === 'explo' && !n(k) ? 'Pas d’explosivité cette semaine' : l + ' insuffisant', d: `${n(k)} série${n(k) > 1 ? 's' : ''} sur ${mn} conseillées. ${why}`, ex: suggestP(k, results) }));
   const items = bad.concat(weak).slice(0, 3);
   const heavy = wk.filter(r => r.type === 'charge' && num(r.reps) > 0 && patOf(r.exercice) && patOf(r.exercice) !== 'explo').map(r => num(r.reps)).sort((a, b) => a - b);
-  if (heavy.length >= 6 && heavy[Math.floor(heavy.length / 2)] >= 10) items.push({ t: 'Séries trop légères pour de la force', d: 'La plupart de tes séries avec charge dépassent 10 répétitions. En complément du MMA, la muscu sert surtout la force et la puissance : sur les gros mouvements, vise des séries lourdes de 3 à 6 répétitions. L’endurance musculaire, les entraînements de combat s’en chargent déjà.', ex: [] });
-  if (total > 30) items.push({ t: 'Grosse semaine de muscu', d: `${total} séries. Au-delà d’environ 30, la récupération empiète sur la lutte et les sparrings. Si la semaine de combat est chargée, mieux vaut moins de séries mais plus lourdes.`, ex: [] });
+  if (heavy.length >= 6 && heavy[Math.floor(heavy.length / 2)] >= 10) items.push({ t: 'Séries trop légères pour de la force', d: 'La plupart de tes séries avec charge dépassent 10 répétitions. Pour un combattant de MMA, la muscu vient en complément et sert surtout la force et la puissance : sur les gros mouvements, vise des séries lourdes de 3 à 6 répétitions. L’endurance musculaire, les entraînements de combat s’en chargent déjà.', ex: [] });
+  if (total > 30) items.push({ t: 'Grosse semaine de muscu', d: `${total} séries. Pour un combattant de MMA qui s’entraîne tous les jours, au-delà d’environ 30 la récupération empiète sur la lutte et les sparrings. Si la semaine de combat est chargée, mieux vaut moins de séries mais plus lourdes.`, ex: [] });
   const verdict = items.length ? `<div class="mverd warn">${items.length} point${items.length > 1 ? 's' : ''} à corriger</div>` : `<div class="mverd ok">Semaine équilibrée</div>`;
   const itemH = items.map(i => `<div class="mitem"><b>${esc(i.t)}</b><div>${esc(i.d)}</div>${i.ex.length ? `<div class="mex">À ajouter : ${esc(i.ex.join(', '))}</div>` : ''}</div>`).join('');
-  return `<div class="card madv">${verdict}${head}${itemH}${good.map(t => `<div class="mline good">${esc(t)}</div>`).join('')}${note}</div>`;
+  return `<div class="card madv">${frame}${verdict}${head}${itemH}${good.map(t => `<div class="mline good">${esc(t)}</div>`).join('')}${note}</div>`;
 }
 function vProgres(results, base, titre, extraTop) {
   const groups = groupByKey(results).sort((a, b) => a.last < b.last ? 1 : -1);

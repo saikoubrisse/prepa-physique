@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-71';
+const APP_V = '2026-12-08-72';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1375,6 +1375,7 @@ function render() {
     else if (r === 'exo') { html = vExo(parts[1], parts[2]); tab = 'seances'; }
     else if (r === 'scores') { html = vScores(parts[1]); tab = 'seances'; }
     else if (r === 'timer') html = vTimer();
+    else if (r === 'groupe') { html = vGroupe(parts[1]); tab = 'seances'; }
     else if (r === 'hist') { html = vHist(parts[1]); tab = 'classement'; }
     else if (r === 'semaine') { html = vSemaine(parts[1]); tab = 'seances'; }
     else if (r === 'apercu') { html = vApercu(parts[1], parts[2]); tab = 'seances'; }
@@ -1609,7 +1610,6 @@ function vSeance(id) {
       <div class="num">${done ? '✓' : i + 1}</div>
       <div class="body"><div class="title">${esc(mine.length ? effX(s, x).nom : x.nom)}</div>
       ${mine.length ? `<div class="sets">${mine.map(r => esc(setLabel(r))).join(' · ')}</div>` : targetHTML(x, !!circOf(x)) + altBlocks(x, !!circOf(x))}
-      ${others.length && LS.get('showGrp', false) ? `<div class="grp">${others.map(o => { const b = bestOfSets(o.sets[x.id], x.type); return b ? `<b>${esc(o.prenom)}</b> ${esc(setLabel(b))}` : ''; }).filter(Boolean).join(' · ')}</div>` : ''}</div>
       <div class="chev">›</div></a>`;
     return can ? swipe(card, 'exSwipe', `data-i="${i}"`) : card;
   });
@@ -1626,7 +1626,7 @@ function vSeance(id) {
     <h1 class="h1 ${editTitle ? 'edtitle' : ''}" ${editTitle ? 'data-act="seanceSettings"' : can && !s.libre ? 'data-lpe="seanceSettings"' : ''}>${esc(s.titre)}</h1>
     <div class="sub"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span>${s.heure ? ' · ' + esc(s.heure) : ''}${s.publiee !== 'oui' && !isMine(s) ? ' · masquée' : ''}${s.exercices.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(s.exercices))}</span>` : ''}</div>
     ${!s.libre && !isMine(s) ? `<div class="parts" ${isCoach() && G.some(p => !p.moi) ? `data-act="partsSheet" data-id="${esc(s.id)}" style="cursor:pointer"` : ''}>${(() => { const names = G.map(p => p.moi ? 'Toi' : p.prenom); if (isIn && !G.some(p => p.moi)) names.push('Toi'); return names.length ? '<b>' + names.length + '</b> · ' + esc(names.join(', ')) : 'Personne n’a encore rejoint'; })()}${isIn ? ' <span class="joined">Tu fais partie de la séance ✓</span>' : ''}${isCoach() && G.some(p => !p.moi) ? ' <span class="chev">›</span>' : ''}</div>` : ''}
-    ${others.some(o => Object.keys(o.sets || {}).length) && !ed ? `<button class="btn ghost" data-act="grpTog" style="margin:4px 0 12px">${LS.get('showGrp', false) ? 'Masquer les perfs des autres' : 'Voir les perfs des autres'}</button>` : ''}
+    ${others.some(o => Object.keys(o.sets || {}).length) && !ed ? `<a class="btn ghost" href="#/groupe/${encodeURIComponent(s.id)}" style="margin:4px 0 12px">Voir les perfs des autres</a>` : ''}
     ${s.notes ? `<div class="card note">${esc(s.notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${s.exercices.length && !ed ? bodyCard(countMuscles(s.exercices), '', 120) : ''}
     ${cards || (s.libre || can ? '' : '<div class="empty">Pas encore d’exercice dans cette séance.</div>')}
@@ -2497,6 +2497,14 @@ function lastSessionsHtml(results) {
   return '<h2 class="h2sec">Mes dernières séances</h2><div class="card tccard" style="padding:4px 16px">' + L.map(g => { const se = findSeance(g.sid);
     return `<a class="lrow" href="#/hist/${encodeURIComponent(g.sid)}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(se ? se.titre : 'Séance supprimée')}</div><div class="m"><span style="text-transform:capitalize">${fmtDate(g.date, true)}</span> · ${esc(g.ex.join(', '))}</div></div><span class="chev">›</span></a>`; }).join('') + '</div>';
 }
+function vGroupe(sid) {
+  const s = findSeance(sid); if (!s) return '<a class="back" href="#/seances">Séances</a><div class="empty">Séance introuvable.</div>';
+  const others = groupe(sid).filter(p => !p.moi);
+  const cards = s.exercices.map(x => { const rows = others.map(o => { const L = (o.sets || {})[x.id] || []; if (!L.length) return '';
+      const b = bestOfSets(L, x.type); return `<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">${esc(o.prenom)}</div><div class="m">${L.slice().sort(bySerie).map(r => esc(setLabel(r))).join(' · ')}</div></div>${b ? `<b style="white-space:nowrap">${esc(setLabel(b))}</b>` : ''}</div>`; }).filter(Boolean);
+    return rows.length ? `<div class="card" style="padding:4px 16px"><div class="ghead" style="margin:10px 0 0">${esc(x.nom)}</div>${rows.join('')}</div>` : ''; }).join('');
+  return `<a class="back" href="#/seance/${encodeURIComponent(sid)}">${esc(s.titre)}</a><h1 class="h1">Perfs des autres</h1>${cards || '<div class="empty">Personne d’autre n’a encore noté de perf.</div>'}`;
+}
 function vHist(sid) {
   const se = findSeance(sid), R = allResults().filter(r => r.seance_id === sid);
   const back = '<a class="back" href="#/classement">' + esc(lbl('nav_classement')) + '</a>';
@@ -2807,7 +2815,6 @@ const ACT = {
     const g = (S.data.ensemble || {})[sid]; if (g) S.data.ensemble[sid] = g.filter(p => p.email !== em); S.data.classement = (S.data.classement || []).filter(r => !(r.seance_id === sid && r.email === em));
     LS.set('data', S.data); sendOut('retirerParticipant', { seance_id: sid, email: em }, 'p:' + sid + ':' + em); haptic(); render(); if (PARTDRAW) PARTDRAW(); },
   histDel: async el => { if (!(await ask('Supprimer tes perfs de ' + el.dataset.n + ' pour cette séance ?', 'Supprimer'))) return; exoResult({ id: el.dataset.sid }, { id: el.dataset.eid }, null); render(); },
-  grpTog: () => { LS.set('showGrp', !LS.get('showGrp', false)); haptic(); render(); },
   altPick: el => { const m = LS.get('altsel', {}); m[el.dataset.k] = el.dataset.n; LS.set('altsel', m); W = null; SC = null; haptic(); render(); },
   scTog: el => { const v = SC && SC.v[el.dataset.id]; if (!v) return; v.on = !v.on; haptic(); render(); },
   joinSeance: el => { const s = findSeance(el.dataset.id); if (s) rejoindre(s, el.dataset.go); },

@@ -115,6 +115,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .wrapchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px}
 .seg a{flex:1;text-align:center;text-decoration:none;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute)}.seg a.on{background:var(--card2);color:var(--txt)}
+.bz .bzv{display:none}.bz.mov .bzv{display:block}.bz.mov .bzm{display:none}.exseg{margin:2px 0 8px}
 .seg button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute)}
 .seg button.on{background:var(--card2);color:var(--txt)}
 .iconbtn{border:0;background:transparent;color:var(--mute);font-size:20px;padding:6px 8px;cursor:pointer}
@@ -376,7 +377,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-35';
+const APP_V = '2026-12-08-36';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -641,18 +642,25 @@ function groupOf(e) {
   const m = musclesOf(e).map(x => M2G[x]).find(g => g && g !== 'jambes' && g !== 'abdos');
   return m || 'pecs';
 }
-function byZone(list, fn) {
-  const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="Rechercher un exo" autocomplete="off" style="margin:4px 0 6px">`;
-  return search + GROUPS.map(([z, zn, gs]) => {
+let EXMODE = LS.get('exmode', 'muscle');
+const MOVGROUPS = [['haut', 'Haut du corps', [['poussee', 'Poussée'], ['tirage', 'Tirage'], ['cou', 'Cou']]], ['bas', 'Bas du corps', [['jambes', 'Jambes'], ['hanche', 'Hanche']]], ['explo', 'Explosivité', [['explo', 'Sauts, swings, arrachés']]], ['autre', 'Autres', [['autre', 'Gainage, bras, mollets, cardio, combat']]]];
+function movOf(e) { if (musclesOf(e)[0] === 'cou' || /\bcou\b/.test(keyOf(e.nom))) return 'cou'; return patOf(e.nom) || 'autre'; }
+function zoneHtml(list, fn, G, gOf) {
+  return G.map(([z, zn, gs]) => {
     const sub = gs.map(([g, gn]) => {
-      const M = list.filter(e => groupOf(e) === g).sort((a, b) => (catOf(a) === 'calisthenie') - (catOf(b) === 'calisthenie') || a.nom.localeCompare(b.nom, 'fr'));
+      const M = list.filter(e => gOf(e) === g).sort((a, b) => (catOf(a) === 'calisthenie') - (catOf(b) === 'calisthenie') || a.nom.localeCompare(b.nom, 'fr'));
       if (!M.length) return '';
       const cal = M.filter(e => catOf(e) === 'calisthenie'), oth = M.filter(e => catOf(e) !== 'calisthenie');
       const body = cal.length && oth.length ? fn(oth) + '<div class="minilab">Calisthénie</div>' + fn(cal) : fn(M);
       return `<div class="cgrp"><div class="ghead">${esc(gn)}</div>${body}</div>`;
     }).join('');
     return sub ? `<div class="zgrp"><div class="cathead">${zn}</div>${sub}</div>` : '';
-  }).join('') + '<div class="empty exnone" style="display:none">Aucun exo trouvé.</div>';
+  }).join('');
+}
+function byZone(list, fn) {
+  const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="Rechercher un exo" autocomplete="off" style="margin:4px 0 6px">`;
+  const seg = `<div class="seg exseg"><button class="${EXMODE !== 'mouv' ? 'on' : ''}" data-act="exMode" data-m="muscle">Par muscle</button><button class="${EXMODE === 'mouv' ? 'on' : ''}" data-act="exMode" data-m="mouv">Tirer / pousser</button></div>`;
+  return `<div class="bz ${EXMODE === 'mouv' ? 'mov' : ''}">${search}${seg}<div class="bzm">${zoneHtml(list, fn, GROUPS, groupOf)}</div><div class="bzv">${zoneHtml(list, fn, MOVGROUPS, movOf)}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
 }
 const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function exFilter(inp) {
@@ -1270,7 +1278,7 @@ function render() {
   document.querySelectorAll('[data-keep]').forEach(el => { if (keepX[el.dataset.keep] != null) el.scrollLeft = keepX[el.dataset.keep]; });
   if (!render.nav) {
     window.scrollTo(0, keepY);
-    if (ANCHOR) { let el = null; try { el = document.querySelector('#view ' + ANCHOR.sel); } catch (e) {} if (el) { const d = el.getBoundingClientRect().top - ANCHOR.top; if (Math.abs(d) > 1) window.scrollBy(0, d); } }
+    if (ANCHOR) { let el = null; try { el = [...document.querySelectorAll('#view ' + ANCHOR.sel)].find(x => x.offsetParent) || null; } catch (e) {} if (el) { const d = el.getBoundingClientRect().top - ANCHOR.top; if (Math.abs(d) > 1) window.scrollBy(0, d); } }
   } else ANCHOR = null;
   updateSync();
   if (r === 'timer') drawTimer();
@@ -2764,6 +2772,7 @@ const ACT = {
     if (f.time) setT('form', f.k, v);
     else if (o) { if (o.tagName === 'INPUT') o.value = String(v).replace('.', ','); else o.textContent = fmtTime(v); }
   },
+  exMode: el => { EXMODE = el.dataset.m; LS.set('exmode', EXMODE); document.querySelectorAll('.bz').forEach(z => z.classList.toggle('mov', EXMODE === 'mouv')); document.querySelectorAll('.exseg button').forEach(x => x.classList.toggle('on', x.dataset.m === EXMODE)); haptic(); },
   bodyF: el => { BODYF = el.dataset.f; haptic(); render(); },
   fpreset: el => { const f = biblio().formats.find(x => x.id === el.dataset.id); if (!f || !FORM) return; const v = FORM.vals;
     if (f.mode === 'circuit') { Object.assign(v, { prepOn: num(f.prep) > 0, prep: num(f.prep) || 10, cmode: f.cmode || 'temps', tours: f.series, work: f.travail || 45, rest: num(f.repos), trest: num(f.trest), cycle: num(f.cycle) || 180 }); if (!v.nom && f.nom) v.nom = f.nom; drawForm(); haptic(); return; }

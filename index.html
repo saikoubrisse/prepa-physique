@@ -59,7 +59,8 @@ h3{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute
 a.card:active{transform:scale(.99);background:var(--card2)}
 .card .title{font-size:18px;font-weight:800;margin:4px 0 2px}
 .card .meta{color:var(--mute);font-size:14px}
-.tccard{min-height:404px}
+.tcfoot{position:fixed;left:0;right:0;bottom:calc(62px + var(--sb));z-index:15;padding:10px 16px 12px;background:linear-gradient(to top,var(--bg,#0c0e11) 75%,rgba(12,14,17,0));max-width:640px;margin:0 auto}
+.tcfoot .rtotal{margin:0 0 8px}.tcfoot .btn{margin:0}.tcspace{height:120px}
 [data-act=fstep],[data-act=step],[data-act=tcStep]{display:none !important}
 .stepper .ctl{justify-content:center}.stepper .val{flex:none;justify-content:center}
 .stepper input,.stepper.small input{flex:none;width:130px;max-width:130px;font-size:28px;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
@@ -365,7 +366,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-16';
+const APP_V = '2026-12-08-17';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -2028,7 +2029,7 @@ function vTimer() {
       ${tgl}
     </div>
     <div class="tcfoot"><div class="rtotal" id="tc-total">Durée totale ${fmtTime(circDur(tcCirc(), TC.cn))}</div>
-    <button class="btn big" data-act="rdGo">Démarrer</button></div>`;
+    <button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div>`;
   if (TC.kind === 'cycle') return `<h1 class="h1">Timer</h1>${seg}
     <div class="card tccard" style="padding:4px 16px">
       <div class="crow"><b>Cycle</b><button class="mini" data-act="tcStep" data-k="cycle" data-d="-15">−</button>${tfield('tc', 'cycle', TC.cycle)}<button class="mini" data-act="tcStep" data-k="cycle" data-d="15">+</button></div>
@@ -2036,7 +2037,7 @@ function vTimer() {
       ${tgl}
     </div>
     <div class="tcfoot"><div class="rtotal" id="tc-total">${TC.cycles ? 'Durée totale ' + fmtTime(TC.cycles * TC.cycle) : 'Sans fin'}</div>
-    <button class="btn big" data-act="rdGo">Démarrer</button></div>`;
+    <button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div>`;
   return `<h1 class="h1">Timer</h1>${seg}
     <div class="card tccard" style="padding:4px 16px">
       <div class="crow"><b>Travail</b><button class="mini" data-act="tcStep" data-k="work" data-d="-15">−</button>${tfield('tc', 'work', TC.work)}<button class="mini" data-act="tcStep" data-k="work" data-d="15">+</button></div>
@@ -2045,7 +2046,7 @@ function vTimer() {
       ${tgl}
     </div>
     <div class="tcfoot"><div class="rtotal" id="tc-total">Durée totale ${fmtTime(total)}</div>
-    <button class="btn big" data-act="rdGo">Démarrer</button></div>
+    <button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div>
 `;
 }
 function drawTimer() {

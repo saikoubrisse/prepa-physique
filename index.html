@@ -225,6 +225,8 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .ghead{font-size:19px;font-weight:900;margin:12px 0 8px}.minilab{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 6px}
 .zgrp{margin-bottom:6px}
 .bpsticky{position:sticky;top:-2px;z-index:5;margin-bottom:12px;padding:10px 12px;background:var(--card2,#1d2128)}
+.bprow{display:flex;align-items:center;justify-content:center;gap:12px;height:150px}.bprow svg{margin:0 !important;flex:none}
+.bpinfo{flex:1;font-size:13px;line-height:1.35;color:var(--mute);max-height:150px;overflow:hidden}
 .cathead{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--acc);font-weight:800;margin:14px 0 8px}
 .minibar{position:sticky;top:calc(var(--st) + 61px);z-index:15;display:flex;align-items:center;justify-content:space-between;margin:-16px -16px 14px;padding:10px 16px;background:#0f3a22;color:#4be08b;font-weight:800;text-decoration:none;border-bottom:1px solid #1f6b40}
 .minibar.rest{background:#3d1316;color:#ff6b6b;border-color:#7a262c}.minibar.warn{background:#4a3c06;color:#ffd21f;border-color:#8a7210}
@@ -356,7 +358,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-11';
+const APP_V = '2026-12-08-12';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -587,7 +589,7 @@ const MINFO = {
   mollets: 'Arrière de la jambe, sous le genou. Ils poussent sur la pointe des pieds : sauts, course, corde à sauter.' };
 function bpHtml(sel, focus, info) {
   const c = {}; (sel || []).forEach(m => { c[m] = 1; }); if (focus) c.__focus = focus; info = info || focus;
-  return bodyMap(c, 170) + `<div class="lg" style="text-align:left;margin-top:6px;min-height:38px">${info ? `<b style="color:var(--acc)">${esc(MLAB[info])}</b> : ${esc(MINFO[info] || '')}` : ''}</div>`;
+  return `<div class="bprow">${bodyMap(c, 150)}${info ? `<div class="bpinfo"><b style="color:var(--acc)">${esc(MLAB[info])}</b><br>${esc(MINFO[info] || '')}</div>` : ''}</div>`;
 }
 const CATS = [['muscu', 'Musculation'], ['cardio', 'Cardio'], ['gainage', 'Gainage / abdos'], ['explo', 'Explosivité'], ['combat', 'Combat'], ['calisthenie', 'Calisthénie'], ['mobilite', 'Mobilité']];
 const CAT_DEF = { 'gainage': 'gainage', 'gainage lateral': 'gainage', 'burpees': 'cardio', 'corde a sauter': 'cardio', 'sprawls': 'combat', 'squat saute': 'explo', 'kettlebell swing': 'explo', 'sac de frappe': 'combat', 'power snatch': 'explo',

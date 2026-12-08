@@ -358,7 +358,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-12';
+const APP_V = '2026-12-08-13';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1984,7 +1984,27 @@ function roundsDone() {
   LS.set('pending', S.pending); flush();
   toast(L.n + ' série' + (L.n > 1 ? 's' : '') + ' enregistrée' + (L.n > 1 ? 's' : '') + ' dans ' + x.nom, 3000);
 }
+function lastCircData(mode) {
+  let best = null;
+  ((S.data && S.data.seances) || []).forEach(se => groupItems(se.exercices).forEach(g => { if (g.c && g.c.mode === mode) { const t = String(se.maj_le || se.date || ''); if (!best || t > best.t) best = { t, c: g.c, n: g.items.length }; } }));
+  return best;
+}
+function rememberCirc(c, n) {
+  const t = new Date().toISOString();
+  if (c.mode === 'temps') Object.assign(TC, { cw: num(c.work) || TC.cw, cr: num(c.rest), cn: n || TC.cn, cs: num(c.tours) || TC.cs, circT: t });
+  LS.set('lastCirc_' + c.mode, { tours: c.tours, work: c.work, rest: c.rest, trest: c.trest, cycle: c.cycle, prep: c.prep, t });
+  saveTC();
+}
+function syncTCFromSeances() { const b = lastCircData('temps'); if (b && b.t > String(TC.circT || '')) { Object.assign(TC, { cw: num(b.c.work) || TC.cw, cr: num(b.c.rest), cn: b.n, cs: num(b.c.tours) || TC.cs, circT: b.t }); saveTC(); } }
+function circDefaults(mode) {
+  const l = LS.get('lastCirc_' + mode, null), d = lastCircData(mode);
+  const src = l && (!d || l.t > d.t) ? l : d ? d.c : null;
+  const base = mode === 'reps' ? { tours: 4, work: 45, rest: 15, trest: 15, cycle: 150, prep: 0 } : { tours: TC.cs || 6, work: TC.cw || 45, rest: TC.cr != null ? TC.cr : 15, trest: TC.cr != null ? TC.cr : 15, cycle: 180, prep: 0 };
+  if (src) ['tours', 'work', 'rest', 'trest', 'cycle', 'prep'].forEach(k => { if (src[k] != null && src[k] !== '') base[k] = num(src[k]); });
+  return base;
+}
 function vTimer() {
+  syncTCFromSeances();
   if (RD.run || RD.fin) {
     return `<div style="height:6px"></div><div class="rcard" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>
       <div class="btnrow">${RD.fin ? '<button class="btn big" data-act="rdStop">Terminé ✓</button>' : (RD.phases[RD.idx] || {}).k === 'wait' ? `<button class="btn big" data-act="rdResume">▶ C’est parti : ${esc(RD.phases[RD.idx].ex)}</button><button class="btn danger big" style="flex:.45" data-act="rdStop">Stop</button>` : `<button class="btn ghost big" data-act="rdPause">${RD.paused ? '▶ Reprendre' : '❚❚ Pause'}</button><button class="btn ghost big" style="flex:.7" data-act="rdSkip">Passer ›</button><button class="btn danger big" style="flex:.6" data-act="rdStop">Stop</button>`}</div>
@@ -2460,7 +2480,7 @@ const ACT = {
   rdResume: () => resumeRounds(),
   rdSkip: () => { if ((RD.phases[RD.idx] || {}).k === 'wait') return resumeRounds(); RD.end = Date.now(); if (RD.paused) { RD.paused = false; } tickRounds(); render(); },
   rdStop: () => { Object.assign(RD, { run: false, paused: false, fin: false, link: null }); render(); },
-  tcStep: el => { const k = el.dataset.k, d = num(el.dataset.d), CNT = ['rounds', 'cycles', 'cn', 'cs']; TC[k] = Math.max(k === 'rest' || k === 'cycles' || k === 'cr' ? 0 : CNT.includes(k) ? 1 : 5, Math.min(CNT.includes(k) ? 99 : 3600, num(TC[k]) + d)); saveTC();
+  tcStep: el => { const k = el.dataset.k, d = num(el.dataset.d), CNT = ['rounds', 'cycles', 'cn', 'cs']; if (['cw', 'cr', 'cn', 'cs'].includes(k)) TC.circT = new Date().toISOString(); TC[k] = Math.max(k === 'rest' || k === 'cycles' || k === 'cr' ? 0 : CNT.includes(k) ? 1 : 5, Math.min(CNT.includes(k) ? 99 : 3600, num(TC[k]) + d)); saveTC();
     if (CNT.includes(k)) { const i = $(`[data-tc=${k}]`); if (i) i.value = TC[k] || ''; } else setT('tc', k, TC[k]); tcTotal(); },
   tcKind: el => { TC.kind = el.dataset.k; saveTC(); render(); },
   tcCycle: el => { TC.cycle = num(el.dataset.d); saveTC(); render(); haptic(); },
@@ -2516,16 +2536,16 @@ const ACT = {
       fields: [{ k: 'nom', type: 'text', label: 'Nom' }, { k: 'sub', type: 'text', label: 'Petite ligne (facultatif)' }, { k: 'pos', type: 'step', label: 'Position dans la liste', step: 1, min: 1, max: L.length }],
       onSave: v => { t.nom = String(v.nom || '').trim() || t.nom; t.sub = String(v.sub || '').trim(); L.splice(i, 1); L.splice(Math.max(0, Math.min(L.length, Math.round(num(v.pos)) - 1)), 0, t); LS.set('wtypes', L); setTimeout(() => ACT.drAddBlock(), 0); },
       extra: [{ label: 'Remettre comme au départ', fn: () => { LS.set('wtypes', null); setTimeout(() => ACT.drAddBlock(), 0); } }] }); },
-  drNewCirc: el => openMultiPicker(el.dataset.m === 'reps' ? 'Les exos du superset' : 'Les exos de ta boucle', libs => { const c = el.dataset.m === 'reps' ? { id: uid(), nom: '', mode: 'reps', tours: 4, work: 45, rest: 15, trest: 15, cycle: 150 } : { id: uid(), nom: '', mode: 'temps', tours: 6, work: 45, rest: 15, trest: 15, cycle: 180 };
-    circuitForm(c, { isNew: true, n: libs.length, names: libs.map(e => e.nom), onSave: () => { if (!c.nom && c.mode === 'reps') c.nom = libs.length === 3 ? 'Triset' : 'Superset'; addCircExos(DRAFT.exercices, c, libs); render(); } }); }),
+  drNewCirc: el => openMultiPicker(el.dataset.m === 'reps' ? 'Les exos du superset' : 'Les exos de ta boucle', libs => { const m = el.dataset.m === 'reps' ? 'reps' : 'temps', c = Object.assign({ id: uid(), nom: '', mode: m }, circDefaults(m));
+    circuitForm(c, { isNew: true, n: libs.length, names: libs.map(e => e.nom), onSave: () => { if (!c.nom && c.mode === 'reps') c.nom = libs.length === 3 ? 'Triset' : 'Superset'; addCircExos(DRAFT.exercices, c, libs); rememberCirc(c, libs.length); render(); } }); }),
   drCirc: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); if (!its.length) return; const c = circOf(its[0]);
-    circuitForm(c, { n: its.length, names: its.map(x => x.nom), onSave: () => { setCirc(its, c); render(); }, onDelete: () => { const before = L.slice(); DRAFT.exercices = L.filter(x => !its.includes(x)); render(); toastUndo('Circuit retiré', () => { if (DRAFT) { DRAFT.exercices = before; render(); } }); } }); },
+    circuitForm(c, { n: its.length, names: its.map(x => x.nom), onSave: () => { setCirc(its, c); rememberCirc(c, its.length); render(); }, onDelete: () => { const before = L.slice(); DRAFT.exercices = L.filter(x => !its.includes(x)); render(); toastUndo('Circuit retiré', () => { if (DRAFT) { DRAFT.exercices = before; render(); } }); } }); },
   drCircAdd: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); if (!its.length) return; const c = circOf(its[0]);
     openMultiPicker('Ajouter au circuit', libs => { addCircExos(L, c, libs, L.indexOf(its[its.length - 1]) + 1); render(); }); },
   mpTog: el => { const id = el.dataset.id, k = MP.sel.indexOf(id); if (k >= 0) MP.sel.splice(k, 1); else MP.sel.push(id); haptic(); mpDraw(); },
   mpOk: () => { if (!MP || !MP.sel.length) return; const lib = biblio().exercices, list = MP.sel.map(id => lib.find(e => e.id === id)).filter(Boolean), fn = MP.onDone; MP = null; closeSheet(); fn(list); },
   circRun: el => { const s = currentSeance(); if (!s) return; if (RD.run) { location.hash = '#/timer'; return; } const its = s.exercices.filter(x => circOf(x) && circOf(x).id === el.dataset.g); if (!its.length) return; const c = circOf(its[0]);
-    startRounds({ kind: 'circuit', phases: circPhases(c, its), rounds: num(c.tours) }); },
+    rememberCirc(c, its.length); startRounds({ kind: 'circuit', phases: circPhases(c, its), rounds: num(c.tours) }); },
   editSeanceFull: el => { const s = findSeance(el.dataset.id); if (!s) return; DRAFT = newDraft('edit', s); DRAFT.date = s.date; location.hash = '#/composer'; },
   drDay: el => { const d = num(el.dataset.d), J = DRAFT.jours, i = J.indexOf(d); if (i >= 0) J.splice(i, 1); else J.push(d); haptic(); render(); },
   drAsM: () => { DRAFT.asModele = !DRAFT.asModele; render(); },
@@ -2633,7 +2653,7 @@ document.addEventListener('input', ev => {
     if (sc === 'form' && FORM) FORM.vals[t.dataset.t] = v;
     else if (sc === 'sc' && SC && SC.v[t.dataset.t]) SC.v[t.dataset.t].duree = v;
     else if (sc === 'dr' && DRAFT) DRAFT[t.dataset.t] = Math.max(5, v);
-    else if (sc === 'tc') { TC[t.dataset.t] = t.dataset.t === 'work' ? Math.max(5, v) : v; saveTC(); tcTotal(); }
+    else if (sc === 'tc') { TC[t.dataset.t] = t.dataset.t === 'work' ? Math.max(5, v) : v; if (['cw', 'cr'].includes(t.dataset.t)) TC.circT = new Date().toISOString(); saveTC(); tcTotal(); }
   }
   else if (t.dataset.scd && SC) {
     const v = SC.v[t.dataset.scd], b = t.closest('.tfield'); if (v) { const m = b.querySelector('[data-p=m]').value, sec = b.querySelector('[data-p=s]').value; v.duree = (m === '' && sec === '') ? '' : num(m) * 60 + num(sec); }
@@ -2642,7 +2662,7 @@ document.addEventListener('input', ev => {
     const v = SC.v[t.dataset.sc]; if (v) { v[t.dataset.f] = t.value === '' ? '' : Math.max(0, num(t.value));
       if (t.dataset.f === 'poids') { const s = findSeance(SC.sid), x = findExo(s, t.dataset.sc), el = document.getElementById('pl-' + t.dataset.sc); if (el && x) { const p = plates(x, v.poids === '' ? (v.ph || {}).poids : v.poids); el.textContent = p ? '= ' + p : ''; } } }
   }
-  else if (t.dataset.tc) { const k = t.dataset.tc; TC[k] = k === 'cycles' ? Math.max(0, Math.min(99, Math.round(num(t.value)))) : Math.max(1, Math.min(99, Math.round(num(t.value)) || 1)); saveTC(); tcTotal(); }
+  else if (t.dataset.tc) { const k = t.dataset.tc; if (k === 'cn' || k === 'cs') TC.circT = new Date().toISOString(); TC[k] = k === 'cycles' ? Math.max(0, Math.min(99, Math.round(num(t.value)))) : Math.max(1, Math.min(99, Math.round(num(t.value)) || 1)); saveTC(); tcTotal(); }
   else if (t.dataset.dr && DRAFT) DRAFT[t.dataset.dr] = t.value;
   else if (t.dataset.drn && DRAFT) DRAFT[t.dataset.drn] = Math.max(0, Math.min(30, Math.round(num(t.value))));
   else if (t.dataset.ff && FORM) {

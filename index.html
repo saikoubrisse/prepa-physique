@@ -37,6 +37,7 @@ a{color:inherit}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:none}.sync.wait i,.sync.off i{display:inline-block}
 .sync.wait i{background:var(--gold)}.sync.off i{background:var(--mute)}
 .avatar{width:34px;height:34px;border-radius:50%;border:0;background:var(--card2);font-weight:800;color:var(--acc);display:grid;place-items:center}
+.swaprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}.swaprow .chip{margin:0}
 .demo-band{background:#2b260c;color:#ffe27a;font-size:12px;text-align:center;padding:6px 12px;border-bottom:1px solid #4d4415}
 
 /* Layout */
@@ -379,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-80';
+const APP_V = '2026-12-08-81';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1044,12 +1045,18 @@ function altList(x) {
 const altsOf = x => altList(x).map(o => o.nom);
 const altCfg = (x, nm) => altList(x).find(o => keyOf(o.nom) === keyOf(nm)) || { nom: nm };
 function altChoice(s, x) {
-  const L = [x.nom].concat(altsOf(x)); if (L.length < 2) return x.nom;
-  const r = allResults().find(r => r.seance_id === s.id && r.exercice_id === x.id); if (r && L.some(n => keyOf(n) === keyOf(r.exercice))) return L.find(n => keyOf(n) === keyOf(r.exercice));
-  const c = LS.get('altsel', {})[s.id + ':' + x.id]; return c && L.some(n => keyOf(n) === keyOf(c)) ? c : x.nom;
+  const L = [x.nom].concat(altsOf(x));
+  const r = allResults().find(r => r.seance_id === s.id && r.exercice_id === x.id); if (r && r.exercice) return L.find(n => keyOf(n) === keyOf(r.exercice)) || r.exercice;
+  let c = LS.get('altsel', {})[s.id + ':' + x.id]; if (c == null) c = LS.get('swapPref', {})[keyOf(x.nom)];
+  return c ? (L.find(n => keyOf(n) === keyOf(c)) || c) : x.nom;
+}
+function swapBtn(s, x0, locked) {
+  if (!s || !x0 || locked) return '';
+  const cur = altChoice(s, x0), sw = keyOf(cur) !== keyOf(x0.nom) && !altsOf(x0).some(n => keyOf(n) === keyOf(cur));
+  return `<div class="swaprow">${sw ? `<span class="altline" style="margin:0">À la place de ${esc(x0.nom)}</span>` : ''}<button class="chip" data-act="swapExo" data-s="${esc(s.id)}" data-e="${esc(x0.id)}">${sw ? 'Revenir à ' + esc(x0.nom) : 'Changer d’exercice'}</button></div>`;
 }
 function effX(s, x) {
-  if (!x || !altsOf(x).length) return x; const nm = altChoice(s, x); if (keyOf(nm) === keyOf(x.nom)) return x;
+  if (!x || !s) return x; const nm = altChoice(s, x); if (keyOf(nm) === keyOf(x.nom)) return x;
   return altItem(x, altCfg(x, nm));
 }
 function altItem(x, c) {
@@ -1626,7 +1633,7 @@ function vSeance(id) {
       <div class="num">${i + 1}</div><div class="body"><div class="title">${esc(x.nom)}</div>${targetHTML(x)}</div>${s.libre ? '' : '<div class="grip" aria-label="Déplacer">≡</div>'}</div>`;
     const card = `<a class="card exo ${done ? 'done' : ''}" ${can ? `data-lpe="exForm" data-i="${i}"` : ''} href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}">
       <div class="num">${done ? '✓' : i + 1}</div>
-      <div class="body"><div class="title">${esc(mine.length ? effX(s, x).nom : x.nom)}</div>
+      <div class="body"><div class="title">${esc(effX(s, x).nom)}</div>
       ${targetHTML(x, !!circOf(x)) + altBlocks(x, !!circOf(x))}</div>
       <div class="chev">›</div></a>`;
     return can ? swipe(card, 'exSwipe', `data-i="${i}"`) : card;
@@ -1664,7 +1671,7 @@ function vCirc(sid, gid) {
   if (!g) return back + '<div class="empty">Circuit introuvable.</div>';
   const R = allResults();
   const items = g.items.map((it, j) => { const x = it.x, mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x.id), N = num(x.series), done = N > 0 ? mine.length >= N : mine.length > 0;
-    return `<a class="card exo ${done ? 'done' : ''}" href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}"><div class="num">${done ? '✓' : 'ABCDEFGHIJKL'.charAt(j)}</div><div class="body"><div class="title">${esc(mine.length ? effX(s, x).nom : x.nom)}</div>${targetHTML(x, true) + altBlocks(x, true)}</div><div class="chev">›</div></a>`; }).join('');
+    return `<a class="card exo ${done ? 'done' : ''}" href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}"><div class="num">${done ? '✓' : 'ABCDEFGHIJKL'.charAt(j)}</div><div class="body"><div class="title">${esc(effX(s, x).nom)}</div>${targetHTML(x, true) + altBlocks(x, true)}</div><div class="chev">›</div></a>`; }).join('');
   return `${back}<h1 class="h1">${esc(circTitle(g.c))}</h1>
     <div class="sub">${esc(circLabel(g.c, g.items.length))}<span class="dur">≈ ${fmtDur(circDur(g.c, g.items.length))}</span></div>
     ${items}
@@ -1897,7 +1904,7 @@ function vScores(sid) {
     else inp = `<div class="screw">${x.type === 'charge' || matOf(x) === 'lest' ? `<input class="tin big" data-sc="${esc(x.id)}" data-f="poids" inputmode="decimal" value="${kg(v.poids)}" placeholder="${kg(ph.poids) || '0'}"><i>kg ×</i>` : ''}
       <input class="tin big" data-sc="${esc(x.id)}" data-f="reps" inputmode="numeric" value="${v.reps || ''}" placeholder="${ph.reps || '0'}"><i>reps</i></div>
       ${x.type === 'charge' ? `<div class="plates" style="margin:8px 0 0" id="pl-${esc(x.id)}">${plates(x, v.poids || ph.poids) ? '= ' + plates(x, v.poids || ph.poids) : ''}</div>` : ''}`;
-    return `<div class="card ${v.on ? '' : 'off'}" id="scc-${esc(x0.id)}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${altChips(s, x0, allResults().some(r => r.seance_id === s.id && r.exercice_id === x0.id))}${targetHTML(x, !!circOf(x))}</div>
+    return `<div class="card ${v.on ? '' : 'off'}" id="scc-${esc(x0.id)}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${altChips(s, x0, allResults().some(r => r.seance_id === s.id && r.exercice_id === x0.id))}${swapBtn(s, x0, allResults().some(r => r.seance_id === s.id && r.exercice_id === x0.id))}${targetHTML(x, !!circOf(x))}</div>
       <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : 'ghost'} sc1 ${POP === 'sc:' + x.id ? 'pop' : ''}" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? 'Annuler la validation' : 'Valider'}</button>` : ''}</div>`;
   }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
@@ -1986,7 +1993,7 @@ function vExo(sid, eid) {
   const val = mine.length > 0;
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <div class="kicker">${idx + 1} / ${s.exercices.length}</div>
-    <h1 class="h1">${esc(x.nom)}</h1>${altChips(s, raw, mine.length)}
+    <h1 class="h1">${esc(x.nom)}</h1>${altChips(s, raw, mine.length)}${swapBtn(s, raw, mine.length)}
     <div style="margin:2px 0 12px">${targetHTML(x)}</div>
     ${x.notes ? `<div class="card note" style="margin-top:10px">${esc(x.notes)}</div>` : ''}
     <div class="card">${prev ? `<div class="prevline">Dernière fois : ${prev.map(r => esc(setLabel(r))).join(' · ')}</div>` : ''}${inputs}</div>
@@ -2862,6 +2869,14 @@ const ACT = {
     const g = (S.data.ensemble || {})[sid]; if (g) S.data.ensemble[sid] = g.filter(p => p.email !== em); S.data.classement = (S.data.classement || []).filter(r => !(r.seance_id === sid && r.email === em));
     LS.set('data', S.data); sendOut('retirerParticipant', { seance_id: sid, email: em }, 'p:' + sid + ':' + em); haptic(); render(); if (PARTDRAW) PARTDRAW(); },
   histDel: async el => { if (!(await ask('Supprimer tes perfs de ' + el.dataset.n + ' pour cette séance ?', 'Supprimer'))) return; exoResult({ id: el.dataset.sid }, { id: el.dataset.eid }, null); render(); },
+  swapExo: el => { const s = findSeance(el.dataset.s), x0 = s && s.exercices.find(e => e.id === el.dataset.e); if (!x0) return;
+    const set = nm => { const k = s.id + ':' + x0.id, a = LS.get('altsel', {}), p = LS.get('swapPref', {}); a[k] = nm; LS.set('altsel', a);
+      if (!altsOf(x0).some(n => keyOf(n) === keyOf(nm))) { if (keyOf(nm) === keyOf(x0.nom)) delete p[keyOf(x0.nom)]; else p[keyOf(x0.nom)] = nm; LS.set('swapPref', p); }
+      const all = pvAll(), em = (S.data.me || {}).email || ''; if (all[em]) { delete all[em][s.id + '|' + x0.id]; LS.set('prevu', all); }
+      W = null; SC = null; haptic(); render(); };
+    const cur = altChoice(s, x0);
+    if (keyOf(cur) !== keyOf(x0.nom) && !altsOf(x0).some(n => keyOf(n) === keyOf(cur))) return set(x0.nom);
+    openExoPicker(e => set(e.nom), new Set([keyOf(cur)]), 'Remplacer ' + x0.nom + ' par'); },
   altPick: el => { const m = LS.get('altsel', {}); m[el.dataset.k] = el.dataset.n; LS.set('altsel', m); W = null; SC = null; haptic(); render(); },
   scTog: el => { const v = SC && SC.v[el.dataset.id]; if (!v) return; v.on = !v.on; haptic(); render(); },
   joinSeance: el => { const s = findSeance(el.dataset.id); if (s) rejoindre(s, el.dataset.go); },

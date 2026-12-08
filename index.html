@@ -374,7 +374,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-25';
+const APP_V = '2026-12-08-26';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -1667,7 +1667,7 @@ function vScores(sid) {
       <input class="tin big" data-sc="${esc(x.id)}" data-f="reps" inputmode="numeric" value="${v.reps || ''}" placeholder="${ph.reps || '0'}"><i>reps</i></div>
       ${x.type === 'charge' ? `<div class="plates" style="margin:8px 0 0" id="pl-${esc(x.id)}">${plates(x, v.poids || ph.poids) ? '= ' + plates(x, v.poids || ph.poids) : ''}</div>` : ''}`;
     return `<div class="card ${v.on ? '' : 'off'}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${targetHTML(x, !!circOf(x))}</div>
-      <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : ''} sc1 ${POP === 'sc:' + x.id ? 'pop' : ''}" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? '✓ Validé · Annuler' : 'Valider'}</button>` : ''}</div>`;
+      <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : 'ghost'} sc1 ${POP === 'sc:' + x.id ? 'pop' : ''}" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? '✓ Validé · Annuler' : 'Valider'}</button>` : ''}</div>`;
   }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <h1 class="h1">Mes performances</h1>
@@ -1756,7 +1756,7 @@ function vExo(sid, eid) {
     ${x.notes ? `<div class="card note" style="margin-top:10px">${esc(x.notes)}</div>` : ''}
     <div class="card">${prev ? `<div class="prevline">Dernière fois : ${prev.map(r => esc(setLabel(r))).join(' · ')}</div>` : ''}${inputs}</div>
     ${cycBtn}
-    <button class="btn big ${val ? 'ok' : ''} ${POP === 'exo' ? 'pop' : ''}" data-act="exoVal" id="exoval">${val ? '✓ Validé · Annuler' : 'Valider'}</button>
+    <button class="btn big ${val ? 'ok' : 'ghost'} ${POP === 'exo' ? 'pop' : ''}" data-act="exoVal" id="exoval">${val ? '✓ Validé · Annuler' : 'Valider'}</button>
     ${num(x.cycle) ? '' : `<div class="reposrow"><button class="mini" data-act="reposAdj" data-d="-15" aria-label="moins de repos">−</button>
       <button class="reposgo" data-act="reposGo">Repos<b id="rp">${fmtTime(W.repos)}</b></button>
       <button class="mini" data-act="reposAdj" data-d="15" aria-label="plus de repos">+</button></div>`}`;
@@ -2717,7 +2717,7 @@ document.addEventListener('input', ev => {
   if (t.dataset.w) {
     const f = t.dataset.w;
     if (['work', 'rest', 'rounds'].includes(f)) { TC[f] = Math.max(f === 'rounds' ? 1 : 0, Math.round(num(t.value))); saveTC(); }
-    else if (W) { W[f] = Math.max(0, num(t.value)); updPlates(); const b = $('#exoval'); if (b && b.classList.contains('ok')) { W.chg = true; b.classList.remove('ok'); b.textContent = 'Mettre à jour'; } }
+    else if (W) { W[f] = Math.max(0, num(t.value)); updPlates(); const b = $('#exoval'); if (b && b.classList.contains('ok')) { W.chg = true; b.classList.remove('ok'); b.classList.add('ghost'); b.textContent = 'Mettre à jour'; } }
   }
   else if (t.id === 'lb-nom') {
     const k = knownType(t.value);
@@ -2735,7 +2735,7 @@ document.addEventListener('input', ev => {
   }
   else if (t.dataset.sc && SC) {
     const v = SC.v[t.dataset.sc]; if (v) { v[t.dataset.f] = t.value === '' ? '' : Math.max(0, num(t.value));
-      { const bt = document.querySelector(`[data-act=scSave1][data-id="${CSS.escape(t.dataset.sc)}"]`); if (bt && (v.saved || v.had)) { v.saved = false; v.had = false; v.upd = true; bt.textContent = 'Mettre à jour'; bt.classList.remove('ok'); } }
+      { const bt = document.querySelector(`[data-act=scSave1][data-id="${CSS.escape(t.dataset.sc)}"]`); if (bt && (v.saved || v.had)) { v.saved = false; v.had = false; v.upd = true; bt.textContent = 'Mettre à jour'; bt.classList.remove('ok'); bt.classList.add('ghost'); } }
       if (t.dataset.f === 'poids') { const s = findSeance(SC.sid), x = findExo(s, t.dataset.sc), el = document.getElementById('pl-' + t.dataset.sc); if (el && x) { const p = plates(x, v.poids === '' ? (v.ph || {}).poids : v.poids); el.textContent = p ? '= ' + p : ''; } } }
   }
   else if (t.dataset.tc) { const k = t.dataset.tc; if (k === 'cn' || k === 'cs') TC.circT = new Date().toISOString(); TC[k] = k === 'cycles' ? Math.max(0, Math.min(99, Math.round(num(t.value)))) : Math.max(1, Math.min(99, Math.round(num(t.value)) || 1)); saveTC(); tcTotal(); }

@@ -22,7 +22,7 @@ const DUREE_CODE_MIN = 15;         // un code email est valable 15 minutes
 
 const TABLES = {
   Eleves:     ['email', 'prenom', 'role', 'actif', 'ajoute_le'],
-  Seances:    ['id', 'date', 'titre', 'notes', 'publiee', 'maj_le', 'modele_id', 'cycle', 'heure'],
+  Seances:    ['id', 'date', 'titre', 'notes', 'publiee', 'maj_le', 'modele_id', 'cycle', 'heure', 'auteur'],
   Exercices:  ['id', 'seance_id', 'ordre', 'nom', 'type', 'series', 'reps', 'charge', 'repos', 'notes', 'muscles', 'cycle', 'materiel', 'circuit', 'alts'],
   Bibliotheque: ['cle', 'valeur'],
   Participants: ['seance_id', 'email', 'prenom', 'rejoint_le'],
@@ -98,8 +98,8 @@ function router(req) {
     case 'supprimerResultat': return supprimerResultat(moi, d.id);
     case 'modifierResultat':  return modifierResultat(moi, d);
     case 'deconnexion':       return deconnexion(req.token);
-    case 'enregistrerSeance': exigerCoach(moi); return enregistrerSeance(d.seance);
-    case 'supprimerSeance':   exigerCoach(moi); return supprimerSeance(d.id);
+    case 'enregistrerSeance': return enregistrerSeance(d.seance, moi);
+    case 'supprimerSeance':   return supprimerSeance(d.id, moi);
     case 'ajouterEleve':      exigerCoach(moi); return ajouterEleve(d);
     case 'modifierEleve':     exigerCoach(moi); return modifierEleve(moi, d);
     case 'rejoindre':         return rejoindre(moi, d.seance_id);
@@ -295,7 +295,7 @@ function charger(moi) {
   programmer(biblio);
   const exos = lire('Exercices').map(function (x) { x.muscles = x.muscles ? x.muscles.split(',') : []; return x; });
   const seances = lire('Seances')
-    .filter(function (s) { return coach || s.publiee === 'oui'; })
+    .filter(function (s) { return s.auteur ? s.auteur === moi.email : (coach || s.publiee === 'oui'); })
     .map(function (s) {
       const o = propre(s);
       o.exercices = exos.filter(function (x) { return x.seance_id === s.id; })
@@ -412,21 +412,26 @@ function modifierResultat(moi, d) {
   } finally { lock.releaseLock(); }
 }
 
-function enregistrerSeance(s) {
+function enregistrerSeance(s, moi) {
   if (!s || !s.id) throw new Error('Séance invalide.');
+  const coach = moi.role === 'coach';
   const lock = verrou();
   try {
     const id = txt(s.id, 40);
+    const avant = lire('Seances').find(function (r) { return r.id === id; });
+    if (coach && avant && avant.auteur) throw new Error('Cette séance appartient à un élève.');
+    if (!coach && avant && avant.auteur !== moi.email) throw new Error('Cette séance appartient au coach.');
     const o = {
       id: id,
       date: /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : aujourdhui(),
       titre: txt(s.titre, 120) || 'Séance',
       notes: txt(s.notes, 1000),
-      publiee: (s.publiee === true || s.publiee === 'oui') ? 'oui' : 'non',
+      publiee: coach && (s.publiee === true || s.publiee === 'oui') ? 'oui' : 'non',
       maj_le: new Date().toISOString(),
       modele_id: txt(s.modele_id, 60),
       cycle: nombre(s.cycle, 0, 3600),
-      heure: heureTxt(s.heure)
+      heure: heureTxt(s.heure),
+      auteur: coach ? '' : moi.email
     };
     const ex = lire('Seances').find(function (r) { return r.id === id; });
     if (ex) majLigne('Seances', ex._ligne, o); else ajouter('Seances', o);
@@ -449,9 +454,12 @@ function enregistrerSeance(s) {
   } finally { lock.releaseLock(); }
 }
 
-function supprimerSeance(id) {
+function supprimerSeance(id, moi) {
   const lock = verrou();
   try {
+    const s = lire('Seances').find(function (x) { return x.id === id; });
+    if (s && moi.role !== 'coach' && s.auteur !== moi.email) throw new Error('Réservé au coach.');
+    if (s && moi.role === 'coach' && s.auteur) throw new Error('Cette séance appartient à un élève.');
     supprimerLignes('Exercices', lire('Exercices').filter(function (x) { return x.seance_id === id; }).map(function (x) { return x._ligne; }));
     supprimerLignes('Seances', lire('Seances').filter(function (x) { return x.id === id; }).map(function (x) { return x._ligne; }));
     return {};

@@ -378,7 +378,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-44';
+const APP_V = '2026-12-08-46';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -931,7 +931,7 @@ function dureeSeance(exos) {
   return trans + G.reduce((t, g) => { if (g.c) return t + circDur(g.c, g.items.length); const x = g.x, n = num(x.series) || 1; if (num(x.cycle)) return t + n * num(x.cycle); return t + n * ((x.type === 'temps' ? num(x.reps) : 30) + num(x.repos)); }, 0);
 }
 function groupe(sid) { return (S.data.ensemble || {})[sid] || []; }
-function joined(s) { return groupe(s.id).some(p => p.moi) || allResults().some(r => r.seance_id === s.id); }
+function joined(s) { return isMine(s) || groupe(s.id).some(p => p.moi) || allResults().some(r => r.seance_id === s.id); }
 function bestOfSets(sets, type) { let b = null; (sets || []).forEach(r => { r.type = type; if (!b || scoreOf(r, type) > scoreOf(b, type)) b = r; }); return b; }
 async function rejoindre(s, go) {
   const g = (S.data.ensemble = S.data.ensemble || {})[s.id] = groupe(s.id).slice();
@@ -1340,7 +1340,7 @@ function render() {
     else if (r === 'progres' && parts[1]) { html = vProgresDetail(allResults(), parts[1], '#/classement', true, 'Performances'); tab = 'classement'; }
     else if (r === 'progres') { html = vClassement(); tab = 'classement'; }
     else if (r === 'classement') html = vClassement(parts[1]);
-    else if (r === 'composer' && isCoach()) { html = vComposer(); tab = DRAFT && DRAFT.mode === 'modele' ? 'reglages' : 'seances'; }
+    else if (r === 'composer' && (isCoach() || (DRAFT && DRAFT.mode !== 'modele'))) { html = vComposer(); tab = DRAFT && DRAFT.mode === 'modele' ? 'reglages' : 'seances'; }
     else if (r === 'reglages' && isCoach()) { tab = 'reglages'; html = parts[1] === 'exercices' ? vLibExos() : parts[1] === 'formats' ? vLibFormats() : parts[1] === 'modeles' ? vModeles() : parts[1] === 'categories' ? vCats() : vReglages(); }
     else if ((r === 'eleves' || r === 'gestion') && isCoach()) { html = vEleves(); tab = 'reglages'; }
     else if (r === 'eleve' && isCoach()) { html = vEleve(parts[1], parts[2]); tab = 'reglages'; }
@@ -1431,8 +1431,8 @@ function vSeances() {
   const coach = isCoach(), R = allResults(), ed = EDIT === 'seances' && coach;
   const list = S.data.seances.filter(s => coach || s.exercices.length);
   const libre = '';
-  const h = `<div class="h1row"><h1 class="h1">Séances</h1>${coach ? '<button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button>' : ''}</div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`
-    + (coach && DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
+  const h = `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`
+    + (DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
   const wkLink = `<a class="card erow" href="#/semaine/0" style="text-decoration:none;color:inherit"><div class="grow"><div class="t">Programmation de la semaine</div></div><span class="chev">›</span></a>`;
   const soon = upcoming();
   const soonHtml = soon.length ? `<h3>À venir</h3><div class="card tccard" style="padding:4px 16px">${soon.map(u => `<a class="lrow" href="#/apercu/${encodeURIComponent(u.m.id)}/${u.date}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(u.m.titre)}</div><div class="m" style="text-transform:capitalize">${fmtDate(u.date, true)}</div></div><span class="badge">${u.m.exercices.length} exos</span><span class="chev" style="margin-left:8px">›</span></a>`).join('')}</div>` : '';
@@ -1443,7 +1443,7 @@ function vSeances() {
   const T = today();
   const virt = upcoming().filter(u => !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, heure: u.m.heure || '', exercices: u.m.exercices || [] }));
   const all = list.concat(virt);
-  if (!all.length) return h + `<div class="empty">${coach ? 'Aucune séance.<br>Appuie sur + pour en créer une.' : 'Pas de séance prévue pour l’instant.'}</div>`;
+  if (!all.length) return h + wkLink + `<div class="empty">Aucune séance.<br>Appuie sur + pour en créer une.</div>`;
   const fut = all.filter(s => s.date >= T).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
   const past = all.filter(s => s.date < T).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
   let lastDay = '';
@@ -1452,11 +1452,12 @@ function vSeances() {
     if (s.virt) return `<a class="card ${kind}" href="#/apercu/${encodeURIComponent(s.id)}/${s.date}"><div class="title">${esc(s.titre)}</div><div class="meta">${s.heure ? esc(s.heure) + ' · ' : ''}${s.exercices.length} exercice${s.exercices.length > 1 ? 's' : ''}</div></a>`;
     const done = new Set(R.filter(r => r.seance_id === s.id).map(r => r.exercice_id));
     const n = s.exercices.length, d = s.exercices.filter(x => done.has(x.id)).length;
-    const badges = (s.publiee !== 'oui' ? '<span class="badge">Masquée</span>' : '') + (n && d === n ? '<span class="badge ok">Faite</span>' : '');
-    const card = `<a class="card ${kind}" ${coach ? `data-lpe="seanceEditL" data-id="${esc(s.id)}"` : ''} href="#/seance/${encodeURIComponent(s.id)}">
+    const badges = (isMine(s) ? '<span class="badge">Perso</span>' : s.publiee !== 'oui' ? '<span class="badge">Masquée</span>' : '') + (n && d === n ? '<span class="badge ok">Faite</span>' : '');
+    const ce = canEditS(s);
+    const card = `<a class="card ${kind}" ${ce ? `data-lpe="seanceEditL" data-id="${esc(s.id)}"` : ''} href="#/seance/${encodeURIComponent(s.id)}">
       ${badges ? `<div class="row" style="justify-content:flex-end;margin-bottom:-6px">${badges}</div>` : ''}<div class="title">${esc(s.titre)}</div>
       <div class="meta">${s.heure ? esc(s.heure) + ' · ' : ''}${n} exercice${n > 1 ? 's' : ''}</div>${d ? progressBar(d, n) : ''}</a>`;
-    return coach ? swipe(card, 'seanceSwipe', `data-id="${esc(s.id)}"`) : card;
+    return ce ? swipe(card, 'seanceSwipe', `data-id="${esc(s.id)}"`) : card;
   };
   const dayHead = s => { if (s.date === lastDay) return ''; lastDay = s.date; const lab = fmtDate(s.date, true); return `<div class="dayhead ${s.date === T ? 'today' : s.date > T ? 'soon' : ''}">${s.date === T ? 'Aujourd’hui · ' : ''}<span style="text-transform:capitalize">${lab}</span></div>`; };
   return h + wkLink + fut.map(s => dayHead(s) + cardOf(s)).join('') + (past.length ? '<div class="pasthead">Passées</div>' : '') + past.map(s => dayHead(s) + cardOf(s)).join('');
@@ -1488,8 +1489,8 @@ function weekRange(off) {
   return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return isoDay(x); });
 }
 function weekSeances(off) {
-  const days = weekRange(off), coach = isCoach(), M = biblio().modeles.filter(m => (m.jours || []).length);
-  const real = S.data.seances.filter(s => days.includes(s.date) && s.exercices.length && (coach || s.publiee === 'oui'));
+  const days = weekRange(off), coach = isCoach(), M = coach ? biblio().modeles.filter(m => (m.jours || []).length) : [];
+  const real = S.data.seances.filter(s => days.includes(s.date) && s.exercices.length && (coach ? !isEleveS(s) : isMine(s) || joined(s)));
   const virt = []; days.forEach(d => { const dw = isoDow(new Date(d + 'T12:00:00')); M.filter(m => m.jours.map(Number).includes(dw) && !real.some(x => x.modele_id === m.id && x.date === d)).forEach(m => virt.push({ virt: true, id: m.id, date: d, titre: m.titre, heure: m.heure || '', exercices: m.exercices || [] })); });
   return real.concat(virt).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
 }
@@ -1526,7 +1527,9 @@ function lastSession(x, excludeSid) {
   return R.filter(r => r.date === ref.date && r.seance_id === ref.seance_id).sort(bySerie);
 }
 
-function canEditS(s) { return s.libre ? s.date === today() : isCoach(); }
+function isMine(s) { return !!(s && s.auteur && S.data.me && s.auteur === S.data.me.email); }
+function isEleveS(s) { return !!(s && s.auteur && !isMine(s)); }
+function canEditS(s) { return s.libre ? s.date === today() : isCoach() ? !isEleveS(s) : isMine(s); }
 function currentSeance() { const p = (location.hash || '').replace(/^#\/?/, '').split('/').map(decodeURIComponent); return p[0] === 'seance' || p[0] === 'exo' ? findSeance(p[1]) : null; }
 function vSeance(id) {
   const s = findSeance(id);
@@ -1562,8 +1565,8 @@ function vSeance(id) {
   const editTitle = ed && !s.libre;
   return `<a class="back" href="#/seances">Séances</a>
     <h1 class="h1 ${editTitle ? 'edtitle' : ''}" ${editTitle ? 'data-act="seanceSettings"' : can && !s.libre ? 'data-lpe="seanceSettings"' : ''}>${esc(s.titre)}</h1>
-    <div class="sub"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span>${s.heure ? ' · ' + esc(s.heure) : ''}${s.publiee !== 'oui' ? ' · masquée' : ''}${s.exercices.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(s.exercices))}</span>` : ''}</div>
-    ${!s.libre ? `<div class="parts" ${isCoach() && G.some(p => !p.moi) ? `data-act="partsSheet" data-id="${esc(s.id)}" style="cursor:pointer"` : ''}>${(() => { const names = G.map(p => p.moi ? 'Toi' : p.prenom); if (isIn && !G.some(p => p.moi)) names.push('Toi'); return names.length ? '<b>' + names.length + '</b> · ' + esc(names.join(', ')) : 'Personne n’a encore rejoint'; })()}${isIn ? ' <span class="joined">Tu fais partie de la séance ✓</span>' : ''}${isCoach() && G.some(p => !p.moi) ? ' <span class="chev">›</span>' : ''}</div>` : ''}
+    <div class="sub"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span>${s.heure ? ' · ' + esc(s.heure) : ''}${s.publiee !== 'oui' && !isMine(s) ? ' · masquée' : ''}${s.exercices.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(s.exercices))}</span>` : ''}</div>
+    ${!s.libre && !isMine(s) ? `<div class="parts" ${isCoach() && G.some(p => !p.moi) ? `data-act="partsSheet" data-id="${esc(s.id)}" style="cursor:pointer"` : ''}>${(() => { const names = G.map(p => p.moi ? 'Toi' : p.prenom); if (isIn && !G.some(p => p.moi)) names.push('Toi'); return names.length ? '<b>' + names.length + '</b> · ' + esc(names.join(', ')) : 'Personne n’a encore rejoint'; })()}${isIn ? ' <span class="joined">Tu fais partie de la séance ✓</span>' : ''}${isCoach() && G.some(p => !p.moi) ? ' <span class="chev">›</span>' : ''}</div>` : ''}
     ${s.notes ? `<div class="card note">${esc(s.notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${s.exercices.length && !ed ? bodyCard(countMuscles(s.exercices), '', 120) : ''}
     ${cards || (s.libre || can ? '' : '<div class="empty">Pas encore d’exercice dans cette séance.</div>')}
@@ -1584,6 +1587,7 @@ function exoDatalist() {
 const saveQ = {};
 function saveSeanceObj(s) {
   const c = JSON.parse(JSON.stringify(s)); delete c.libre;
+  if (!isCoach()) { c.auteur = S.data.me.email; c.publiee = 'non'; s.auteur = c.auteur; }
   const i = S.data.seances.findIndex(x => x.id === c.id);
   if (i >= 0) S.data.seances[i] = c; else S.data.seances.push(c);
   S.data.seances.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
@@ -1592,7 +1596,7 @@ function saveSeanceObj(s) {
   sendOut('enregistrerSeance', { seance: c }, 's:' + c.id);
 }
 function newSeance() {
-  const M = biblio().modeles;
+  const M = isCoach() ? biblio().modeles : [];
   const create = () => { DRAFT = newDraft('seance'); location.hash = '#/composer'; };
   if (!M.length) return create();
   openChoice('Nouvelle séance', M.map(m => ({ label: m.titre, sub: m.exercices.length + ' exercices' + (joursLabel(m.jours) ? ' · ' + joursLabel(m.jours).toLowerCase() : ''), fn: () => instantiate(m) }))
@@ -1636,8 +1640,8 @@ function vComposer() {
     <h3>Exercices${D.exercices.length ? ' (' + D.exercices.length + ')' : ''}</h3>
     ${drList(D.exercices) || ''}
     <button class="btn big" data-act="drAddBlock" style="margin-top:6px">＋ Ajouter</button>
-    ${isE ? '' : '<h3>Programmation</h3>'}
-    ${isE ? '' : isM ? days : `<div class="switch"><div><b>Garder comme séance type</b><div class="meta" style="font-size:13px;color:var(--mute)">Pour la refaire en un clic, ou chaque semaine</div></div><button class="tog ${D.asModele ? 'on' : ''}" data-act="drAsM"></button></div>${D.asModele ? days : ''}`}
+    ${isE || !isCoach() ? '' : '<h3>Programmation</h3>'}
+    ${isE || !isCoach() ? '' : isM ? days : `<div class="switch"><div><b>Garder comme séance type</b><div class="meta" style="font-size:13px;color:var(--mute)">Pour la refaire en un clic, ou chaque semaine</div></div><button class="tog ${D.asModele ? 'on' : ''}" data-act="drAsM"></button></div>${D.asModele ? days : ''}`}
     ${D.exercices.length ? `<div class="rtotal">Durée estimée : <b style="color:var(--txt)">≈ ${fmtDur(dureeSeance(D.exercices))}</b>${groupItems(D.exercices).length > 1 ? '<br><span style="font-size:12px">dont 5 min d’installation entre chaque bloc</span>' : ''}</div>` : ''}
     <button class="btn big" data-act="drSave">${isM ? 'Enregistrer la séance type' : isE ? 'Enregistrer' : 'Créer la séance'}</button>
     ${isM && D.existing ? `<button class="btn ghost" data-act="drUse">Lancer cette séance aujourd’hui</button><button class="btn danger" data-act="drDelM">Supprimer la séance type</button>` : ''}`;
@@ -1681,7 +1685,7 @@ function seanceSettings(id) {
     title: 'Séance',
     vals: { titre: s.titre, date: s.date, heure: s.heure || '', notes: s.notes || '', publiee: s.publiee === 'oui', series: num((s.exercices[0] || {}).series) || 4, cycle: num(s.cycle) },
     fields: [{ k: 'titre', type: 'text', label: 'Titre' }, { k: 'date', type: 'date', label: 'Date' }, { k: 'heure', type: 'time', label: 'Heure' },
-      { k: 'notes', type: 'area', label: 'Note pour les élèves', ph: 'Échauffement, objectif…' }, { k: 'publiee', type: 'toggle', label: 'Visible par les élèves' }],
+      { k: 'notes', type: 'area', label: 'Note pour les élèves', ph: 'Échauffement, objectif…' }, { k: 'publiee', type: 'toggle', label: 'Visible par les élèves', when: () => isCoach() }],
     onSave: v => { const old = num((s.exercices[0] || {}).series) || 4; Object.assign(s, { titre: v.titre.trim() || s.titre, date: v.date || s.date, heure: v.heure || '', notes: v.notes, publiee: v.publiee ? 'oui' : 'non' }); void old; saveSeanceObj(s); render(); },
     extra: [{ label: 'Dupliquer la séance', fn: () => {
       const c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.date = today(); c.titre = s.titre + ' (copie)'; c.exercices.forEach(x => { x.id = uid(); });
@@ -2968,7 +2972,7 @@ const Demo = {
           m.exercices.forEach((x, i) => db.exercices.push(Object.assign({}, x, { id: uid(), seance_id: sid, ordre: i + 1 })));
           this.save(db);
         });
-        const seances = db.seances.filter(s => coach || s.publiee === 'oui').map(s => Object.assign({}, s, { exercices: db.exercices.filter(x => x.seance_id === s.id).sort((a, b) => a.ordre - b.ordre) })).sort((a, b) => a.date < b.date ? 1 : -1);
+        const seances = db.seances.filter(s => s.auteur ? s.auteur === me.email : (coach || s.publiee === 'oui')).map(s => Object.assign({}, s, { exercices: db.exercices.filter(x => x.seance_id === s.id).sort((a, b) => a.ordre - b.ordre) })).sort((a, b) => a.date < b.date ? 1 : -1);
         const out = { me, seances, results: db.resultats.filter(r => r.email === me.email), classement: demoClassement(db.resultats, db.eleves, me.email) };
         const ids = new Set(seances.map(x => x.id)), pren = {}; db.eleves.forEach(e => { pren[e.email] = e.prenom; });
         const ens = {}, add = (sid, email) => { if (!ids.has(sid)) return null; const g = ens[sid] || (ens[sid] = {}); return g[email] || (g[email] = { prenom: pren[email] || email, moi: email === me.email, email: coach ? email : '', sets: {} }); };
@@ -3002,13 +3006,14 @@ const Demo = {
       case 'enregistrerBiblio': need(); db.biblio = db.biblio || {}; db.biblio[data.cle] = data.valeur; this.save(db); return {};
       case 'deconnexion': return {};
       case 'enregistrerSeance': {
-        need(); const s = data.seance;
-        const o = { id: s.id, date: s.date, titre: s.titre, heure: s.heure || '', notes: s.notes || '', publiee: s.publiee === 'oui' || s.publiee === true ? 'oui' : 'non', modele_id: s.modele_id || '', cycle: String(num(s.cycle) || ''), maj_le: new Date().toISOString() };
+        const s = data.seance, ex0 = db.seances.find(x => x.id === s.id);
+        if (!coach) { if (ex0 && ex0.auteur !== me.email) throw this.err('Cette séance appartient au coach.'); s.auteur = me.email; s.publiee = 'non'; } else if (ex0 && ex0.auteur) throw this.err('Séance d’un élève.');
+        const o = { id: s.id, date: s.date, titre: s.titre, heure: s.heure || '', auteur: s.auteur || '', notes: s.notes || '', publiee: s.publiee === 'oui' || s.publiee === true ? 'oui' : 'non', modele_id: s.modele_id || '', cycle: String(num(s.cycle) || ''), maj_le: new Date().toISOString() };
         db.seances = db.seances.filter(x => x.id !== s.id).concat([o]);
         db.exercices = db.exercices.filter(x => x.seance_id !== s.id).concat(s.exercices.map((x, i) => ({ id: x.id, seance_id: s.id, ordre: i + 1, nom: x.nom, type: x.type, series: String(x.series), reps: String(x.reps || ''), charge: x.charge || '', repos: String(x.repos || 0), notes: x.notes || '', muscles: musclesOf(x), cycle: String(num(x.cycle) || ''), materiel: x.materiel || '', circuit: x.circuit ? (typeof x.circuit === 'string' ? x.circuit : JSON.stringify(x.circuit)) : '', alts: altsOf(x).join('|') })));
         this.save(db); return {};
       }
-      case 'supprimerSeance': need(); db.seances = db.seances.filter(x => x.id !== data.id); db.exercices = db.exercices.filter(x => x.seance_id !== data.id); this.save(db); return {};
+      case 'supprimerSeance': { const x0 = db.seances.find(x => x.id === data.id); if (!coach && (!x0 || x0.auteur !== me.email)) throw this.err('Réservé au coach.'); } db.seances = db.seances.filter(x => x.id !== data.id); db.exercices = db.exercices.filter(x => x.seance_id !== data.id); this.save(db); return {};
       case 'ajouterEleve': {
         need(); const email = String(data.email).toLowerCase(); const ex = db.eleves.find(e => e.email === email);
         if (ex) { ex.prenom = data.prenom; ex.actif = 'oui'; } else db.eleves.push({ email, prenom: data.prenom, role: 'eleve', actif: 'oui' });

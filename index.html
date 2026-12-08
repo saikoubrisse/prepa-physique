@@ -349,6 +349,17 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
+const APP_V = '2026-12-08-1';
+async function checkUpdate() {
+  if (DEMO || !/^https?:/.test(location.protocol)) return;
+  try {
+    const t = await (await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/const APP_V = '([^']+)'/);
+    if (m && m[1] !== APP_V && sessionStorage.getItem('pp_upd') !== m[1]) { sessionStorage.setItem('pp_upd', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash); }
+  } catch (e) {}
+}
+setTimeout(checkUpdate, 1500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 const P = DEMO ? 'ppdemo_' : 'pp_';
 
 /* ---------------- Outils ---------------- */

@@ -377,7 +377,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-36';
+const APP_V = '2026-12-08-37';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -702,27 +702,39 @@ const DEFAULT_LIB = [['Développé couché', 'charge', 'pectoraux,triceps,epaule
   ['Zercher squat', 'charge', 'quadriceps,fessiers,abdos,lombaires,biceps,trapezes'], ['Muscle-up', 'reps', 'dos,biceps,triceps,pectoraux,avant_bras'], ['L-sit', 'temps', 'abdos,triceps,quadriceps'],
   ['Dragon flag', 'reps', 'abdos,lombaires'], ['Human flag', 'temps', 'epaules,dos,abdos,avant_bras'], ['Skin the cat', 'reps', 'epaules,dos,abdos'], ['Pompes pseudo-planche', 'reps', 'pectoraux,epaules,triceps,avant_bras'], ['Extension de cou au harnais', 'charge', 'cou,trapezes'], ['Flexion de cou au harnais', 'charge', 'cou'], ['Flexion latérale de cou au harnais', 'charge', 'cou,trapezes'],
   ['Rotation de cou au harnais', 'charge', 'cou'], ['Isométrie de cou au harnais', 'charge', 'cou,trapezes'], ['Shrugs avec harnais de cou', 'charge', 'trapezes,cou,avant_bras']];
-const LIB_V = 9;
+const LIB_V = 10;
+const NEW_V9 = ['extension de cou au harnais', 'flexion de cou au harnais', 'flexion laterale de cou au harnais', 'rotation de cou au harnais', 'isometrie de cou au harnais', 'shrugs avec harnais de cou'];
 const DEFAULT_CIRCUITS = [{ nom: 'Circuit training', mode: 'circuit', cmode: 'temps', series: 6, travail: 45, repos: 15, trest: 15, cycle: 180 }, { nom: 'Tabata', mode: 'circuit', cmode: 'temps', series: 8, travail: 20, repos: 10, trest: 10, cycle: 180 }, { nom: 'Enchaînement', mode: 'circuit', cmode: 'reps', series: 4, travail: 45, repos: 0, trest: 0, cycle: 180 }];
 function fixCycles(list, gc) {
   let ch = false; (list || []).forEach(x => { if (num(x.cycle)) return; const c = num(gc) || (num(x.repos) === 150 ? 150 : 0); if (c) { x.cycle = String(c); x.repos = '0'; ch = true; } }); return ch;
 }
 function migrateLib() {
-  const b = biblio(); if ((LS.get('libV', 1)) >= LIB_V) return;
+  const b = biblio(), sv = num(uiCfg().libV), v = Math.max(sv, LS.get('libV', 1));
+  if (v >= LIB_V) { if (sv < LIB_V) saveUI({ libV: LIB_V }); LS.set('libV', LIB_V); return; }
   let ch = { exercices: false, cats: false };
-  if (!b.cats.some(c => c.id === 'calisthenie')) { const i = b.cats.findIndex(c => c.id === 'mobilite'); b.cats.splice(i < 0 ? b.cats.length : i, 0, { id: 'calisthenie', nom: 'Calisthénie' }); ch.cats = true; }
-  const fp = b.exercices.find(e => keyOf(e.nom) === 'full planche');
-  if (fp && !b.exercices.some(e => keyOf(e.nom) === 'planche')) { fp.nom = 'Planche'; ch.exercices = true; }
-  const nb = b.exercices.length; b.exercices = b.exercices.filter(e => !/^tuck (planche|front lever)$/.test(keyOf(e.nom))); if (b.exercices.length !== nb) ch.exercices = true;
-  const fw = b.exercices.find(e => keyOf(e.nom) === 'farmer walk' && e.type === 'temps');
-  if (fw) { Object.assign(fw, { nom: 'Farmer walk (trap bar)', type: 'charge', muscles: ['avant_bras', 'trapezes', 'abdos', 'fessiers', 'quadriceps', 'lombaires'], cat: 'muscu' }); ch.exercices = true; }
-  DEFAULT_LIB.forEach(([nom, type, m]) => { if (!b.exercices.some(e => keyOf(e.nom) === keyOf(nom))) { b.exercices.push({ id: uid(), nom, type, muscles: m.split(','), formatId: '', cat: CAT_DEF[keyOf(nom)] || (type === 'temps' ? 'cardio' : 'muscu') }); ch.exercices = true; } });
+  if (v < 8) {
+    if (!b.cats.some(c => c.id === 'calisthenie')) { const i = b.cats.findIndex(c => c.id === 'mobilite'); b.cats.splice(i < 0 ? b.cats.length : i, 0, { id: 'calisthenie', nom: 'Calisthénie' }); ch.cats = true; }
+    const fw = b.exercices.find(e => keyOf(e.nom) === 'farmer walk' && e.type === 'temps');
+    if (fw) { Object.assign(fw, { nom: 'Farmer walk (trap bar)', type: 'charge', muscles: ['avant_bras', 'trapezes', 'abdos', 'fessiers', 'quadriceps', 'lombaires'], cat: 'muscu' }); ch.exercices = true; }
+    b.formats.forEach(f => { if (f.mode !== 'circuit') return; if (f.nom === 'Circuit training' && num(f.trest) === 60 && num(f.series) === 4) { f.series = 6; f.trest = 15; } if (f.nom === 'Tabata' && !num(f.trest)) f.trest = 10; }); saveBiblio('formats');
+    if (!b.formats.some(f => f.mode === 'circuit')) { DEFAULT_CIRCUITS.forEach(f => b.formats.push(Object.assign({ id: uid() }, f))); saveBiblio('formats'); }
+    let mc = false; b.modeles.forEach(m => { if (fixCycles(m.exercices, m.cycle)) mc = true; if (num(m.cycle)) { m.cycle = 0; mc = true; } }); if (mc) saveBiblio('modeles');
+  }
+  if (v < 9) DEFAULT_LIB.filter(d => NEW_V9.includes(keyOf(d[0]))).forEach(([nom, type, m]) => { if (!b.exercices.some(e => keyOf(e.nom) === keyOf(nom))) { b.exercices.push({ id: uid(), nom, type, muscles: m.split(','), formatId: '', cat: 'muscu' }); ch.exercices = true; } });
+  if (v < 10) {
+    const used = new Set(); allResults().forEach(r => used.add(keyOf(r.exercice)));
+    S.data.seances.concat(b.modeles).forEach(s => (s.exercices || []).forEach(x => used.add(keyOf(x.nom))));
+    const defs = new Set(DEFAULT_LIB.map(d => keyOf(d[0]))), sig = e => e.type + '|' + (musclesOf(e) || []).slice().sort().join(',');
+    const nb = b.exercices.length;
+    const ts = e => parseInt(String(e.id || '').slice(0, 8), 36) || 0, t0 = Math.min(...b.exercices.map(ts).filter(x => x > 1e12));
+    b.exercices = b.exercices.filter(e => { const k = keyOf(e.nom); if (!defs.has(k) || NEW_V9.includes(k) || used.has(k)) return true;
+      if (isFinite(t0) && ts(e) > t0 + 60000) return false;
+      return !b.exercices.some(o => o !== e && !defs.has(keyOf(o.nom)) && sig(o) === sig(e)); });
+    if (b.exercices.length !== nb) ch.exercices = true;
+  }
+  let ec = false; b.exercices.forEach(e => { if (e.type === 'temps') { e.type = 'reps'; if (!e.materiel || e.materiel === 'aucun') e.materiel = 'aucun'; ec = true; } }); if (ec) ch.exercices = true;
   Object.keys(ch).forEach(k => { if (ch[k]) saveBiblio(k); });
-  let ec = false; b.exercices.forEach(e => { if (e.type === 'temps') { e.type = 'reps'; if (!e.materiel || e.materiel === 'aucun') e.materiel = 'aucun'; ec = true; } }); if (ec) saveBiblio('exercices');
-  b.formats.forEach(f => { if (f.mode !== 'circuit') return; if (f.nom === 'Circuit training' && num(f.trest) === 60 && num(f.series) === 4) { f.series = 6; f.trest = 15; } if (f.nom === 'Tabata' && !num(f.trest)) f.trest = 10; }); saveBiblio('formats');
-  if (!b.formats.some(f => f.mode === 'circuit')) { DEFAULT_CIRCUITS.forEach(f => b.formats.push(Object.assign({ id: uid() }, f))); saveBiblio('formats'); }
-  let mc = false; b.modeles.forEach(m => { if (fixCycles(m.exercices, m.cycle)) mc = true; if (num(m.cycle)) { m.cycle = 0; mc = true; } }); if (mc) saveBiblio('modeles');
-  LS.set('libV', LIB_V);
+  saveUI({ libV: LIB_V }); LS.set('libV', LIB_V);
 }
 const DEFAULT_FORMATS = [{ mode: 'cycle', series: 5, reps: '5', travail: 180, repos: 0 }, { mode: 'cycle', series: 4, reps: '10', travail: 120, repos: 0 }, { mode: 'series', series: 4, reps: '8', repos: 90 }, { mode: 'series', series: 5, reps: '5', repos: 120 }, { mode: 'series', series: 3, reps: '12', repos: 60 },
   { mode: 'series', series: 3, reps: 'max', repos: 90 }, { mode: 'cycle', series: 4, reps: '5', travail: 150, repos: 0 }, { mode: 'temps', series: 3, travail: 45, repos: 60 }, { mode: 'temps', series: 5, travail: 150, repos: 60 }];
@@ -2206,7 +2218,7 @@ const PAT_DEF = { 'shrugs avec harnais de cou': '', 'kettlebell swing': 'explo',
 const PAT_BEST = { hanche: ['souleve de terre', 'hip thrust', 'nordic curl', 'souleve de terre roumain'], jambes: ['squat', 'zercher squat', 'fentes bulgares', 'fentes'], tirage: ['tractions', 'rowing barre', 'rowing haltere'],
   poussee: ['developpe couche', 'dips', 'developpe militaire', 'pompes'], explo: ['kettlebell swing', 'squat saute', 'power snatch'] };
 function patOf(nom) {
-  const k = keyOf(nom); if (k in PAT_DEF) return PAT_DEF[k]; if (/suspension|hang|traction|pull/.test(k)) return 'tirage';
+  const k = keyOf(nom); if (k in PAT_DEF) return PAT_DEF[k]; if (/suspension|\bhang/.test(k)) return ''; if (/traction|pull-?up/.test(k)) return 'tirage';
   const e = libFind(nom) || { nom }, c = catOf(e);
   if (c === 'explo') return 'explo'; if (['cardio', 'combat', 'gainage', 'mobilite'].includes(c)) return '';
   const m = musclesOf(e)[0];

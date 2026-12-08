@@ -377,7 +377,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-39';
+const APP_V = '2026-12-08-41';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -433,7 +433,7 @@ function scoreLabel(type, s) {
 const TYPES = { charge: 'Avec charge', reps: 'Poids du corps', temps: 'En durée' };
 function targetLabel(x) {
   const parts = [], s = num(x.series);
-  const r = x.type === 'temps' ? (x.reps ? fmtTime(num(x.reps)) : '') : (x.reps || '');
+  const r = x.type === 'temps' ? (num(x.reps) ? fmtTime(num(x.reps)) : 'max') : (x.reps || '');
   if (s || r) parts.push((s || '?') + ' × ' + (r || '?'));
   if (x.charge) parts.push(/^\s*\d+([.,]\d+)?\s*$/.test(x.charge) ? fmtKg(num(x.charge)) + ' kg' + (plates(x, x.charge) ? ' (' + plates(x, x.charge) + ')' : '') : x.charge);
   if (num(x.cycle)) parts.push('cycle ' + fmtTime(num(x.cycle)));
@@ -702,7 +702,7 @@ const DEFAULT_LIB = [['Développé couché', 'charge', 'pectoraux,triceps,epaule
   ['Zercher squat', 'charge', 'quadriceps,fessiers,abdos,lombaires,biceps,trapezes'], ['Muscle-up', 'reps', 'dos,biceps,triceps,pectoraux,avant_bras'], ['L-sit', 'temps', 'abdos,triceps,quadriceps'],
   ['Dragon flag', 'reps', 'abdos,lombaires'], ['Human flag', 'temps', 'epaules,dos,abdos,avant_bras'], ['Skin the cat', 'reps', 'epaules,dos,abdos'], ['Pompes pseudo-planche', 'reps', 'pectoraux,epaules,triceps,avant_bras'], ['Extension de cou au harnais', 'charge', 'cou,trapezes'], ['Flexion de cou au harnais', 'charge', 'cou'], ['Flexion latérale de cou au harnais', 'charge', 'cou,trapezes'],
   ['Rotation de cou au harnais', 'charge', 'cou'], ['Isométrie de cou au harnais', 'charge', 'cou,trapezes'], ['Shrugs avec harnais de cou', 'charge', 'trapezes,cou,avant_bras']];
-const LIB_V = 10;
+const LIB_V = 11;
 const NEW_V9 = ['extension de cou au harnais', 'flexion de cou au harnais', 'flexion laterale de cou au harnais', 'rotation de cou au harnais', 'isometrie de cou au harnais', 'shrugs avec harnais de cou'];
 const DEFAULT_CIRCUITS = [{ nom: 'Circuit training', mode: 'circuit', cmode: 'temps', series: 6, travail: 45, repos: 15, trest: 15, cycle: 180 }, { nom: 'Tabata', mode: 'circuit', cmode: 'temps', series: 8, travail: 20, repos: 10, trest: 10, cycle: 180 }, { nom: 'Enchaînement', mode: 'circuit', cmode: 'reps', series: 4, travail: 45, repos: 0, trest: 0, cycle: 180 }];
 function fixCycles(list, gc) {
@@ -732,7 +732,14 @@ function migrateLib() {
       return !b.exercices.some(o => o !== e && !defs.has(keyOf(o.nom)) && sig(o) === sig(e)); });
     if (b.exercices.length !== nb) ch.exercices = true;
   }
-  let ec = false; b.exercices.forEach(e => { if (e.type === 'temps') { e.type = 'reps'; if (!e.materiel || e.materiel === 'aucun') e.materiel = 'aucun'; ec = true; } }); if (ec) ch.exercices = true;
+  if (v < 11) {
+    const H = new Set(['planche', 'full planche', 'front lever', 'back lever', 'handstand', 'l-sit', 'human flag', 'hanging', 'dead hang', 'suspension barre (dead hang)', 'dips hold', 'maintien aux dips (support hold)', 'deep squat', 'asian squat (squat profond)']);
+    b.exercices.forEach(e => { if (H.has(keyOf(e.nom)) && e.type === 'reps') { e.type = 'temps'; ch.exercices = true; } });
+    const fx = x => { if (H.has(keyOf(x.nom)) && x.type === 'reps') { x.type = 'temps'; x.reps = ''; x.charge = ''; return true; } return false; };
+    S.data.seances.forEach(s => { if (s.date >= today() && s.exercices.map(fx).some(Boolean)) saveSeanceObj(s); });
+    let mc = false; b.modeles.forEach(m => (m.exercices || []).forEach(x => { if (fx(x)) mc = true; })); if (mc) saveBiblio('modeles');
+    if (DRAFT && (DRAFT.exercices || []).map(fx).some(Boolean)) persistUI();
+  }
   Object.keys(ch).forEach(k => { if (ch[k]) saveBiblio(k); });
   saveUI({ libV: LIB_V }); LS.set('libV', LIB_V);
 }
@@ -937,23 +944,24 @@ function applyFacon(it, v) {
 }
 function itemQuick(it, o) {
   o = o || {};
-  const C = o.circ, isT = it.type === 'temps', F = exoFormats().filter(f => o.facon === 'cycle' ? f.mode === 'cycle' : o.facon === 'series' ? f.mode !== 'cycle' : true);
+  const C = o.circ, isT = it.type === 'temps', ctT = C && C.mode === 'temps', F = exoFormats().filter(f => o.facon === 'cycle' ? f.mode === 'cycle' : o.facon === 'series' ? f.mode !== 'cycle' : true);
   openForm({
     title: it.nom, saveLabel: 'OK',
-    vals: { facon: num(it.cycle) || !num(it.repos) ? 'cycle' : 'series', cyc: num(it.cycle) || 150, materiel: matOf(it), nopoids: it.type === 'reps' && matOf(it) !== 'lest', poids: num(it.charge), reps: num(it.reps) || (isT || (o.circ && o.circ.mode === 'temps') ? 0 : 5), duree: isT ? num(it.reps) || 45 : 45, series: num(it.series) || 4, repos: num(it.repos) || 90, preset: '' },
-    fields: [].concat(isT ? (C && C.mode === 'temps' ? [] : [
-      { k: 'duree', type: 'step', label: 'Durée', step: 15, min: 5, time: true }
-    ]) : [
+    vals: { facon: num(it.cycle) || !num(it.repos) ? 'cycle' : 'series', cyc: num(it.cycle) || 150, materiel: matOf(it), nopoids: isT || (it.type === 'reps' && matOf(it) !== 'lest'), mesure: isT ? 'temps' : 'reps', poids: num(it.charge), reps: num(it.reps) || (isT || (o.circ && o.circ.mode === 'temps') ? 0 : 5), duree: isT ? num(it.reps) : 0, series: num(it.series) || 4, repos: num(it.repos) || 90, preset: '' },
+    fields: [].concat([
       { k: 'nopoids', type: 'toggle', label: 'Sans poids' },
+      { k: 'mesure', type: 'chips', label: 'Mesure', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => v.nopoids },
       { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => !v.nopoids },
       { k: 'poids', type: 'step', label: 'Poids total', step: 2.5, unit: 'kg', when: v => !v.nopoids },
       { k: '_pl', type: 'calc', fn: v => plates({ nom: it.nom, materiel: v.materiel }, v.poids), when: v => !v.nopoids },
-      { k: 'reps', type: 'step', label: C && C.mode === 'temps' ? 'Répétitions (objectif, facultatif)' : 'Répétitions', step: 1, min: 0, unit: 'reps' }
+      { k: 'reps', type: 'step', label: ctT ? 'Répétitions (objectif, facultatif)' : 'Répétitions', step: 1, min: 0, unit: 'reps', when: v => !(v.nopoids && v.mesure === 'temps') },
+      { k: 'duree', type: 'step', label: 'Durée visée (0 = le plus longtemps possible)', step: 5, min: 0, time: true, when: v => v.nopoids && v.mesure === 'temps' && !ctT }
     ]).concat(C ? [] : o.facon ? FACON_FIELDS.filter(f => f.k !== 'facon') : FACON_FIELDS),
     onSave: v => {
-      if (isT) { it.type = 'temps'; it.reps = String(v.duree); it.charge = ''; }
+      const T = v.nopoids && v.mesure === 'temps';
+      if (T) { it.type = 'temps'; it.reps = num(v.duree) ? String(v.duree) : ''; it.charge = ''; it.materiel = 'aucun'; }
       else { it.type = v.nopoids ? 'reps' : (v.materiel === 'lest' ? 'reps' : 'charge'); it.charge = v.nopoids ? '' : String(v.poids || ''); it.reps = String(Math.max(0, Math.round(v.reps))); it.materiel = v.nopoids ? 'aucun' : v.materiel; }
-      if (C) { if (C.mode === 'temps' && !isT && !num(v.reps)) it.reps = ''; setCirc([it], C); } else applyFacon(it, v);
+      if (C) { if (C.mode === 'temps' && !T && !num(v.reps)) it.reps = ''; setCirc([it], C); } else applyFacon(it, v);
       delete it.formatId; haptic(); if (o.onSave) o.onSave(it);
     },
     onDelete: o.onCancelRemove || null, delLabel: 'Retirer'
@@ -1721,7 +1729,7 @@ function vScores(sid) {
       <input class="tin big" data-sc="${esc(x.id)}" data-f="reps" inputmode="numeric" value="${v.reps || ''}" placeholder="${ph.reps || '0'}"><i>reps</i></div>
       ${x.type === 'charge' ? `<div class="plates" style="margin:8px 0 0" id="pl-${esc(x.id)}">${plates(x, v.poids || ph.poids) ? '= ' + plates(x, v.poids || ph.poids) : ''}</div>` : ''}`;
     return `<div class="card ${v.on ? '' : 'off'}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${targetHTML(x, !!circOf(x))}</div>
-      <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : 'ghost'} sc1 ${POP === 'sc:' + x.id ? 'pop' : ''}" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? '✓ Validé · Annuler' : 'Valider'}</button>` : ''}</div>`;
+      <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : 'ghost'} sc1 ${POP === 'sc:' + x.id ? 'pop' : ''}" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? 'Annuler la validation' : 'Valider'}</button>` : ''}</div>`;
   }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <h1 class="h1">Mes performances</h1>
@@ -1810,7 +1818,7 @@ function vExo(sid, eid) {
     ${x.notes ? `<div class="card note" style="margin-top:10px">${esc(x.notes)}</div>` : ''}
     <div class="card">${prev ? `<div class="prevline">Dernière fois : ${prev.map(r => esc(setLabel(r))).join(' · ')}</div>` : ''}${inputs}</div>
     ${cycBtn}
-    <button class="btn big ${val ? 'ok' : 'ghost'} ${POP === 'exo' ? 'pop' : ''}" data-act="exoVal" id="exoval">${val ? '✓ Validé · Annuler' : 'Valider'}</button>
+    <button class="btn big ${val ? 'ok' : 'ghost'} ${POP === 'exo' ? 'pop' : ''}" data-act="exoVal" id="exoval">${val ? 'Annuler la validation' : 'Valider'}</button>
     ${num(x.cycle) ? '' : `<div class="reposrow"><button class="mini" data-act="reposAdj" data-d="-15" aria-label="moins de repos">−</button>
       <button class="reposgo" data-act="reposGo">Repos<b id="rp">${fmtTime(W.repos)}</b></button>
       <button class="mini" data-act="reposAdj" data-d="15" aria-label="plus de repos">+</button></div>`}`;
@@ -2420,26 +2428,30 @@ function vLibExos() {
 }
 function libExoForm(id, after) {
   const b = biblio(), e = id && b.exercices.find(x => x.id === id), isNew = !e;
-  openForm({ title: isNew ? 'Nouvel exercice' : e.nom, vals: { materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? e.type : 'charge', cat: e ? catOf(e) : 'muscu', muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '' },
+  openForm({ title: isNew ? 'Nouvel exercice' : e.nom, vals: { materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', cat: e ? catOf(e) : 'muscu', muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '' },
     fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew }, { k: '_bp', type: 'bodyprev' }, { k: 'cat', type: 'chips', label: 'Catégorie', opts: b.cats.map(c => [c.id, c.nom]) },
       { k: 'type', type: 'chips', label: 'Type', opts: [['charge', 'Avec charge'], ['reps', 'Poids du corps']] },
+      { k: 'mesure', type: 'chips', label: 'Mesure', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => v.type !== 'charge' },
       { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => v.type === 'charge' },
       { k: 'muscles', type: 'multi', label: 'Muscles travaillés', opts: MUSCLES }],
     onSave: v => {
       const nom = String(v.nom || '').trim(); if (!nom) { toast('Donne un nom'); return false; }
       if (b.exercices.some(x => x !== e && keyOf(x.nom) === keyOf(nom))) { toast('Cet exercice existe déjà'); return false; }
-      const old = e ? { nom: e.nom, muscles: (e.muscles || []).join(','), materiel: matOf(e) } : null;
-      const o = Object.assign(e || { id: uid() }, { nom, type: v.type, cat: v.cat, muscles: v.muscles || [], formatId: '', materiel: v.type === 'temps' ? 'aucun' : v.materiel });
+      const old = e ? { nom: e.nom, muscles: (e.muscles || []).join(','), materiel: matOf(e), type: e.type } : null;
+      const ty = v.type === 'charge' ? 'charge' : v.mesure === 'temps' ? 'temps' : 'reps';
+      const o = Object.assign(e || { id: uid() }, { nom, type: ty, cat: v.cat, muscles: v.muscles || [], formatId: '', materiel: v.type === 'charge' ? v.materiel : 'aucun' });
       if (isNew) b.exercices.push(o);
-      else if (old.nom !== o.nom || old.muscles !== o.muscles.join(',') || old.materiel !== o.materiel) propagateExo(old, o);
+      else if (old.nom !== o.nom || old.muscles !== o.muscles.join(',') || old.materiel !== o.materiel || old.type !== o.type) propagateExo(old, o);
       saveBiblio('exercices'); haptic(); render(); if (after) after(o);
     },
     onDelete: isNew ? null : () => { b.exercices = b.exercices.filter(x => x !== e); saveBiblio('exercices'); render(); }, delLabel: 'Supprimer l’exercice' });
 }
 function propagateExo(old, o) {
   const k = keyOf(old.nom), matCh = old.materiel !== o.materiel;
-  const fix = x => { if (keyOf(x.nom) !== k) return false; x.nom = o.nom; x.muscles = o.muscles.slice(); if (matCh && (!x.materiel || x.materiel === old.materiel)) x.materiel = o.materiel; return true; };
-  let n = 0; S.data.seances.forEach(s => s.exercices.forEach(x => { if (fix(x)) n++; }));
+  const tyCh = old.type && old.type !== o.type;
+  const fix = x => { if (keyOf(x.nom) !== k) return false; x.nom = o.nom; x.muscles = o.muscles.slice(); if (matCh && (!x.materiel || x.materiel === old.materiel)) x.materiel = o.materiel;
+    if (tyCh && (o.type === 'temps' || x.type === 'temps')) { x.type = o.type; x.reps = o.type === 'temps' ? '' : '5'; x.charge = ''; } return true; };
+  let n = 0; S.data.seances.forEach(s => { let hit = false; s.exercices.forEach(x => { if (fix(x)) { n++; hit = true; } }); if (hit && tyCh && s.date >= today()) saveSeanceObj(s); });
   const b = biblio(); let mc = false; b.modeles.forEach(m => m.exercices.forEach(x => { if (fix(x)) mc = true; })); if (mc) saveBiblio('modeles');
   if (DRAFT) DRAFT.exercices.forEach(fix);
   if (old.nom !== o.nom) (S.data.results || []).forEach(r => { if (keyOf(r.exercice) === k) r.exercice = o.nom; });

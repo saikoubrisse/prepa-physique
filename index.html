@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-78';
+const APP_V = '2026-12-08-79';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -442,12 +442,14 @@ function scoreLabel(type, s) {
   if (type === 'temps') return fmtTime(s);
   return Math.round(s) + ' reps';
 }
+let HIDEKG = false;
+const ownS = s => !!s && (s.libre || canEditS(s));
 const TYPES = { charge: 'Avec charge', reps: 'Poids du corps', temps: 'En durée' };
 function targetLabel(x) {
   const parts = [], s = num(x.series);
   const r = x.type === 'temps' ? (num(x.reps) ? fmtTime(num(x.reps)) : 'max') : (x.reps || '');
   if (s || r) parts.push((s || '?') + ' × ' + (r || '?'));
-  if (x.charge) parts.push(/^\s*\d+([.,]\d+)?\s*$/.test(x.charge) ? fmtKg(num(x.charge)) + ' kg' + (plates(x, x.charge) ? ' (' + plates(x, x.charge) + ')' : '') : x.charge);
+  if (x.charge && !HIDEKG) parts.push(/^\s*\d+([.,]\d+)?\s*$/.test(x.charge) ? fmtKg(num(x.charge)) + ' kg' + (plates(x, x.charge) ? ' (' + plates(x, x.charge) + ')' : '') : x.charge);
   if (num(x.cycle)) parts.push('cycle ' + fmtTime(num(x.cycle)));
   else if (num(x.repos)) parts.push('repos ' + fmtTime(num(x.repos)));
   return parts.join(' · ');
@@ -460,7 +462,8 @@ function targetHTML(x, inC) {
   else if (cyc) l1 = (s || '?') + ' cycle' + (s > 1 ? 's' : '') + ' de ' + fmtTime(cyc) + (r ? ' · ' + r : '');
   else if (s || r) l1 = (s || '?') + ' série' + (s > 1 ? 's' : '') + (r ? ' × ' + r : '') + (rep ? ' · repos ' + fmtTime(rep) : '');
   let l2 = '';
-  if (x.charge && /^\s*\d+([.,]\d+)?\s*$/.test(x.charge) && num(x.charge) > 0) {
+  if (HIDEKG) l2 = '';
+  else if (x.charge && /^\s*\d+([.,]\d+)?\s*$/.test(x.charge) && num(x.charge) > 0) {
     const pl = plates(x, x.charge), m = matOf(x);
     l2 = '<b>' + fmtKg(num(x.charge)) + ' kg</b>' + (pl ? '<span>' + esc(pl) + '</span>' : m === 'lest' ? '<span>Ceinture de lest</span>' : '');
   } else if (x.charge) l2 = '<b>' + esc(x.charge) + '</b>';
@@ -484,17 +487,21 @@ function toast(msg, ms) {
 
 /* ---------------- Son, vibration, écran allumé ---------------- */
 let AC = null;
-try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+function audType() { try { return TC.loud ? 'playback' : 'ambient'; } catch (e) { return LS.get('loud', false) ? 'playback' : 'ambient'; } }
+function setAudType() { try { if (navigator.audioSession && navigator.audioSession.type !== audType()) navigator.audioSession.type = audType(); } catch (e) {} }
+setAudType();
 function unlockAudio() {
   try {
-    if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient';
+    setAudType();
     if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-    if (AC.state !== 'running') AC.resume();
-    if (!AC._primed) { AC._primed = true; const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); src.start(0); }
+    if (AC.state !== 'running') {
+      AC.resume().catch(() => {});
+      const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); src.start(0);
+    }
     loadSounds();
   } catch (e) {}
 }
-document.addEventListener('pointerdown', () => unlockAudio(), { capture: true, passive: true });
+['pointerdown', 'pointerup', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, () => unlockAudio(), { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && AC && AC.state !== 'running') AC.resume().catch(() => {}); });
 function beep(freq, dur, vol) {
   if (!AC) return;
@@ -526,6 +533,7 @@ function loadSounds() {
   ['bell', 'end', 'clapper'].forEach(k => fetch('sons/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { SND[k] = buf; }).catch(() => {}));
 }
 function playSnd(k, vol) {
+  if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} }
   if (!AC || !SND[k]) return false;
   try { const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = SND[k]; g.gain.value = vol || 1; src.connect(g); g.connect(AC.destination); src.start(); return true; } catch (e) { return false; }
 }
@@ -1377,7 +1385,9 @@ function render() {
   const r = parts[0] || 'seances';
   if (DRAFT && DRAFT.existing && r !== 'composer') drAutoSave();
   let html = '', tab = r;
+  HIDEKG = false;
   try {
+    if (r === 'circ') { html = vCirc(parts[1], parts[2]); tab = 'seances'; } else
     if (r === 'seance') { html = vSeance(parts[1]); tab = 'seances'; }
     else if (r === 'exo') { html = vExo(parts[1], parts[2]); tab = 'seances'; }
     else if (r === 'scores') { html = vScores(parts[1]); tab = 'seances'; }
@@ -1597,11 +1607,12 @@ function lastSession(x, excludeSid) {
 function isMine(s) { return !!(s && s.auteur && S.data.me && s.auteur === S.data.me.email); }
 function isEleveS(s) { return !!(s && s.auteur && !isMine(s)); }
 function canEditS(s) { return s.libre ? s.date === today() : isCoach() ? !isEleveS(s) : isMine(s); }
-function currentSeance() { const p = (location.hash || '').replace(/^#\/?/, '').split('/').map(decodeURIComponent); return p[0] === 'seance' || p[0] === 'exo' ? findSeance(p[1]) : null; }
+function currentSeance() { const p = (location.hash || '').replace(/^#\/?/, '').split('/').map(decodeURIComponent); return p[0] === 'seance' || p[0] === 'exo' || p[0] === 'circ' ? findSeance(p[1]) : null; }
 function vSeance(id) {
   const s = findSeance(id);
   if (!s) return '<a class="back" href="#/seances">Séances</a><div class="empty">Séance introuvable.</div>';
-  const can = canEditS(s), ed = EDIT === 'seance' && can;
+  const can = canEditS(s), ed = EDIT === 'seance' && can, own = ownS(s);
+  HIDEKG = !own;
   const R = allResults();
   const G = groupe(s.id), others = G.filter(p => !p.moi), isIn = !s.libre && joined(s);
   let next = null, any = false;
@@ -1616,15 +1627,14 @@ function vSeance(id) {
     const card = `<a class="card exo ${done ? 'done' : ''}" ${can ? `data-lpe="exForm" data-i="${i}"` : ''} href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}">
       <div class="num">${done ? '✓' : i + 1}</div>
       <div class="body"><div class="title">${esc(mine.length ? effX(s, x).nom : x.nom)}</div>
-      ${mine.length ? `<div class="sets">${mine.map(r => esc(setLabel(r))).join(' · ')}</div>` : targetHTML(x, !!circOf(x)) + altBlocks(x, !!circOf(x))}</div>
+      ${targetHTML(x, !!circOf(x)) + altBlocks(x, !!circOf(x))}</div>
       <div class="chev">›</div></a>`;
     return can ? swipe(card, 'exSwipe', `data-i="${i}"`) : card;
   });
   const cards = ed ? cardA.join('') : groupItems(s.exercices).map((g, k) => {
     if (!g.c) return cardA[g.i].replace(/<div class="num">(\d+)<\/div>/, '<div class="num">' + (k + 1) + '</div>');
-    return `<div class="circ"><div class="circh"><div class="num">${k + 1}</div><div class="grow"><b>${esc(circTitle(g.c))}</b><div class="tg1">${esc(circLabel(g.c, g.items.length))}</div></div></div>
-      ${g.items.map((it, j) => cardA[it.i].replace(/<div class="num">(\d+)<\/div>/, '<div class="num">' + 'ABCDEFGHIJKL'.charAt(j) + '</div>')).join('')}
-      <button class="btn ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}" style="margin:6px 0 0">${RD.run ? 'Timer en cours' : 'Démarrer'}</button></div>`;
+    return `<div class="circ"><a class="circh" href="#/circ/${encodeURIComponent(s.id)}/${encodeURIComponent(g.c.id)}" style="color:inherit;text-decoration:none"><div class="num">${k + 1}</div><div class="grow"><b>${esc(circTitle(g.c))}</b><div class="tg1">${esc(circLabel(g.c, g.items.length))}</div></div><div class="chev">›</div></a>
+      ${g.items.map((it, j) => cardA[it.i].replace(/<div class="num">(\d+)<\/div>/, '<div class="num">' + 'ABCDEFGHIJKL'.charAt(j) + '</div>')).join('')}</div>`;
   }).join('');
   const target = next || s.exercices[0];
   const addForm = s.libre && s.date === today() && !ed ? `<h3>Ajouter un exercice</h3><div class="wrapchips">${biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(e => `<button class="chip" data-act="libreAdd" data-id="${esc(e.id)}" ${isCoach() ? 'data-lpe="libExoForm"' : ''}>${esc(e.nom)}</button>`).join('')}<button class="chip addtile" data-act="exForm" data-i="-1">＋ Autre</button></div>` : '';
@@ -1639,11 +1649,26 @@ function vSeance(id) {
     ${cards || (s.libre || can ? '' : '<div class="empty">Pas encore d’exercice dans cette séance.</div>')}
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
-    ${s.exercices.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
+    ${own && s.exercices.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     ${target && !s.libre && !ed ? (isIn ? `<a class="btn big" href="#/scores/${encodeURIComponent(s.id)}">✏️ ${any ? 'Modifier mes performances' : 'Noter mes performances'}</a>`
       : `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/scores/${encodeURIComponent(s.id)}">Rejoindre la séance</button>`) : ''}
     ${can && !s.libre && !ed ? `<button class="btn ghost" data-act="editSeanceFull" data-id="${esc(s.id)}">✎ Modifier la séance</button>` : ''}
     ${can && s.exercices.length && !ed ? lpHint(TIP) : ''}`;
+}
+function vCirc(sid, gid) {
+  const s = findSeance(sid);
+  if (!s) return '<a class="back" href="#/seances">Séances</a><div class="empty">Séance introuvable.</div>';
+  const own = ownS(s); HIDEKG = !own;
+  const g = groupItems(s.exercices).find(g => g.c && g.c.id === gid);
+  const back = `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>`;
+  if (!g) return back + '<div class="empty">Circuit introuvable.</div>';
+  const R = allResults();
+  const items = g.items.map((it, j) => { const x = it.x, mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x.id), N = num(x.series), done = N > 0 ? mine.length >= N : mine.length > 0;
+    return `<a class="card exo ${done ? 'done' : ''}" href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}"><div class="num">${done ? '✓' : 'ABCDEFGHIJKL'.charAt(j)}</div><div class="body"><div class="title">${esc(mine.length ? effX(s, x).nom : x.nom)}</div>${targetHTML(x, true) + altBlocks(x, true)}</div><div class="chev">›</div></a>`; }).join('');
+  return `${back}<h1 class="h1">${esc(circTitle(g.c))}</h1>
+    <div class="sub">${esc(circLabel(g.c, g.items.length))}<span class="dur">≈ ${fmtDur(circDur(g.c, g.items.length))}</span></div>
+    ${items}
+    ${own ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}`;
 }
 function exoDatalist() {
   const names = [...new Set(biblio().exercices.map(e => e.nom).concat(S.data.seances.flatMap(s => s.exercices.map(x => x.nom)), allResults().map(r => r.exercice)))].sort((a, b) => a.localeCompare(b, 'fr'));
@@ -1849,20 +1874,20 @@ function reorderExos(order) {
 let SC = null;
 function initSC(s) {
   if (SC && SC.sid === s.id) return;
-  const R = allResults();
+  const R = allResults(), own = ownS(s);
   SC = { sid: s.id, v: {} };
   s.exercices.forEach(x0 => { const x = effX(s, x0);
     const mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x.id);
     const b = mine.length ? bestOf(mine, x.type) : null;
-    const ls = lastSet(x.nom);
+    const ls = lastSet(x.nom), pv = pvGet(s.id, x.id) || {}, has = k => pv[k] !== undefined;
     SC.v[x.id] = b ? { poids: num(b.poids), reps: num(b.reps), duree: num(b.duree), had: true, on: true }
-      : { poids: lastWeight(x.nom) || num(x.charge) || '', reps: parseInt(x.reps, 10) || (ls ? num(ls.reps) : '') || 5, duree: x.type === 'temps' ? (num(x.reps) || (ls ? num(ls.duree) : 0)) : '', had: false, on: true };
+      : { poids: has('poids') ? pv.poids : own ? (lastWeight(x.nom) || num(x.charge) || '') : '', reps: has('reps') ? pv.reps : parseInt(x.reps, 10) || (ls ? num(ls.reps) : '') || 5, duree: has('duree') ? pv.duree : x.type === 'temps' ? (num(x.reps) || (ls ? num(ls.duree) : 0)) : '', had: false, on: true };
   });
 }
 function vScores(sid) {
   const s = findSeance(sid);
   if (!s) return '<a class="back" href="#/seances">Séances</a><div class="empty">Séance introuvable.</div>';
-  initSC(s);
+  initSC(s); HIDEKG = !ownS(s);
   const rows = s.exercices.map(x0 => { const x = effX(s, x0);
     const v = SC.v[x.id], t = targetLabel(x);
     let inp;
@@ -1872,12 +1897,12 @@ function vScores(sid) {
     else inp = `<div class="screw">${x.type === 'charge' || matOf(x) === 'lest' ? `<input class="tin big" data-sc="${esc(x.id)}" data-f="poids" inputmode="decimal" value="${kg(v.poids)}" placeholder="${kg(ph.poids) || '0'}"><i>kg ×</i>` : ''}
       <input class="tin big" data-sc="${esc(x.id)}" data-f="reps" inputmode="numeric" value="${v.reps || ''}" placeholder="${ph.reps || '0'}"><i>reps</i></div>
       ${x.type === 'charge' ? `<div class="plates" style="margin:8px 0 0" id="pl-${esc(x.id)}">${plates(x, v.poids || ph.poids) ? '= ' + plates(x, v.poids || ph.poids) : ''}</div>` : ''}`;
-    return `<div class="card ${v.on ? '' : 'off'}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${altChips(s, x0, allResults().some(r => r.seance_id === s.id && r.exercice_id === x0.id))}${targetHTML(x, !!circOf(x))}</div>
+    return `<div class="card ${v.on ? '' : 'off'}" id="scc-${esc(x0.id)}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${altChips(s, x0, allResults().some(r => r.seance_id === s.id && r.exercice_id === x0.id))}${targetHTML(x, !!circOf(x))}</div>
       <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : 'ghost'} sc1 ${POP === 'sc:' + x.id ? 'pop' : ''}" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? 'Annuler la validation' : 'Valider'}</button>` : ''}</div>`;
   }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <h1 class="h1">Mes performances</h1>
-    ${rows}<button class="btn big" data-act="saveScores">Tout enregistrer</button>`;
+    ${rows}<button class="btn big" data-act="saveScores">Tout valider</button>`;
 }
 async function saveScores(only) {
   const s = findSeance(SC.sid); if (!s) return;
@@ -1910,6 +1935,9 @@ async function saveScores(only) {
 
 /* ---------------- Exercice (mode séance) ---------------- */
 let W = null;
+function pvAll() { return LS.get('prevu', {}) || {}; }
+function pvGet(sid, eid) { const m = pvAll()[(S.data.me || {}).email || ''] || {}; return m[sid + '|' + eid] || null; }
+function pvSet(sid, eid, patch) { const all = pvAll(), em = (S.data.me || {}).email || '', m = all[em] = all[em] || {}; m[sid + '|' + eid] = Object.assign({}, m[sid + '|' + eid], patch); LS.set('prevu', all); }
 const parseKg = c => /^\s*\d+([.,]\d+)?\s*(kg)?\s*$/i.test(c || '') ? num(c) : 0;
 function initW(s, x) {
   if (W && W.sid === s.id && W.eid === x.id) return;
@@ -1919,11 +1947,12 @@ function initW(s, x) {
   const pr = prev[Math.min(mine.length, prev.length - 1)];
   const tgt = parseInt(x.reps, 10) || (x.type === 'temps' ? 0 : 5);
   const reposPerso = LS.get('repos', {})[keyOf(x.nom)];
+  const pv = pvGet(s.id, x.id), own = ownS(s);
   W = {
     sid: s.id, eid: x.id,
-    poids: last ? num(last.poids) : pr ? num(pr.poids) : parseKg(x.charge),
-    reps: last ? num(last.reps) : tgt || (pr ? num(pr.reps) : 0),
-    duree: last ? num(last.duree) : (x.type === 'temps' && num(x.reps)) ? num(x.reps) : pr ? num(pr.duree) : 30,
+    poids: last ? num(last.poids) : pv && pv.poids !== undefined && pv.poids !== '' ? num(pv.poids) : !own ? 0 : pr ? num(pr.poids) : parseKg(x.charge),
+    reps: last ? num(last.reps) : pv && pv.reps !== undefined && pv.reps !== '' ? num(pv.reps) : tgt || (pr ? num(pr.reps) : 0),
+    duree: last ? num(last.duree) : pv && pv.duree !== undefined && pv.duree !== '' ? num(pv.duree) : (x.type === 'temps' && num(x.reps)) ? num(x.reps) : pr ? num(pr.duree) : 30,
     repos: reposPerso != null ? reposPerso : (num(x.repos) || 90)
   };
 }
@@ -1936,7 +1965,7 @@ function stepper(label, f, val, unit, step, small) {
 function vExo(sid, eid) {
   const s = findSeance(sid), x = findExo(s, eid);
   if (!s || !x) return '<a class="back" href="#/seances">Séances</a><div class="empty">Exercice introuvable.</div>';
-  initW(s, x);
+  initW(s, x); const own = ownS(s); HIDEKG = !own;
   const raw = s.exercices.find(e => e.id === x.id), idx = s.exercices.indexOf(raw), N = num(x.series);
   const mine = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).sort(bySerie);
   const pendingIds = new Set(S.pending.map(p => p.id));
@@ -1950,10 +1979,10 @@ function vExo(sid, eid) {
   else if (x.type === 'reps') inputs = stepper('Répétitions', 'reps', W.reps, 'reps', 1) + stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5, true);
   else inputs = `<div class="chronobox"><div class="h" id="ic-h">${num(x.reps) ? 'Objectif ' + fmtTime(num(x.reps)) : 'Chrono'}</div><div class="t" id="ic-t">${fmtTime(IC.run ? IC.el : 0)}</div>
       <button class="btn ${IC.run ? 'ghost' : 'ok'}" data-act="inlineChrono" id="ic-b">${IC.run ? '■ Stop' : '▶ Lancer le chrono'}</button>
-      ${N > mine.length && num(x.reps) ? `<button class="btn ghost" data-act="exoRounds">Démarrer · ${N - mine.length} série${N - mine.length > 1 ? 's' : ''} de ${fmtTime(num(x.reps))}</button>` : ''}</div>` + stepper('Durée tenue', 'duree', W.duree, 's', 5, true);
+      ${own && N > mine.length && num(x.reps) ? `<button class="btn ghost" data-act="exoRounds">Démarrer · ${N - mine.length} série${N - mine.length > 1 ? 's' : ''} de ${fmtTime(num(x.reps))}</button>` : ''}</div>` + stepper('Durée tenue', 'duree', W.duree, 's', 5, true);
 
   const t = targetLabel(x);
-  const cycBtn = num(x.cycle) ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="exoCycle" style="margin-top:12px">${RD.run ? 'Timer en cours' : 'Démarrer · ' + Math.max(1, N) + ' cycle' + (N > 1 ? 's' : '') + ' de ' + fmtTime(num(x.cycle))}</button>` : '';
+  const cycBtn = own && num(x.cycle) ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="exoCycle" style="margin-top:12px">${RD.run ? 'Timer en cours' : 'Démarrer · ' + Math.max(1, N) + ' cycle' + (N > 1 ? 's' : '') + ' de ' + fmtTime(num(x.cycle))}</button>` : '';
   const val = mine.length > 0;
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <div class="kicker">${idx + 1} / ${s.exercices.length}</div>
@@ -2265,7 +2294,8 @@ function vTimer() {
   const tgl = '';
   const opts = `<div class="card tcopts" style="padding:4px 16px">
       <div class="crow"><b style="font-size:15px">Préparation</b>${TC.prep ? `<span class="tcprep">${tfield('tc', 'prepSec', TC.prepSec)}</span>` : ''}<button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
-      <div class="crow"><b style="font-size:15px">Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div></div>`;
+      <div class="crow"><b style="font-size:15px">Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>
+      <div class="crow"><b style="font-size:15px">Son même en silencieux</b><button class="tog ${TC.loud ? 'on' : ''}" data-act="tcTog" data-k="loud"></button></div></div>`;
   if (TC.kind === 'circuit') return `<h1 class="h1">Timer</h1>${seg}${opts}
     <div class="card tccard" style="padding:4px 16px">
       ${tim('cw', 'Travail', 5)}${tim('cr', 'Repos', 5)}${cnt('cn', 'Nombre d’exos par boucle')}${cnt('cs', 'Séries')}
@@ -2808,11 +2838,19 @@ const ACT = {
     const mine = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id);
     if (mine.length && !W.chg) { exoResult(s, x, null); toast('Validation annulée'); POP = 'exo'; render(); return; }
     if (!(W.reps > 0)) return toast('Indique le nombre de répétitions');
-    exoResult(s, x, { poids: W.poids, reps: W.reps }); W.chg = false; toast('Validé'); POP = 'exo'; render(); },
+    if (x.type === 'charge' && !(W.poids > 0)) return toast('Indique le poids');
+    exoResult(s, x, { poids: W.poids, reps: W.reps }); W.chg = false; toast('Validé');
+    const R = allResults(), idx = s.exercices.findIndex(e => e.id === x.id);
+    const nx = s.exercices.slice(idx + 1).concat(s.exercices.slice(0, idx)).find(e => !R.some(r => r.seance_id === s.id && r.exercice_id === e.id));
+    location.hash = nx ? '#/exo/' + encodeURIComponent(s.id) + '/' + encodeURIComponent(nx.id) : '#/seance/' + encodeURIComponent(s.id); },
   saveScores: () => saveScores(),
   scSave1: el => { const id = el.dataset.id, v = SC && SC.v[id]; if (!v) return; const s = findSeance(SC.sid), x = findExo(s, id); if (!x) return;
     if (v.saved || v.had) { exoResult(s, x, null); v.saved = false; v.had = false; toast('Validation annulée'); }
-    else { const ph = v.ph || {}; const reps = num(v.reps); if (!(reps > 0)) return toast('Indique le nombre de répétitions'); exoResult(s, x, { reps, poids: v.poids === '' ? num(ph.poids) : num(v.poids) }); v.saved = true; v.had = true; toast('Validé'); }
+    else { const ph = v.ph || {}; const reps = num(v.reps), poids = v.poids === '' ? num(ph.poids) : num(v.poids); if (!(reps > 0)) return toast('Indique le nombre de répétitions'); if (x.type === 'charge' && !(poids > 0)) return toast('Indique le poids'); exoResult(s, x, { reps, poids }); v.saved = true; v.had = true; toast('Validé');
+      POP = 'sc:' + id; render();
+      const ids = s.exercices.map(e => e.id), i0 = ids.indexOf(id), nid = ids.slice(i0 + 1).find(k => SC.v[k] && SC.v[k].on && !SC.v[k].had && !SC.v[k].saved);
+      const el = nid && document.getElementById('scc-' + nid); if (el) setTimeout(() => window.scrollBy({ top: el.getBoundingClientRect().top - 80, behavior: 'smooth' }), 60);
+      return; }
     POP = 'sc:' + id; render(); },
   partsSheet: el => { const sid = el.dataset.id, s = findSeance(sid); if (!s) return; const draw = () => { const G = groupe(sid).filter(p => !p.moi);
       if (!G.length) return closeSheet(); const sh = $('#sheet'); FORM = null;
@@ -2841,7 +2879,7 @@ const ACT = {
     if (CNT.includes(k)) { const i = $(`[data-tc=${k}]`); if (i) i.value = TC[k] || ''; } else setT('tc', k, TC[k]); tcTotal(); },
   tcKind: el => { TC.kind = el.dataset.k; saveTC(); render(); },
   tcCycle: el => { TC.cycle = num(el.dataset.d); saveTC(); render(); haptic(); },
-  tcTog: el => { TC[el.dataset.k] = !TC[el.dataset.k]; saveTC(); render(); },
+  tcTog: el => { TC[el.dataset.k] = !TC[el.dataset.k]; saveTC(); if (el.dataset.k === 'loud') { LS.set('loud', !!TC.loud); setAudType(); unlockAudio(); toast(TC.loud ? 'Le son passe même en silencieux, mais il coupe la musique' : 'Le son laisse passer ta musique, mais se tait en silencieux', 3500); } render(); },
   intPreset: el => { const p = TC.presets[num(el.dataset.i)]; TC.work = p.w; TC.rest = p.r; TC.rounds = p.k; saveTC(); render(); haptic(); },
   exoCycle: () => { if (RD.run) { location.hash = '#/timer'; return; } const s = findSeance(W.sid), x = findExo(s, W.eid); const N = num(x.series), done = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).length;
     startRounds({ kind: 'cycle', work: num(x.cycle), rest: 0, rounds: Math.max(1, N), prep: TC.prep, prepSec: TC.prepSec }, null, true); },
@@ -3006,7 +3044,7 @@ document.addEventListener('input', ev => {
   if (t.dataset.w) {
     const f = t.dataset.w;
     if (['work', 'rest', 'rounds'].includes(f)) { TC[f] = Math.max(f === 'rounds' ? 1 : 0, Math.round(num(t.value))); saveTC(); }
-    else if (W) { W[f] = Math.max(0, num(t.value)); updPlates(); const b = $('#exoval'); if (b && b.classList.contains('ok')) { W.chg = true; b.classList.remove('ok'); b.classList.add('ghost'); b.textContent = 'Mettre à jour'; } }
+    else if (W) { W[f] = Math.max(0, num(t.value)); pvSet(W.sid, W.eid, { [f]: W[f] }); updPlates(); const b = $('#exoval'); if (b && b.classList.contains('ok')) { W.chg = true; b.classList.remove('ok'); b.classList.add('ghost'); b.textContent = 'Mettre à jour'; } }
   }
   else if (t.id === 'lb-nom') {
     const k = knownType(t.value);
@@ -3020,10 +3058,10 @@ document.addEventListener('input', ev => {
     else if (sc === 'tc') { TC[t.dataset.t] = t.dataset.t === 'work' ? Math.max(5, v) : v; if (['cw', 'cr'].includes(t.dataset.t)) TC.circT = new Date().toISOString(); saveTC(); tcTotal(); }
   }
   else if (t.dataset.scd && SC) {
-    const v = SC.v[t.dataset.scd], b = t.closest('.tfield'); if (v) { const m = b.querySelector('[data-p=m]').value, sec = b.querySelector('[data-p=s]').value; v.duree = (m === '' && sec === '') ? '' : num(m) * 60 + num(sec); }
+    const v = SC.v[t.dataset.scd], b = t.closest('.tfield'); if (v) { const m = b.querySelector('[data-p=m]').value, sec = b.querySelector('[data-p=s]').value; v.duree = (m === '' && sec === '') ? '' : num(m) * 60 + num(sec); pvSet(SC.sid, t.dataset.scd, { duree: v.duree }); }
   }
   else if (t.dataset.sc && SC) {
-    const v = SC.v[t.dataset.sc]; if (v) { v[t.dataset.f] = t.value === '' ? '' : Math.max(0, num(t.value));
+    const v = SC.v[t.dataset.sc]; if (v) { v[t.dataset.f] = t.value === '' ? '' : Math.max(0, num(t.value)); pvSet(SC.sid, t.dataset.sc, { [t.dataset.f]: v[t.dataset.f] });
       { const bt = document.querySelector(`[data-act=scSave1][data-id="${CSS.escape(t.dataset.sc)}"]`); if (bt && (v.saved || v.had)) { v.saved = false; v.had = false; v.upd = true; bt.textContent = 'Mettre à jour'; bt.classList.remove('ok'); bt.classList.add('ghost'); } }
       if (t.dataset.f === 'poids') { const s = findSeance(SC.sid), x = findExo(s, t.dataset.sc), el = document.getElementById('pl-' + t.dataset.sc); if (el && x) { const p = plates(x, v.poids === '' ? (v.ph || {}).poids : v.poids); el.textContent = p ? '= ' + p : ''; } } }
   }

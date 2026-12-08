@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-59';
+const APP_V = '2026-12-08-60';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -813,7 +813,7 @@ function circOf(x) { if (!x || !x.circuit) return null; if (typeof x.circuit ===
 const circTitle = c => (c.nom || (c.mode === 'reps' ? 'Superset' : 'Circuit'));
 function circLabel(c, n) { const T = num(c.tours), of = n ? ` de ${n} exo${n > 1 ? 's' : ''}` : ''; return (num(c.prep) ? fmtS(c.prep) + ' de préparation · ' : '') + (c.mode === 'reps' ? `${T} cycle${T > 1 ? 's' : ''} de ${fmtTime(num(c.cycle) || 150)}${of}` : `${T} série${T > 1 ? 's' : ''}${of} · ${fmtS(c.work)} par exo · ${fmtS(c.rest)} pour changer` + (num(c.trest) !== num(c.rest) ? ` · ${num(c.trest) ? fmtS(c.trest) : 'pas de pause'} entre les séries` : '')); }
 function circShort(f) { return f.cmode === 'reps' ? `${f.series} séries ⟳ ${fmtTime(num(f.cycle) || 180)}` : `${fmtS(f.travail)} / ${fmtS(f.repos)} × ${f.series}`; }
-function circDur(c, n) { const T = Math.max(1, num(c.tours)), p = num(c.prep); if (c.mode === 'reps') return p + T * (num(c.cycle) || 180); const w = num(c.work), r = num(c.rest), tr = num(c.trest); return p + T * n * w + T * Math.max(0, n - 1) * r + (T - 1) * tr; }
+function circDur(c, n) { const T = Math.max(1, num(c.tours)), p = num(c.prep); if (c.mode === 'reps') return p + T * (num(c.cycle) || 180); const w = num(c.work), r = num(c.rest), tr = num(c.trest) || r; return p + T * n * w + T * Math.max(0, n - 1) * r + (T - 1) * tr; }
 function groupItems(list) {
   const out = [];
   list.forEach((x, i) => { const c = circOf(x), last = out[out.length - 1];
@@ -829,11 +829,11 @@ function circPhases(c, its) {
   const T = Math.max(1, num(c.tours)), n = its.length, ph = [];
   if (num(c.prep) > 0) ph.push({ k: 'prep', d: num(c.prep), lab: 'Mets-toi en place', nxt: 'Ensuite : ' + (c.mode === 'reps' ? 'série 1' : its[0].nom) });
   if (c.mode === 'reps') { const names = its.map(x => x.nom).join(' → '); for (let t = 1; t <= T; t++) ph.push({ k: 'work', d: Math.max(15, num(c.cycle) || 180), r: t, n: T, lab: 'Cycle ' + t + ' / ' + T, ex: names, nxt: t < T ? 'Le cycle suivant repart tout seul à 0:00' : 'Fin à 0:00' }); return ph; }
-  const w = Math.max(5, num(c.work)), r = num(c.rest), tr = num(c.trest);
+  const w = Math.max(5, num(c.work)), r = num(c.rest), tr = num(c.trest) || r;
   for (let t = 1; t <= T; t++) its.forEach((x, j) => {
     const last = j === n - 1, end = last && t === T, nextName = last ? its[0].nom : its[j + 1].nom, gap = last ? tr : r;
     ph.push({ k: 'work', d: w, r: t, n: T, lab: 'Série ' + t + ' / ' + T, ex: x.nom, nxt: end ? 'Fin à 0:00' : 'Ensuite : ' + (gap ? 'repos ' + fmtS(gap) + ', puis ' : '') + nextName + (last ? ' (série ' + (t + 1) + ')' : '') });
-    if (!end && gap) ph.push({ k: 'rest', d: gap, r: t, lab: last && tr !== r ? 'Pause entre les séries' : 'Change d’exo', nxt: 'Ensuite : ' + nextName + (last ? ' (série ' + (t + 1) + ')' : '') });
+    if (!end && gap) ph.push({ k: 'rest', d: gap, r: t, lab: last && (tr !== r || n === 1) ? (n === 1 ? 'Repos' : 'Pause entre les séries') : 'Change d’exo', nxt: 'Ensuite : ' + nextName + (last ? ' (série ' + (t + 1) + ')' : '') });
   });
   return ph;
 }
@@ -2628,12 +2628,14 @@ function modeleQuick(id) {
 function vModeles() {
   const ed = EDIT === 'modeles', all = biblio().modeles;
   const sortM = L => L.slice().sort((a, b) => String(a.heure || '99').localeCompare(String(b.heure || '99')) || String(a.titre).localeCompare(String(b.titre), 'fr'));
-  const card = m => swipe(`<div class="card erow" data-act="editModele" data-id="${esc(m.id)}" data-lpe="modeleQuick">
-      <div class="grow"><div class="t">${esc(m.titre)}</div><div class="m">${m.heure ? esc(m.heure) + ' · ' : ''}${m.exercices.length} exercice${m.exercices.length > 1 ? 's' : ''}</div></div><div class="chev">›</div></div>`, 'modeleSwipe', `data-id="${esc(m.id)}"`);
   const JN = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], tdw = isoDow(new Date());
+  let curD = 0;
+  const card = m => { const kind = curD === tdw ? 'hero' : curD ? 'soon' : '', n = m.exercices.length;
+    return swipe(`<div class="card ${kind}" data-act="editModele" data-id="${esc(m.id)}" data-lpe="modeleQuick" style="cursor:pointer"><div class="title">${esc(m.titre)}</div>
+      <div class="meta">${m.heure ? esc(m.heure) + ' · ' : ''}${n} exercice${n > 1 ? 's' : ''}${n ? ' · ≈ ' + fmtDur(dureeSeance(m.exercices)) : ''}</div></div>`, 'modeleSwipe', `data-id="${esc(m.id)}"`); };
   let body = '';
-  for (let d = 1; d <= 7; d++) { const L = sortM(all.filter(m => (m.jours || []).map(Number).includes(d))); if (L.length) body += `<div class="dayhead ${d === tdw ? 'today' : ''}">${JN[d - 1]}</div>` + L.map(card).join(''); }
-  const none = sortM(all.filter(m => !(m.jours || []).length)); if (none.length) body += `<div class="dayhead">Sans jour</div>` + none.map(card).join('');
+  for (let d = 1; d <= 7; d++) { const L = sortM(all.filter(m => (m.jours || []).map(Number).includes(d))); curD = d; if (L.length) body += `<div class="dayhead ${d === tdw ? 'today' : 'soon'}">${d === tdw ? 'Aujourd’hui · ' : ''}${JN[d - 1]}</div>` + L.map(card).join(''); }
+  curD = 0; const none = sortM(all.filter(m => !(m.jours || []).length)); if (none.length) body += `<div class="pasthead">Sans jour</div>` + none.map(card).join('');
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('modeles'))}</h1><button class="plus" data-act="newModele" aria-label="Nouvelle séance type">+</button></div>
     ${all.length ? body : '<div class="empty">Aucune séance type.<br>Crée tes séances habituelles une fois pour toutes.</div>'}
     ${ed ? '<button class="addtile" data-act="newModele">＋ Nouvelle séance type</button>' : ''}`;

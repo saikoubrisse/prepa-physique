@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-56';
+const APP_V = '2026-12-08-57';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -2625,7 +2625,8 @@ function modeleQuick(id) {
     onDelete: () => { b.modeles = b.modeles.filter(x => x !== m); saveBiblio('modeles'); render(); }, delLabel: 'Supprimer la séance type' });
 }
 function vModeles() {
-  const ed = EDIT === 'modeles', M = biblio().modeles;
+  const ed = EDIT === 'modeles', d0 = m => (m.jours || []).length ? Math.min(...m.jours.map(Number)) : 8;
+  const M = biblio().modeles.slice().sort((a, b) => d0(a) - d0(b) || String(a.heure || '99').localeCompare(String(b.heure || '99')) || String(a.titre).localeCompare(String(b.titre), 'fr'));
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('modeles'))}</h1><button class="plus" data-act="newModele" aria-label="Nouvelle séance type">+</button></div>
     <div class="sub">Tes séances habituelles. Programme-les « tous les mardis » : elles apparaissent toutes seules ce jour-là.</div>
     ${M.length ? M.map(m => swipe(`<div class="card erow" data-act="editModele" data-id="${esc(m.id)}" data-lpe="modeleQuick">

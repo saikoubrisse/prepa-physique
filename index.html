@@ -44,6 +44,10 @@ a{color:inherit}
 .h1{font-size:28px;font-weight:900;letter-spacing:-.5px;margin:4px 0 4px}
 .sub{color:var(--mute);font-size:14px;margin-bottom:16px}
 h3{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);margin:24px 0 10px;font-weight:700}
+#view .back{display:none !important}
+.hback{display:inline-flex;align-items:center;gap:2px;color:var(--txt,#fff);text-decoration:none;font-size:17px;font-weight:700;padding:6px 10px 6px 0;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hback:before{content:"‹";font-size:30px;line-height:1;margin-top:-4px;margin-right:4px;color:var(--acc)}
+.hback.hidden,.brand.hidden{display:none !important}
 .back{display:inline-flex;align-items:center;gap:4px;color:var(--mute);text-decoration:none;font-size:15px;margin-bottom:8px;padding:4px 0}
 .back:before{content:"‹";font-size:24px;line-height:1;margin-top:-3px}
 .row{display:flex;align-items:center;gap:8px}
@@ -351,13 +355,14 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-4';
+const APP_V = '2026-12-08-5';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
     const t = await (await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' })).text();
     const m = t.match(/const APP_V = '([^']+)'/);
-    if (m && m[1] !== APP_V && sessionStorage.getItem('pp_upd') !== m[1]) { sessionStorage.setItem('pp_upd', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash); }
+    const busy = (typeof DRAFT !== 'undefined' && DRAFT) || (typeof FORM !== 'undefined' && FORM) || !$('#sheet') || !$('#sheet').classList.contains('hidden') || (typeof timerRunning === 'function' && timerRunning());
+    if (m && m[1] !== APP_V && !busy && sessionStorage.getItem('pp_upd') !== m[1]) { persistUI(); sessionStorage.setItem('pp_upd', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash); }
   } catch (e) {}
 }
 setTimeout(checkUpdate, 1500);
@@ -1046,6 +1051,10 @@ function onDragEnd() {
 let SW = null, SWOPEN = null;
 function swClose(el) { if (el) { el.style.transform = ''; setTimeout(() => { if (SWOPEN !== el && !(SW && SW.el === el)) el.parentElement.classList.remove('swon'); }, 220); } if (SWOPEN === el) SWOPEN = null; }
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#hdt') && (RD.phases[RD.idx] || {}).k === 'wait' && RD.run) { e.preventDefault(); e.stopPropagation(); resumeRounds(); } }, true);
+let EDGE = null;
+document.addEventListener('touchstart', e => { const t = e.touches[0]; EDGE = t && t.clientX < 24 && $('#sheet') && $('#sheet').classList.contains('hidden') ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+document.addEventListener('touchend', e => { if (!EDGE) return; const t = e.changedTouches[0], dx = t.clientX - EDGE.x, dy = Math.abs(t.clientY - EDGE.y); EDGE = null;
+  if (dx > 70 && dy < 60) { const hb = $('#hback'); if (hb && !hb.classList.contains('hidden')) { haptic(); location.hash = hb.getAttribute('href'); } } }, { passive: true });
 let ANCHOR = null;
 function anchorSel(el) {
   const at = ['data-act', 'data-lpe', 'data-id', 'data-i', 'data-k', 'data-g', 'data-f', 'data-v', 'data-d', 'data-n', 'href'];
@@ -1137,13 +1146,16 @@ function readT(el) { const b = el.closest('.tfield'); return Math.max(0, Math.ro
 function setT(scope, key, sec) { document.querySelectorAll(`.tin[data-scope="${scope}"][data-t="${key}"]`).forEach(i => { if (document.activeElement !== i) i.value = i.dataset.p === 'm' ? Math.floor(sec / 60) : pad(sec % 60); }); }
 function refreshCalc() { if (!FORM) return; FORM.fields.filter(f => f.type === 'calc').forEach(f => { const el = document.querySelector(`#sheet [data-calc="${f.k}"]`); if (el) { const t = f.fn(FORM.vals); el.textContent = t ? (f.pre != null ? f.pre : '= ') + t : ''; } }); }
 function drawForm() {
-  const f = FORM, v = f.vals;
-  $('#sheet').innerHTML = `<div class="in"><div class="fhead"><b>${esc(f.title)}</b><button class="iconbtn" data-act="closeForm">✕</button></div>
+  const f = FORM, v = f.vals, sh = $('#sheet'), oi = sh.querySelector('.in'), ks = sh.scrollTop, ki = oi ? oi.scrollTop : 0, same = drawForm.last === f;
+  drawForm.last = f;
+  setTimeout(() => { if (!same) return; sh.scrollTop = ks; const ni = sh.querySelector('.in'); if (ni) ni.scrollTop = ki; }, 0);
+  sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(f.title)}</b><button class="iconbtn" data-act="closeForm">✕</button></div>
     ${f.fields.some(x => x.list) ? exoDatalist() : ''}
     ${f.fields.filter(x => !x.when || x.when(v)).map(x => fieldHtml(x, v)).join('')}
     <div style="height:6px"></div><button class="btn" data-act="formSave">${f.saveLabel || 'Enregistrer'}</button>
     ${(f.extra || []).map((b, i) => `<button class="btn ghost" data-act="formExtra" data-n="${i}">${esc(b.label)}</button>`).join('')}
     ${f.onDelete ? `<button class="btn danger" data-act="formDel">${esc(f.delLabel || 'Supprimer')}</button>` : ''}</div>`;
+  if (same) { sh.scrollTop = ks; const ni = sh.querySelector('.in'); if (ni) ni.scrollTop = ki; }
 }
 
 /* ---------------- Rendu ---------------- */
@@ -1160,7 +1172,7 @@ function shell() {
   const app = $('#app');
   if (!$('#view')) {
     app.innerHTML = (DEMO ? '<div class="demo-band">Mode démo — données fictives, rien n’est envoyé</div>' : '') +
-      '<header id="top"><div class="brand"><b>PRÉ<i>PA</i></b><span>Les Gaulois MMA</span></div><div class="spacer"></div><a id="hdt" class="hdt hidden" href="#/timer"><span id="hdt-l"></span><b id="hdt-t"></b></a>' +
+      '<header id="top"><a id="hback" class="hback hidden" href="#/seances"></a><div class="brand"><b>PRÉ<i>PA</i></b><span>Les Gaulois MMA</span></div><div class="spacer"></div><a id="hdt" class="hdt hidden" href="#/timer"><span id="hdt-l"></span><b id="hdt-t"></b></a>' +
       '<div class="sync" id="sync"><i></i><span></span></div><button class="avatar" data-act="account" id="avatar"></button></header>' +
       '<main id="view"></main><nav id="nav"></nav>';
   }
@@ -1216,6 +1228,8 @@ function render() {
   document.body.classList.toggle('editing', !!EDIT);
   $('#view').innerHTML = miniHtml() + html + (EDIT ? '<button id="donebtn" data-act="doneEdit">Terminé</button>' : '');
   $('#nav').innerHTML = navHtml(tab);
+  { const b = $('#view .back'), hb = $('#hback'), br = $('#top .brand'); if (hb) { if (b) { hb.href = b.getAttribute('href'); hb.textContent = b.textContent.trim(); hb.classList.remove('hidden'); br.classList.add('hidden'); } else { hb.classList.add('hidden'); br.classList.remove('hidden'); } } }
+  persistUI();
   document.querySelectorAll('[data-keep]').forEach(el => { if (keepX[el.dataset.keep] != null) el.scrollLeft = keepX[el.dataset.keep]; });
   if (!render.nav) {
     window.scrollTo(0, keepY);
@@ -1434,6 +1448,10 @@ function instantiate(m, date) {
 
 /* ---- Composeur de séance (nouvelle séance ou séance type) ---- */
 let DRAFT = null;
+function persistUI() { if (!S.token || !S.data) return; try { LS.set('ui', { t: Date.now(), hash: location.hash, y: window.scrollY, draft: DRAFT }); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistUI(); });
+window.addEventListener('pagehide', persistUI);
+{ const u = LS.get('ui', null); if (u && Date.now() - u.t < 3 * 3600e3) { if (u.draft) DRAFT = u.draft; if (u.hash && (!location.hash || location.hash === '#/seances') && u.hash !== '#/seances') { history.replaceState(null, '', location.pathname + location.search + u.hash); SCROLLS[u.hash] = u.y || 0; lastHash = u.hash; setTimeout(() => window.scrollTo(0, u.y || 0), 60); } } }
 function newDraft(mode, src) {
   return { mode, id: src ? src.id : uid(), existing: !!src, titre: src ? src.titre : '', date: today(), notes: src ? src.notes || '' : '', jours: src ? (src.jours || []).map(Number) : [], asModele: false,
     series: 0, cycle: 0,

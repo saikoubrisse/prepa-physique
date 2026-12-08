@@ -379,18 +379,24 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-60';
+const APP_V = '2026-12-08-62';
+let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
     const t = await (await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' })).text();
     const m = t.match(/const APP_V = '([^']+)'/);
-    const busy = (location.hash || '').startsWith('#/composer') || (typeof FORM !== 'undefined' && FORM) || !$('#sheet') || !$('#sheet').classList.contains('hidden') || (typeof timerRunning === 'function' && timerRunning());
-    if (m && m[1] !== APP_V && !busy && sessionStorage.getItem('pp_upd') !== m[1]) { persistUI(); sessionStorage.setItem('pp_upd', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash); }
+    if (m && m[1] !== APP_V && sessionStorage.getItem('pp_upd') !== m[1]) NEWV = m[1];
   } catch (e) {}
 }
+// La mise à jour ne s'applique que quand l'app passe en arrière-plan : jamais sous les yeux
+function applyUpdate() {
+  const busy = (typeof FORM !== 'undefined' && FORM) || (typeof timerRunning === 'function' && timerRunning());
+  if (!NEWV || busy) return; const v = NEWV; NEWV = null; persistUI(); sessionStorage.setItem('pp_upd', v);
+  location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash);
+}
 setTimeout(checkUpdate, 1500);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); else applyUpdate(); });
 const P = DEMO ? 'ppdemo_' : 'pp_';
 
 /* ---------------- Outils ---------------- */
@@ -811,9 +817,9 @@ const circFormats = () => biblio().formats.filter(f => f.mode === 'circuit');
 function fmtS(n) { n = num(n); return n < 60 ? n + ' s' : fmtTime(n); }
 function circOf(x) { if (!x || !x.circuit) return null; if (typeof x.circuit === 'string') { try { x.circuit = JSON.parse(x.circuit); } catch (e) { x.circuit = null; } } return x.circuit && x.circuit.id ? x.circuit : null; }
 const circTitle = c => (c.nom || (c.mode === 'reps' ? 'Superset' : 'Circuit'));
-function circLabel(c, n) { const T = num(c.tours), of = n ? ` de ${n} exo${n > 1 ? 's' : ''}` : ''; return (num(c.prep) ? fmtS(c.prep) + ' de préparation · ' : '') + (c.mode === 'reps' ? `${T} cycle${T > 1 ? 's' : ''} de ${fmtTime(num(c.cycle) || 150)}${of}` : `${T} série${T > 1 ? 's' : ''}${of} · ${fmtS(c.work)} par exo · ${fmtS(c.rest)} pour changer` + (num(c.trest) !== num(c.rest) ? ` · ${num(c.trest) ? fmtS(c.trest) : 'pas de pause'} entre les séries` : '')); }
+function circLabel(c, n) { const T = num(c.tours), of = n ? ` de ${n} exo${n > 1 ? 's' : ''}` : ''; return (num(c.prep) ? fmtS(c.prep) + ' de préparation · ' : '') + (c.mode === 'reps' ? `${T} cycle${T > 1 ? 's' : ''} de ${fmtTime(num(c.cycle) || 150)}${of}` : `${T} série${T > 1 ? 's' : ''}${of} · ${fmtS(c.work)} par exo · ${fmtS(c.rest)} pour changer`); }
 function circShort(f) { return f.cmode === 'reps' ? `${f.series} séries ⟳ ${fmtTime(num(f.cycle) || 180)}` : `${fmtS(f.travail)} / ${fmtS(f.repos)} × ${f.series}`; }
-function circDur(c, n) { const T = Math.max(1, num(c.tours)), p = num(c.prep); if (c.mode === 'reps') return p + T * (num(c.cycle) || 180); const w = num(c.work), r = num(c.rest), tr = num(c.trest) || r; return p + T * n * w + T * Math.max(0, n - 1) * r + (T - 1) * tr; }
+function circDur(c, n) { const T = Math.max(1, num(c.tours)), p = num(c.prep); if (c.mode === 'reps') return p + T * (num(c.cycle) || 180); const w = num(c.work), r = num(c.rest), tr = r; return p + T * n * w + T * Math.max(0, n - 1) * r + (T - 1) * tr; }
 function groupItems(list) {
   const out = [];
   list.forEach((x, i) => { const c = circOf(x), last = out[out.length - 1];
@@ -829,11 +835,11 @@ function circPhases(c, its) {
   const T = Math.max(1, num(c.tours)), n = its.length, ph = [];
   if (num(c.prep) > 0) ph.push({ k: 'prep', d: num(c.prep), lab: 'Mets-toi en place', nxt: 'Ensuite : ' + (c.mode === 'reps' ? 'série 1' : its[0].nom) });
   if (c.mode === 'reps') { const names = its.map(x => x.nom).join(' → '); for (let t = 1; t <= T; t++) ph.push({ k: 'work', d: Math.max(15, num(c.cycle) || 180), r: t, n: T, lab: 'Cycle ' + t + ' / ' + T, ex: names, nxt: t < T ? 'Le cycle suivant repart tout seul à 0:00' : 'Fin à 0:00' }); return ph; }
-  const w = Math.max(5, num(c.work)), r = num(c.rest), tr = num(c.trest) || r;
+  const w = Math.max(5, num(c.work)), r = num(c.rest), tr = r;
   for (let t = 1; t <= T; t++) its.forEach((x, j) => {
     const last = j === n - 1, end = last && t === T, nextName = last ? its[0].nom : its[j + 1].nom, gap = last ? tr : r;
     ph.push({ k: 'work', d: w, r: t, n: T, lab: 'Série ' + t + ' / ' + T, ex: x.nom, nxt: end ? 'Fin à 0:00' : 'Ensuite : ' + (gap ? 'repos ' + fmtS(gap) + ', puis ' : '') + nextName + (last ? ' (série ' + (t + 1) + ')' : '') });
-    if (!end && gap) ph.push({ k: 'rest', d: gap, r: t, lab: last && (tr !== r || n === 1) ? (n === 1 ? 'Repos' : 'Pause entre les séries') : 'Change d’exo', nxt: 'Ensuite : ' + nextName + (last ? ' (série ' + (t + 1) + ')' : '') });
+    if (!end && gap) ph.push({ k: 'rest', d: gap, r: t, lab: n === 1 ? 'Repos' : 'Change d’exo', nxt: 'Ensuite : ' + nextName + (last ? ' (série ' + (t + 1) + ')' : '') });
   });
   return ph;
 }
@@ -848,7 +854,7 @@ function circuitForm(c, o) {
       { k: 'work', type: 'step', label: 'Temps d’effort pour chaque exo', step: 5, min: 5, time: true, when: v => v.cmode === 'temps' },
       { k: 'rest', type: 'step', label: 'Repos pour changer d’exo', step: 5, min: 0, time: true, when: v => v.cmode === 'temps' },
       { k: 'tours', type: 'step', label: v => v.cmode === 'reps' ? 'Nombre de cycles' : 'Séries : combien de fois tu fais la boucle' + (o.n ? ' de ' + o.n + ' exo' + (o.n > 1 ? 's' : '') : ''), step: 1, min: 1 },
-      { k: 'trest', type: 'step', label: 'Pause entre deux séries', step: 5, min: 0, time: true, when: v => v.cmode === 'temps' },
+      
       { k: 'cycle', type: 'step', label: 'Durée du cycle (se relance tout seul)', step: 15, min: 15, time: true, when: v => v.cmode === 'reps' },
       { k: 'prepOn', type: 'toggle', label: 'Préparation avant de démarrer' },
       { k: 'prep', type: 'step', label: 'Temps pour te mettre en place', step: 5, min: 5, time: true, when: v => v.prepOn },
@@ -1196,9 +1202,9 @@ let SW = null, SWOPEN = null;
 function swClose(el) { if (el) { el.style.transform = ''; setTimeout(() => { if (SWOPEN !== el && !(SW && SW.el === el)) el.parentElement.classList.remove('swon'); }, 220); } if (SWOPEN === el) SWOPEN = null; }
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#hdt') && (RD.phases[RD.idx] || {}).k === 'wait' && RD.run) { e.preventDefault(); e.stopPropagation(); resumeRounds(); } }, true);
 let EDGE = null;
-document.addEventListener('touchstart', e => { const t = e.touches[0]; EDGE = t && t.clientX < 24 && $('#sheet') && $('#sheet').classList.contains('hidden') ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
-document.addEventListener('touchend', e => { if (!EDGE) return; const t = e.changedTouches[0], dx = t.clientX - EDGE.x, dy = Math.abs(t.clientY - EDGE.y); EDGE = null;
-  if (dx > 70 && dy < 60) { const hb = $('#hback'); if (hb && !hb.classList.contains('hidden')) { haptic(); location.hash = hb.getAttribute('href'); } } }, { passive: true });
+document.addEventListener('touchstart', e => { const t = e.touches[0]; EDGE = t && t.clientX < 18 && $('#sheet') && $('#sheet').classList.contains('hidden') ? { x: t.clientX, y: t.clientY, t: Date.now() } : null; }, { passive: true });
+document.addEventListener('touchend', e => { if (!EDGE) return; const t = e.changedTouches[0], dx = t.clientX - EDGE.x, dy = Math.abs(t.clientY - EDGE.y), EDGE0 = EDGE.t; EDGE = null;
+  if (dx > 90 && dy < 40 && Date.now() - (EDGE0 || 0) < 600) { const hb = $('#hback'); if (hb && !hb.classList.contains('hidden')) { haptic(); location.hash = hb.getAttribute('href'); } } }, { passive: true });
 let ANCHOR = null;
 function anchorSel(el) {
   const at = ['data-act', 'data-lpe', 'data-id', 'data-i', 'data-k', 'data-g', 'data-f', 'data-v', 'data-d', 'data-n', 'href'];
@@ -2379,10 +2385,11 @@ function muscleAdvice(results, since, hist) {
         bd: bdLine(['poussee'], 'Poussée') + bdLine(['tirage'], 'Tirage'), act: push > P.poussee[3] ? swap(['poussee'], ex[0], Math.ceil(dif / 2)).concat(ex[0] ? [`Ou ajoute ${ser(dif)} ${de(ex[0])}`] : []) : (ex[0] ? [`Ajoute ${ser(Math.max(dif, P.tirage[2] - pull))} ${de(ex[0])}`] : []) }); cov.add('tirage'); }
     else if (pull <= 2.5 * Math.max(push, 1)) good.push(`Plus de tirage que de poussée (${f(pull)} contre ${f(push)}) : c’est le bon déséquilibre pour un combattant de MMA, qui pousse déjà beaucoup en striking.`);
   }
-  if (up >= 4 && up > 1.5 * low) { const ex = suggestP(hip <= sq ? 'hanche' : 'jambes', results), dif = up - low;
-    bad.push({ t: 'Plus de haut du corps que de bas', d: `${f(low)} séries de jambes, hanches et explosivité contre ${f(up)} pour le haut. Pour un combattant de MMA, la puissance part du sol : projections, sprawl, coups. Le bas doit avoir au moins autant de séries que le haut.`, ex,
-      bd: bdLine(['poussee', 'tirage'], 'Haut') + bdLine(['hanche', 'jambes', 'explo'], 'Bas'), act: (push > P.poussee[3] || pull > P.tirage[3]) ? swap([push > P.poussee[3] ? 'poussee' : 'tirage'], ex[0], Math.ceil(dif / 2)).concat(ex[0] ? [`Ou ajoute ${ser(dif)} ${de(ex[0])}`] : []) : (ex[0] ? [`Ajoute ${ser(dif)} ${de(ex[0])}`] : []) }); cov.add('hanche'); cov.add('jambes'); }
-  else if (sq >= 3 && sq > 2 * hip) { const ex = suggestP('hanche', results);
+  if (low >= 6 && low > 1.3 * up) { const t = topX(['jambes', 'hanche', 'explo']), dif = Math.ceil(low - up);
+    bad.push({ t: 'Beaucoup de jambes en muscu', d: `${f(low)} séries de jambes, hanches et explosivité contre ${f(up)} pour le haut. Pour un combattant de MMA, la lutte charge déjà énormément les jambes : trop de jambes en muscu en plus, et tu arrives cuit en lutte et en sparring.`, ex: [],
+      bd: bdLine(['hanche', 'jambes', 'explo'], 'Bas') + bdLine(['poussee', 'tirage'], 'Haut'), act: t ? [`Enlève ${ser(Math.min(t.r, dif))} ${de(t.nom)}${dayTxt(t)}`] : [] }); }
+  else if (up > low && low > 0) good.push(`Moins de jambes que de haut du corps (${f(low)} contre ${f(up)}) : normal pour un combattant de MMA, la lutte travaille déjà beaucoup les jambes.`);
+  if (sq >= 3 && sq > 2 * hip) { const ex = suggestP('hanche', results);
     bad.push({ t: 'Beaucoup de squat, peu de hanche', d: `${f(sq)} séries de squat contre ${f(hip)} d’extension de hanche. Pour un combattant de MMA, soulevé de terre et hip thrust sont les mouvements clés de la lutte ; et des ischios faibles par rapport aux quadriceps se déchirent.`, ex,
       bd: bdLine(['jambes'], 'Jambes') + bdLine(['hanche'], 'Hanche'), act: (sq > P.jambes[3] ? swap(['jambes'], ex[0], Math.ceil((sq - 2 * hip) / 3)) : []).concat(ex[0] ? [`Ou ajoute ${ser(Math.ceil(sq / 2 - hip))} ${de(ex[0])}`] : []) }); cov.add('hanche'); }
   else if (low >= up && low >= 4) good.push(`Autant ou plus de bas que de haut (${f(low)} contre ${f(up)}) : pour un combattant de MMA, c’est là que se trouve la puissance.`);
@@ -2598,7 +2605,7 @@ function formatForm(id, after) {
       { k: 'reps', type: 'text', label: 'Répétitions', ph: '5 ou max', when: v => v.kind === 'cycle' || (v.kind === 'serie' && v.mesure === 'reps') },
       { k: 'travail', type: 'step', label: v => v.kind === 'cycle' ? 'Durée du cycle (se relance tout seul)' : v.kind === 'circuit' ? 'Effort sur chaque exo' : 'Durée de chaque série', step: 5, min: 5, time: true, when: v => v.kind === 'cycle' || (v.kind === 'serie' && v.mesure === 'temps') || (v.kind === 'circuit' && v.cmode === 'temps') },
       { k: 'repos', type: 'step', label: v => v.kind === 'circuit' ? 'Repos pour changer d’exo' : 'Repos', step: 5, min: 0, time: true, when: v => v.kind === 'serie' || (v.kind === 'circuit' && v.cmode === 'temps') },
-      { k: 'trest', type: 'step', label: 'Pause entre deux séries', step: 5, min: 0, time: true, when: v => v.kind === 'circuit' && v.cmode === 'temps' },
+      
       { k: 'prepOn', type: 'toggle', label: 'Préparation avant de démarrer', when: v => v.kind === 'circuit' },
       { k: 'prep', type: 'step', label: 'Temps pour te mettre en place', step: 5, min: 5, time: true, when: v => v.kind === 'circuit' && v.prepOn },
       { k: 'cycle', type: 'step', label: 'Une boucle toutes les', step: 15, min: 15, time: true, when: v => v.kind === 'circuit' && v.cmode === 'reps' },

@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-66';
+const APP_V = '2026-12-08-67';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2247,7 +2247,7 @@ function vTimer() {
       <div class="crow"><b style="font-size:15px">Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div></div>`;
   if (TC.kind === 'circuit') return `<h1 class="h1">Timer</h1>${seg}${opts}
     <div class="card tccard" style="padding:4px 16px">
-      ${tim('cw', 'Travail', 5)}${tim('cr', 'Repos', 5)}${cnt('cn', 'Exos par boucle')}${cnt('cs', 'Séries')}
+      ${tim('cw', 'Travail', 5)}${tim('cr', 'Repos', 5)}${cnt('cn', 'Nombre d’exos par boucle')}${cnt('cs', 'Séries')}
       ${tgl}
     </div>
     <div class="tcfoot"><div class="rtotal" id="tc-total">Durée totale ${fmtTime(circDur(tcCirc(), TC.cn))}</div>

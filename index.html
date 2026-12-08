@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-58';
+const APP_V = '2026-12-08-59';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -811,7 +811,7 @@ const circFormats = () => biblio().formats.filter(f => f.mode === 'circuit');
 function fmtS(n) { n = num(n); return n < 60 ? n + ' s' : fmtTime(n); }
 function circOf(x) { if (!x || !x.circuit) return null; if (typeof x.circuit === 'string') { try { x.circuit = JSON.parse(x.circuit); } catch (e) { x.circuit = null; } } return x.circuit && x.circuit.id ? x.circuit : null; }
 const circTitle = c => (c.nom || (c.mode === 'reps' ? 'Superset' : 'Circuit'));
-function circLabel(c, n) { const T = num(c.tours), of = n ? ` de ${n} exos` : ''; return (num(c.prep) ? fmtS(c.prep) + ' de préparation · ' : '') + (c.mode === 'reps' ? `${T} cycle${T > 1 ? 's' : ''} de ${fmtTime(num(c.cycle) || 150)}${of}` : `${T} série${T > 1 ? 's' : ''}${of} · ${fmtS(c.work)} par exo · ${fmtS(c.rest)} pour changer` + (num(c.trest) !== num(c.rest) ? ` · ${num(c.trest) ? fmtS(c.trest) : 'pas de pause'} entre les séries` : '')); }
+function circLabel(c, n) { const T = num(c.tours), of = n ? ` de ${n} exo${n > 1 ? 's' : ''}` : ''; return (num(c.prep) ? fmtS(c.prep) + ' de préparation · ' : '') + (c.mode === 'reps' ? `${T} cycle${T > 1 ? 's' : ''} de ${fmtTime(num(c.cycle) || 150)}${of}` : `${T} série${T > 1 ? 's' : ''}${of} · ${fmtS(c.work)} par exo · ${fmtS(c.rest)} pour changer` + (num(c.trest) !== num(c.rest) ? ` · ${num(c.trest) ? fmtS(c.trest) : 'pas de pause'} entre les séries` : '')); }
 function circShort(f) { return f.cmode === 'reps' ? `${f.series} séries ⟳ ${fmtTime(num(f.cycle) || 180)}` : `${fmtS(f.travail)} / ${fmtS(f.repos)} × ${f.series}`; }
 function circDur(c, n) { const T = Math.max(1, num(c.tours)), p = num(c.prep); if (c.mode === 'reps') return p + T * (num(c.cycle) || 180); const w = num(c.work), r = num(c.rest), tr = num(c.trest); return p + T * n * w + T * Math.max(0, n - 1) * r + (T - 1) * tr; }
 function groupItems(list) {
@@ -842,19 +842,19 @@ function circuitForm(c, o) {
   const sup = c.mode === 'reps';
   openForm({ title: o.isNew ? (sup ? 'Nouveau superset' : 'Nouveau circuit') : circTitle(c), saveLabel: o.isNew ? (sup ? 'Créer le superset' : 'Créer le circuit') : 'OK',
     vals: { prepOn: num(c.prep) > 0, prep: num(c.prep) || 10, nom: c.nom || '', cmode: c.mode || 'temps', tours: num(c.tours) || 6, work: num(c.work) || 45, rest: num(c.rest), trest: num(c.trest), cycle: num(c.cycle) || 180, preset: '' },
-    fields: (o.names ? [{ k: 'boucle', type: 'note', label: 'Ta boucle (' + o.names.length + ' exos) :\n' + o.names.join(' → ') }] : []).concat([
+    fields: (o.names ? [{ k: 'boucle', type: 'note', label: 'Ta boucle (' + o.names.length + ' exo' + (o.names.length > 1 ? 's' : '') + ') :\n' + o.names.join(' → ') }] : []).concat([
       { k: 'nom', type: 'text', label: 'Nom (optionnel)', ph: 'ex. Circuit cardio, Tractions + dips + squat' },
       { k: 'cmode', type: 'chips', label: 'Type', opts: [['temps', 'Circuit (en temps)'], ['reps', 'Superset (dans un cycle)']] },
       { k: 'work', type: 'step', label: 'Temps d’effort pour chaque exo', step: 5, min: 5, time: true, when: v => v.cmode === 'temps' },
       { k: 'rest', type: 'step', label: 'Repos pour changer d’exo', step: 5, min: 0, time: true, when: v => v.cmode === 'temps' },
-      { k: 'tours', type: 'step', label: v => v.cmode === 'reps' ? 'Nombre de cycles' : 'Séries : combien de fois tu fais la boucle' + (o.n ? ' de ' + o.n + ' exos' : ''), step: 1, min: 1 },
+      { k: 'tours', type: 'step', label: v => v.cmode === 'reps' ? 'Nombre de cycles' : 'Séries : combien de fois tu fais la boucle' + (o.n ? ' de ' + o.n + ' exo' + (o.n > 1 ? 's' : '') : ''), step: 1, min: 1 },
       { k: 'trest', type: 'step', label: 'Pause entre deux séries', step: 5, min: 0, time: true, when: v => v.cmode === 'temps' },
       { k: 'cycle', type: 'step', label: 'Durée du cycle (se relance tout seul)', step: 15, min: 15, time: true, when: v => v.cmode === 'reps' },
       { k: 'prepOn', type: 'toggle', label: 'Préparation avant de démarrer' },
       { k: 'prep', type: 'step', label: 'Temps pour te mettre en place', step: 5, min: 5, time: true, when: v => v.prepOn },
       { k: '_tot', type: 'calc', pre: '', fn: v => { const n = o.n || 0, cc = { prep: v.prepOn ? v.prep : 0, mode: v.cmode, tours: v.tours, work: v.work, rest: v.rest, trest: v.trest, cycle: v.cycle };
         if (v.cmode === 'reps') return 'Durée : ' + fmtTime(circDur(cc, n || 1));
-        return n ? 'Une boucle de ' + n + ' exos = ' + fmtTime(n * num(v.work) + (n - 1) * num(v.rest)) + ' · × ' + v.tours + ' ≈ ' + fmtTime(circDur(cc, n)) : 'Exemple avec 3 exos : total ≈ ' + fmtTime(circDur(cc, 3)); } }]),
+        return n ? 'Une boucle de ' + n + ' exo' + (n > 1 ? 's' : '') + ' = ' + fmtTime(n * num(v.work) + (n - 1) * num(v.rest)) + ' · × ' + v.tours + ' ≈ ' + fmtTime(circDur(cc, n)) : 'Exemple avec 3 exos : total ≈ ' + fmtTime(circDur(cc, 3)); } }]),
     onSave: v => { Object.assign(c, { prep: v.prepOn ? Math.max(5, num(v.prep)) : 0, nom: String(v.nom || '').trim(), mode: v.cmode, tours: Math.max(1, Math.round(num(v.tours))), work: Math.max(5, num(v.work)), rest: num(v.rest), trest: num(v.trest), cycle: Math.max(15, num(v.cycle)) }); haptic(); o.onSave(c); },
     onDelete: o.onDelete || null, delLabel: 'Supprimer le circuit' });
 }
@@ -2626,13 +2626,16 @@ function modeleQuick(id) {
     onDelete: () => { b.modeles = b.modeles.filter(x => x !== m); saveBiblio('modeles'); render(); }, delLabel: 'Supprimer la séance type' });
 }
 function vModeles() {
-  const ed = EDIT === 'modeles', d0 = m => (m.jours || []).length ? Math.min(...m.jours.map(Number)) : 8;
-  const M = biblio().modeles.slice().sort((a, b) => d0(a) - d0(b) || String(a.heure || '99').localeCompare(String(b.heure || '99')) || String(a.titre).localeCompare(String(b.titre), 'fr'));
+  const ed = EDIT === 'modeles', all = biblio().modeles;
+  const sortM = L => L.slice().sort((a, b) => String(a.heure || '99').localeCompare(String(b.heure || '99')) || String(a.titre).localeCompare(String(b.titre), 'fr'));
+  const card = m => swipe(`<div class="card erow" data-act="editModele" data-id="${esc(m.id)}" data-lpe="modeleQuick">
+      <div class="grow"><div class="t">${esc(m.titre)}</div><div class="m">${m.heure ? esc(m.heure) + ' · ' : ''}${m.exercices.length} exercice${m.exercices.length > 1 ? 's' : ''}</div></div><div class="chev">›</div></div>`, 'modeleSwipe', `data-id="${esc(m.id)}"`);
+  const JN = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], tdw = isoDow(new Date());
+  let body = '';
+  for (let d = 1; d <= 7; d++) { const L = sortM(all.filter(m => (m.jours || []).map(Number).includes(d))); if (L.length) body += `<div class="dayhead ${d === tdw ? 'today' : ''}">${JN[d - 1]}</div>` + L.map(card).join(''); }
+  const none = sortM(all.filter(m => !(m.jours || []).length)); if (none.length) body += `<div class="dayhead">Sans jour</div>` + none.map(card).join('');
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('modeles'))}</h1><button class="plus" data-act="newModele" aria-label="Nouvelle séance type">+</button></div>
-    <div class="sub">Tes séances habituelles. Programme-les « tous les mardis » : elles apparaissent toutes seules ce jour-là.</div>
-    ${M.length ? M.map(m => swipe(`<div class="card erow" data-act="editModele" data-id="${esc(m.id)}" data-lpe="modeleQuick">
-      <div class="grow"><div class="t">${esc(m.titre)}</div><div class="m">${m.exercices.length} exercices${joursLabel(m.jours) ? ' · ' + joursLabel(m.jours).toLowerCase() + (m.heure ? ' à ' + m.heure : '') : ''}</div></div><div class="chev">›</div></div>`, 'modeleSwipe', `data-id="${esc(m.id)}"`)).join('') + lpHint(TIP)
-      : '<div class="empty">Aucune séance type.<br>Crée tes séances habituelles une fois pour toutes.</div>'}
+    ${all.length ? body : '<div class="empty">Aucune séance type.<br>Crée tes séances habituelles une fois pour toutes.</div>'}
     ${ed ? '<button class="addtile" data-act="newModele">＋ Nouvelle séance type</button>' : ''}`;
 }
 

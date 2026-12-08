@@ -356,7 +356,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-8';
+const APP_V = '2026-12-08-9';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -805,7 +805,7 @@ let CHOICE = null, PICK = null;
 function openChoice(title, opts) {
   FORM = null; CHOICE = opts; const sh = $('#sheet');
   sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(title)}</b><button class="iconbtn" data-act="closeSheet">✕</button></div>
-    ${opts.map((o, i) => `<button class="choice ${o.primary ? 'pri' : ''}" data-act="choice" data-n="${i}"><b>${esc(o.label)}</b>${o.sub ? `<span>${esc(o.sub)}</span>` : ''}</button>`).join('')}</div>`;
+    ${opts.map((o, i) => `<button class="choice ${o.primary ? 'pri' : ''}" data-act="choice" data-n="${i}" ${o.lpe ? `data-lpe="${o.lpe}" data-k="${esc(o.k)}"` : ''}><b>${esc(o.label)}</b>${o.sub ? `<span>${esc(o.sub)}</span>` : ''}</button>`).join('')}</div>`;
   sh.classList.remove('hidden');
 }
 function openExoPicker(onPick, chosen, title) {
@@ -816,6 +816,8 @@ function openExoPicker(onPick, chosen, title) {
     <div class="wrapchips" style="margin-top:12px"><button class="chip addtile" data-act="pickNewExo">＋ ${isCoach() ? 'Nouvel exercice' : 'Autre'}</button></div></div>`;
   sh.classList.remove('hidden');
 }
+const WT_DEF = [{ k: 'cycle', nom: '🔄 Cycle', sub: '1 exo · se relance tout seul' }, { k: 'superset', nom: '🔗 Superset / Triset', sub: '2 ou 3 exos dans le même cycle' }, { k: 'circuit', nom: '🔁 Circuit', sub: 'Plusieurs exos en temps, en boucle' }, { k: 'series', nom: '📋 Séries + repos', sub: '1 exo · repos entre les séries' }];
+function wtypes() { const L = LS.get('wtypes', null); if (Array.isArray(L) && L.length === WT_DEF.length && WT_DEF.every(d => L.some(t => t.k === d.k))) return L; return JSON.parse(JSON.stringify(WT_DEF)); }
 function drPickOne(facon) {
   if (!DRAFT) return;
   openExoPicker(e => addExoTo(DRAFT.exercices, e, () => render(), false, { facon }), null, facon === 'cycle' ? 'Exo en cycle' : 'Exo en séries + repos');
@@ -2501,11 +2503,13 @@ const ACT = {
   drUpG: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); const first = L.indexOf(its[0]);
     const G = groupItems(L), k = G.findIndex(e => e.c && e.c.id === g); if (k < 1) return; const prev = G[k - 1], start = prev.c ? prev.items[0].i : prev.i;
     L.splice(first, its.length); L.splice(start, 0, ...its); haptic(); render(); },
-  drAddBlock: () => openChoice('Comment tu veux travailler ?', [
-    { label: '🔄 Cycle', sub: '1 exo · se relance tout seul', fn: () => drPickOne('cycle') },
-    { label: '🔗 Superset / Triset', sub: '2 ou 3 exos dans le même cycle', fn: () => ACT.drNewCirc({ dataset: { m: 'reps' } }) },
-    { label: '🔁 Circuit', sub: 'Plusieurs exos en temps, en boucle', fn: () => ACT.drNewCirc({ dataset: { m: 'temps' } }) },
-    { label: '📋 Séries + repos', sub: '1 exo · repos entre les séries', fn: () => drPickOne('series') }]),
+  drAddBlock: () => { const F = { cycle: () => drPickOne('cycle'), superset: () => ACT.drNewCirc({ dataset: { m: 'reps' } }), circuit: () => ACT.drNewCirc({ dataset: { m: 'temps' } }), series: () => drPickOne('series') };
+    openChoice('Comment tu veux travailler ?', wtypes().map(t => ({ label: t.nom, sub: t.sub, k: t.k, lpe: 'wtEdit', fn: F[t.k] }))); },
+  wtEdit: el => { const L = wtypes(), i = L.findIndex(t => t.k === el.dataset.k); if (i < 0) return; const t = L[i]; haptic();
+    openForm({ title: 'Modifier', vals: { nom: t.nom, sub: t.sub, pos: i + 1 },
+      fields: [{ k: 'nom', type: 'text', label: 'Nom' }, { k: 'sub', type: 'text', label: 'Petite ligne (facultatif)' }, { k: 'pos', type: 'step', label: 'Position dans la liste', step: 1, min: 1, max: L.length }],
+      onSave: v => { t.nom = String(v.nom || '').trim() || t.nom; t.sub = String(v.sub || '').trim(); L.splice(i, 1); L.splice(Math.max(0, Math.min(L.length, Math.round(num(v.pos)) - 1)), 0, t); LS.set('wtypes', L); setTimeout(() => ACT.drAddBlock(), 0); },
+      extra: [{ label: 'Remettre comme au départ', fn: () => { LS.set('wtypes', null); setTimeout(() => ACT.drAddBlock(), 0); } }] }); },
   drNewCirc: el => openMultiPicker(el.dataset.m === 'reps' ? 'Les exos du superset' : 'Les exos de ta boucle', libs => { const c = el.dataset.m === 'reps' ? { id: uid(), nom: '', mode: 'reps', tours: 4, work: 45, rest: 15, trest: 15, cycle: 150 } : { id: uid(), nom: '', mode: 'temps', tours: 6, work: 45, rest: 15, trest: 15, cycle: 180 };
     circuitForm(c, { isNew: true, n: libs.length, names: libs.map(e => e.nom), onSave: () => { if (!c.nom && c.mode === 'reps') c.nom = libs.length === 3 ? 'Triset' : 'Superset'; addCircExos(DRAFT.exercices, c, libs); render(); } }); }),
   drCirc: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); if (!its.length) return; const c = circOf(its[0]);
@@ -2574,7 +2578,7 @@ const ACT = {
   fstep: el => {
     if (!FORM) return;
     const f = FORM.fields.find(x => x.k === el.dataset.k); if (!f) return;
-    const v = Math.max(f.min != null ? f.min : 0, Math.round((num(FORM.vals[f.k]) + num(el.dataset.d)) * 100) / 100);
+    const v = Math.min(f.max != null ? f.max : 1e9, Math.max(f.min != null ? f.min : 0, Math.round((num(FORM.vals[f.k]) + num(el.dataset.d)) * 100) / 100));
     FORM.vals[f.k] = v;
     const o = document.querySelector(`#sheet [data-ff="${f.k}"], #sheet [data-fv="${f.k}"]`);
     setTimeout(refreshCalc, 0);

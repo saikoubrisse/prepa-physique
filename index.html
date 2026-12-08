@@ -370,7 +370,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-19';
+const APP_V = '2026-12-08-20';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -2219,7 +2219,7 @@ function lastPerfsHtml(results) {
 }
 
 /* ---------------- Réglages (coach) ---------------- */
-const LBL_DEF = { modeles: 'Séances types', exercices: 'Exercices', categories: 'Catégories', eleves: 'Élèves', export: 'Exporter mes données', import: 'Importer des données', sauvegarde: 'Sauvegarde', nav_seances: 'Séances', nav_timer: 'Timer', nav_classement: 'Perfs', nav_reglages: 'Réglages', tm_cycle: 'Cycle', tm_circuit: 'Circuit', tm_rounds: 'Travail + repos' };
+const LBL_DEF = { modeles: 'Séances types', exercices: 'Exercices', categories: 'Catégories', eleves: 'Élèves', export: 'Exporter mes données', import: 'Importer des données', sauvegarde: 'Sauvegarde', nav_seances: 'Séances', nav_timer: 'Timer', nav_classement: 'Perfs', nav_reglages: 'Réglages', tm_cycle: 'Cycle', tm_circuit: 'Circuit', tm_rounds: 'Round' };
 function uiCfg() { const b = S.data && S.data.biblio; const u = b && b.ui && typeof b.ui === 'object' && !Array.isArray(b.ui) ? b.ui : null; return u || { labels: LS.get('labels', {}) || {}, wtypes: LS.get('wtypes', null) }; }
 function saveUI(patch) {
   const u = Object.assign({}, uiCfg(), patch);

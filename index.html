@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-76';
+const APP_V = '2026-12-08-77';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2170,7 +2170,7 @@ function startRounds(cfg, link, stay, hint) {
     for (let i = 1; i <= n; i++) { ph.push({ k: 'work', d: cfg.work, r: i, n: inf ? 0 : n }); if (cfg.rest > 0 && i < n) ph.push({ k: 'rest', d: cfg.rest, r: i }); }
   }
   Object.assign(RD, { run: true, paused: false, phases: ph, idx: 0, end: Date.now() + ph[0].d * 1000, rem: ph[0].d, fin: false, warned: -1, link: link || null, rounds: inf ? 0 : cfg.rounds, kind: cfg.kind || 'rounds', infinite: inf, hint: hint || 0 });
-  bellStart();
+  if (ph[0].k !== 'prep') bellStart();
   keepAwake(true);
   if (stay) { render(); toast(cfg.blocks ? 'C’est parti : ' + cfg.blocks[0].nom : cfg.phases ? 'Circuit lancé' : 'Cycle lancé : il se relance tout seul'); } else if (isTimerView()) render(); else location.hash = '#/timer';
 }
@@ -2179,7 +2179,7 @@ function tickRounds() {
   const cur = RD.phases[RD.idx];
   if (cur.k === 'wait') { if (isTimerView()) drawTimer(); drawMini(); return; }
   RD.rem = (RD.end - Date.now()) / 1000;
-  if (TC.warn && cur.d >= 20 && RD.rem > 0 && RD.rem <= 10 && RD.warned !== RD.idx) { RD.warned = RD.idx; clapWarn(); }
+  if (TC.warn && cur.k !== 'prep' && cur.d >= 20 && RD.rem > 0 && RD.rem <= 10 && RD.warned !== RD.idx) { RD.warned = RD.idx; clapWarn(); }
   while (RD.rem <= 0 && RD.run) {
     const prev = RD.phases[RD.idx];
     RD.idx++;

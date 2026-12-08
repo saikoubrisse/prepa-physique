@@ -73,7 +73,8 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .card.soon{border-color:rgba(127,178,255,.35);background:linear-gradient(135deg,rgba(127,178,255,.08),var(--card) 60%)}
 @keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}.pop{animation:pop .28s ease-out}
 .madv{padding:14px 16px;margin-top:-4px}.mchips{display:flex;flex-wrap:wrap;gap:6px}.mchip{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--card2);color:var(--mute)}.mchip b{color:var(--txt,#fff);margin-left:3px}
-.mchip.mid{color:#ffd60a}.mchip.good{color:#30d158}.mline{font-size:14px;line-height:1.4;margin-top:10px}.mnote{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.4}
+.mchip.mid{color:#ffd60a}.mchip.good{color:#30d158}.mchip i{font-style:normal;font-weight:500;color:var(--mute);font-size:11px}.mline{font-size:14px;line-height:1.4;margin-top:10px}.mline.good{color:#30d158}
+.mverd{font-size:16px;font-weight:800;margin-bottom:10px}.mverd.ok{color:#30d158}.mverd.warn{color:#ffd60a}.mitem{margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#2a3038);font-size:14px;line-height:1.4}.mitem b{display:block;margin-bottom:2px}.mex{margin-top:4px;color:var(--acc);font-weight:600}.mnote{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.4}
 .sc1{margin:12px 0 0;padding:12px;font-size:16px}
 .h2sec{font-size:20px;font-weight:900;margin:26px 0 10px}
 .circ{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:18px;padding:10px;margin-bottom:12px;background:rgba(255,214,10,.03)}
@@ -374,7 +375,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-26';
+const APP_V = '2026-12-08-27';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -2153,29 +2154,64 @@ function chart(days, type) {
     <text x="${X(days.length - 1)}" y="${H - 6}" fill="#8b95a3" font-size="11" text-anchor="end">${short(days[days.length - 1].date)}</text></svg>`;
 }
 function bestOf(rs, type) { let b = null; rs.forEach(r => { if (!b || scoreOf(r, type) > scoreOf(b, type)) b = r; }); return b; }
+const MTARGET = { dos: [1, 6, 10], fessiers: [1, 5, 8], ischios: [1, 4, 8], quadriceps: [1, 5, 8], abdos: [1, 4, 8],
+  pectoraux: [2, 4, 8], epaules: [2, 3, 6], trapezes: [2, 2, 5], lombaires: [3, 1, 4], avant_bras: [2, 2, 5], biceps: [3, 1, 4], triceps: [3, 1, 4], mollets: [3, 1, 4] };
+const MWHY = { dos: 'Le plus important du haut du corps : tirer, contrôler en lutte, équilibrer les pectoraux et protéger les épaules.',
+  fessiers: 'Le moteur des sauts, des sprints, des projections et du sprawl.',
+  ischios: 'Le muscle qui se déchire le plus en sprint et en explosivité. Le renforcer, surtout en nordic curl, réduit nettement ce risque.',
+  quadriceps: 'La base de la puissance de jambes : changements de niveau, double leg, explosivité.',
+  abdos: 'Transmet la force des jambes aux bras et encaisse les coups au corps.',
+  pectoraux: 'Pousser, cadrer contre la cage, frapper fort.',
+  epaules: 'Tenir la garde et frapper sans s’épuiser. Articulation souvent blessée en combat.',
+  trapezes: 'Protègent le cou à l’impact et en clinch.',
+  avant_bras: 'La poigne : contrôles, grips, clinch.' };
+const MBEST = { dos: ['tractions', 'rowing barre', 'rowing haltere', 'tirage'], ischios: ['nordic curl', 'souleve de terre roumain', 'souleve de terre', 'hip thrust'], fessiers: ['hip thrust', 'souleve de terre', 'fentes bulgares', 'kettlebell swing'],
+  quadriceps: ['squat', 'zercher squat', 'fentes bulgares', 'fentes'], abdos: ['gainage', 'gainage lateral', 'l-sit'], pectoraux: ['developpe couche', 'pompes', 'dips'], epaules: ['developpe militaire', 'pompes pike'],
+  trapezes: ['farmer walk (trap bar)', 'shrugs', 'souleve de terre'], avant_bras: ['suspension barre (dead hang)', 'farmer walk (trap bar)', 'tractions'] };
+const MHARD = new Set(['front lever', 'back lever', 'planche', 'human flag', 'dragon flag', 'muscle-up', 'handstand push-up', 'skin the cat', 'power snatch']);
+function suggestFor(m, results) {
+  const known = new Set(results.map(r => keyOf(r.exercice))), best = MBEST[m] || [];
+  const score = e => { const k = keyOf(e.nom), ms = musclesOf(e), i = ms.indexOf(m), bi = best.indexOf(k); if (i < 0 && bi < 0) return -1;
+    return (bi >= 0 ? 20 - bi : 0) + (i === 0 ? 10 : i === 1 ? 4 : 0) + (known.has(k) ? 3 : 0) - (MHARD.has(k) ? 12 : 0); };
+  return biblio().exercices.filter(e => e.cat !== 'mobilite' && score(e) >= 8).sort((x, y) => score(y) - score(x)).slice(0, 3).map(e => e.nom);
+}
 function muscleAdvice(results, since) {
-  const sets = {};
-  results.filter(r => r.date >= since).forEach(r => musclesOf({ exercice: r.exercice }).forEach((m, i) => { sets[m] = (sets[m] || 0) + (i === 0 ? 1 : 0.5); }));
+  const sets = {}, wk = results.filter(r => r.date >= since);
+  wk.forEach(r => musclesOf({ exercice: r.exercice }).forEach((m, i) => { sets[m] = (sets[m] || 0) + (i === 0 ? 1 : 0.5); }));
   const n = k => sets[k] || 0, f = x => String(Math.round(x * 2) / 2).replace('.', ',');
-  const all = MUSCLES.map(([k, l]) => ({ k, l, n: n(k) }));
-  const top = all.filter(m => m.n > 0).sort((a, b) => b.n - a.n);
-  if (!top.length) return '';
-  const low = all.filter(m => m.n < 3).map(m => m.l);
-  const push = n('pectoraux') + n('epaules') + n('triceps'), pull = n('dos') + n('biceps') + n('trapezes');
-  const up = push + pull + n('avant_bras'), legs = n('quadriceps') + n('ischios') + n('fessiers') + n('mollets');
-  const quad = n('quadriceps'), post = n('ischios') + n('fessiers');
-  const tips = [];
-  if (push >= 6 && push > 1.5 * pull) tips.push(`Tu as plus poussé que tiré (${f(push)} séries contre ${f(pull)}). Ajoute du dos (tractions, rowing) pour équilibrer les épaules.`);
-  if (pull >= 6 && pull > 1.5 * push) tips.push(`Tu as plus tiré que poussé (${f(pull)} séries contre ${f(push)}). Ajoute du développé ou des pompes.`);
-  if (up >= 8 && up > 2 * legs) tips.push(`Peu de jambes cette semaine (${f(legs)} séries contre ${f(up)} pour le haut).`);
-  if (legs >= 8 && legs > 2 * up) tips.push(`Peu de haut du corps cette semaine (${f(up)} séries contre ${f(legs)} pour les jambes).`);
-  if (quad >= 6 && quad > 2 * post) tips.push(`Beaucoup de quadriceps pour peu d’ischios et de fessiers. Ajoute du soulevé de terre, du nordic curl ou du hip thrust : ça protège aussi les genoux.`);
-  const cls = x => x >= 10 ? 'good' : x >= 5 ? 'mid' : '';
-  return `<div class="card madv">
-    <div class="mchips">${top.map(m => `<span class="mchip ${cls(m.n)}">${esc(m.l)} <b>${f(m.n)}</b></span>`).join('')}</div>
-    ${low.length ? `<div class="mline"><b>Peu ou pas travaillés :</b> ${esc(low.join(', '))}</div>` : ''}
-    ${tips.map(t => `<div class="mline">${esc(t)}</div>`).join('')}
-    <div class="mnote">Séries par muscle sur 7 jours (muscle principal = 1, secondaire = ½). Repère courant : autour de 10 séries par muscle et par semaine pour progresser. Vert = 10 et plus.</div></div>`;
+  const total = Object.values(sets).reduce((a, b) => a + b, 0);
+  if (!total) return '';
+  const st = k => { const t = MTARGET[k]; return n(k) >= t[2] ? 'good' : n(k) >= t[1] ? 'mid' : 'low'; };
+  const chips = MUSCLES.map(([k, l]) => ({ k, l })).sort((a, b) => MTARGET[a.k][0] - MTARGET[b.k][0] || n(b.k) - n(a.k))
+    .map(m => `<span class="mchip ${st(m.k)}">${esc(m.l)} <b>${f(n(m.k))}</b><i>/${MTARGET[m.k][1]}</i></span>`).join('');
+  const head = `<div class="mchips">${chips}</div>`;
+  const note = `<div class="mnote">Séries de la semaine / minimum conseillé pour un combattant (exercice principal = 1, muscle secondaire = ½). Au-dessus du minimum le muscle progresse, en dessous il stagne. Vert = volume idéal.</div>`;
+  if (total < 6) return `<div class="card madv">${head}<div class="mline">Pas encore assez de séries cette semaine pour juger l’équilibre.</div>${note}</div>`;
+  const push = n('pectoraux') + n('epaules'), pull = n('dos') + n('trapezes'), quad = n('quadriceps'), post = n('ischios') + n('fessiers');
+  const up = n('pectoraux') + n('dos') + n('epaules'), legs = quad + post;
+  const bad = [], goodR = [];
+  if (push + pull >= 4) {
+    if (push > 1.3 * pull) bad.push({ t: 'Tu pousses plus que tu ne tires', d: `${f(push)} séries de poussée contre ${f(pull)} de tirage. La garde enroule déjà les épaules vers l’avant : ce déséquilibre augmente le risque de blessure à l’épaule. Vise au moins autant de tirage que de poussée.`, ex: suggestFor('dos', results), m: ['dos', 'trapezes'] });
+    else if (pull >= push && pull <= 2.2 * push) goodR.push(`Tu tires au moins autant que tu pousses (${f(pull)} contre ${f(push)}). C’est le bon sens du déséquilibre : jusqu’à 2 fois plus de tirage que de poussée, c’est bénéfique pour les épaules.`);
+  }
+  if (quad + post >= 4) {
+    if (quad > 1.5 * post) bad.push({ t: 'Beaucoup d’avant de cuisse, peu d’arrière', d: `${f(quad)} séries de quadriceps contre ${f(post)} d’ischios et fessiers. Des ischios faibles par rapport aux quadriceps, c’est le profil type des déchirures et des blessures au genou.`, ex: suggestFor('ischios', results), m: ['ischios', 'fessiers'] });
+    else if (post >= quad && post <= 2.2 * quad) goodR.push(`Plus d’arrière de cuisse que d’avant (${f(post)} contre ${f(quad)}). Bon déséquilibre pour un combattant : genoux et ischios protégés, projections plus puissantes.`);
+  }
+  if (up >= 6 && up > 2 * legs) bad.push({ t: 'Peu de jambes', d: `${f(legs)} séries de jambes contre ${f(up)} pour le haut. En combat, la puissance part des jambes : ce sont les plus gros muscles, ils doivent avoir au moins autant de volume que le haut.`, ex: suggestFor(n('quadriceps') <= post ? 'quadriceps' : 'fessiers', results), m: ['quadriceps', 'ischios', 'fessiers'] });
+  const inBad = new Set(bad.map(b => b.ex).flat());
+  const cov = new Set(bad.map(b => b.m).flat());
+  const weak = Object.keys(MWHY).filter(k => MTARGET[k][0] <= 2 && st(k) === 'low' && !cov.has(k)).sort((a, b) => MTARGET[a][0] - MTARGET[b][0] || n(a) - n(b));
+  const weakH = weak.map(k => ({ t: MLAB[k] + (MTARGET[k][0] === 1 ? ' · prioritaire' : ''), d: `${f(n(k))} série${n(k) > 1 ? 's' : ''} sur ${MTARGET[k][1]} conseillées. ${MWHY[k]}`, ex: suggestFor(k, results).filter(x => !inBad.has(x)) }));
+  const fine = ['biceps', 'triceps', 'mollets', 'lombaires'].filter(k => st(k) === 'low');
+  const why3 = { biceps: 'les tirages', triceps: 'les pompes, dips et développés', mollets: 'les sauts, la course et la corde', lombaires: 'le soulevé de terre, le squat et le gainage' };
+  const items = bad.concat(weakH.slice(0, Math.max(1, 3 - bad.length)));
+  const verdict = items.length ? `<div class="mverd warn">${items.length} point${items.length > 1 ? 's' : ''} à corriger</div>` : `<div class="mverd ok">Semaine équilibrée</div>`;
+  const itemH = items.map(i => `<div class="mitem"><b>${esc(i.t)}</b><div>${esc(i.d)}</div>${i.ex.length ? `<div class="mex">À ajouter : ${esc(i.ex.join(', '))}</div>` : ''}</div>`).join('');
+  return `<div class="card madv">${verdict}${head}${itemH}
+    ${goodR.map(t => `<div class="mline good">${esc(t)}</div>`).join('')}
+    ${fine.length ? `<div class="mline">${fine.map(k => `${esc(MLAB[k])} : peu de travail direct, pas un problème. Ils travaillent déjà dans ${esc(why3[k])}.`).join('<br>')}</div>` : ''}
+    ${note}</div>`;
 }
 function vProgres(results, base, titre, extraTop) {
   const groups = groupByKey(results).sort((a, b) => a.last < b.last ? 1 : -1);

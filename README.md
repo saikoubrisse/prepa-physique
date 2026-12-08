@@ -15,3 +15,7 @@ Appli web de prépa physique : séances créées par le coach, saisie des série
 6. Dans l'appli : Gestion > Élèves, ajoute chaque élève (prénom + email). Il se connecte avec le code reçu par email.
 
 Après une modification de `Code.gs` : Déployer > Gérer les déploiements > ✏️ > Version : Nouvelle version (l'URL reste la même).
+
+## Sons
+
+Les sons de cloche et de claquoir (`sons/`) proviennent du projet open source [BoxingClock](https://github.com/Antoine-lab-pixel/BoxingClock), sous licence MIT.

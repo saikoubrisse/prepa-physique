@@ -379,7 +379,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-68';
+const APP_V = '2026-12-08-69';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -486,6 +486,7 @@ function unlockAudio() {
     if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient';
     if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === 'suspended') AC.resume();
+    loadSounds();
   } catch (e) {}
 }
 function beep(freq, dur, vol) {
@@ -511,8 +512,18 @@ function bell(delay, vol) {
     });
   } catch (e) {}
 }
-function bellStart() { bell(0); }
-function bellEnd() { bell(0); bell(0.32); bell(0.64); }
+// Vrais sons de boxe (fichiers dans sons/), avec repli sur les sons synthétisés
+const SND = {}; let SNDL = false;
+function loadSounds() {
+  if (SNDL || !AC) return; SNDL = true;
+  ['bell', 'end', 'clapper'].forEach(k => fetch('sons/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { SND[k] = buf; }).catch(() => {}));
+}
+function playSnd(k, vol) {
+  if (!AC || !SND[k]) return false;
+  try { const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = SND[k]; g.gain.value = vol || 1; src.connect(g); g.connect(AC.destination); src.start(); return true; } catch (e) { return false; }
+}
+function bellStart() { if (!playSnd('bell')) bell(0); }
+function bellEnd() { if (!playSnd('end')) { bell(0); bell(0.32); bell(0.64); } }
 function clap(delay) {
   if (!AC) return;
   try {
@@ -525,7 +536,7 @@ function clap(delay) {
     src.connect(bp); bp.connect(g); g.connect(AC.destination); src.start(t);
   } catch (e) {}
 }
-function clapWarn() { clap(0); clap(0.16); }
+function clapWarn() { if (!playSnd('clapper')) { clap(0); clap(0.16); } }
 function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 let WL = null;
 async function keepAwake(on) {

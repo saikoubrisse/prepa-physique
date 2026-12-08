@@ -19,3 +19,7 @@ Après une modification de `Code.gs` : Déployer > Gérer les déploiements > �
 ## Sons
 
 Les sons de cloche et de claquoir (`sons/`) proviennent du projet open source [BoxingClock](https://github.com/Antoine-lab-pixel/BoxingClock), sous licence MIT.
+
+## Icône
+
+Le biceps de l'icône vient de [Twemoji](https://github.com/jdecked/twemoji) (© Twitter, Inc. et contributeurs), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), recoloré en noir sur fond jaune.

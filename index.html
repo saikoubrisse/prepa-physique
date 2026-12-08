@@ -349,7 +349,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-1';
+const APP_V = '2026-12-08-2';
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
   try {
@@ -721,8 +721,7 @@ function circuitForm(c, o) {
       { k: 'prep', type: 'step', label: 'Temps pour te mettre en place', step: 5, min: 5, time: true, when: v => v.prepOn },
       { k: '_tot', type: 'calc', pre: '⏱ ', fn: v => { const n = o.n || 0, cc = { prep: v.prepOn ? v.prep : 0, mode: v.cmode, tours: v.tours, work: v.work, rest: v.rest, trest: v.trest, cycle: v.cycle };
         if (v.cmode === 'reps') return 'Durée : ' + fmtTime(circDur(cc, n || 1));
-        return n ? 'Une boucle de ' + n + ' exos = ' + fmtTime(n * num(v.work) + (n - 1) * num(v.rest)) + ' · × ' + v.tours + ' ≈ ' + fmtTime(circDur(cc, n)) : 'Exemple avec 3 exos : total ≈ ' + fmtTime(circDur(cc, 3)); } },
-      { k: 'info', type: 'note', label: 'Tu enchaînes tous les exos de la boucle, tu récupères le reste du temps, et la série suivante repart toute seule.', when: v => v.cmode === 'reps' }]),
+        return n ? 'Une boucle de ' + n + ' exos = ' + fmtTime(n * num(v.work) + (n - 1) * num(v.rest)) + ' · × ' + v.tours + ' ≈ ' + fmtTime(circDur(cc, n)) : 'Exemple avec 3 exos : total ≈ ' + fmtTime(circDur(cc, 3)); } }]),
     onSave: v => { Object.assign(c, { prep: v.prepOn ? Math.max(5, num(v.prep)) : 0, nom: String(v.nom || '').trim(), mode: v.cmode, tours: Math.max(1, Math.round(num(v.tours))), work: Math.max(5, num(v.work)), rest: num(v.rest), trest: num(v.trest), cycle: Math.max(15, num(v.cycle)) }); haptic(); o.onSave(c); },
     onDelete: o.onDelete || null, delLabel: 'Supprimer le circuit' });
 }
@@ -731,7 +730,7 @@ function openMultiPicker(title, onDone) {
   FORM = null; MP = { sel: [], onDone }; const sh = $('#sheet');
   const lib = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(title)}</b><button class="iconbtn" data-act="closeSheet">✕</button></div>
-    <div class="hint" style="margin-top:0">Touche-les dans l’ordre où tu les enchaînes.</div>
+    
     ${byZone(lib, L => `<div class="wrapchips">${L.map(e => `<button class="chip" data-act="mpTog" data-id="${esc(e.id)}" data-n="${esc(e.nom)}">${esc(e.nom)}</button>`).join('')}</div>`)}
     <div style="position:sticky;bottom:0;padding-top:10px;background:var(--card)"><button class="btn big" data-act="mpOk" id="mpok" disabled>Choisis des exos</button></div></div>`;
   sh.classList.remove('hidden');
@@ -840,7 +839,7 @@ function itemQuick(it, o) {
   openForm({
     title: it.nom, saveLabel: 'OK',
     vals: { facon: num(it.cycle) || !num(it.repos) ? 'cycle' : 'series', cyc: num(it.cycle) || 150, materiel: matOf(it), nopoids: it.type === 'reps' && matOf(it) !== 'lest', poids: num(it.charge), reps: num(it.reps) || (isT || (o.circ && o.circ.mode === 'temps') ? 0 : 5), duree: isT ? num(it.reps) || 45 : 45, series: num(it.series) || 4, repos: num(it.repos) || 90, preset: '' },
-    fields: (F.length && !C ? [{ k: 'preset', type: 'presets', label: 'Raccourcis', opts: sortF(F) }] : []).concat(isT ? (C && C.mode === 'temps' ? [{ k: 'info', type: 'note', label: 'Durée : ' + fmtS(C.work) + ', l’effort du circuit.' }] : [
+    fields: (F.length && !C ? [{ k: 'preset', type: 'presets', label: 'Raccourcis', opts: sortF(F) }] : []).concat(isT ? (C && C.mode === 'temps' ? [] : [
       { k: 'duree', type: 'step', label: 'Durée', step: 15, min: 5, time: true }
     ]) : [
       { k: 'nopoids', type: 'toggle', label: 'Sans poids' },
@@ -1033,7 +1032,7 @@ document.addEventListener('pointercancel', lpEnd);
 document.addEventListener('contextmenu', e => { if (e.target.closest('[data-lp],.jig')) e.preventDefault(); });
 document.addEventListener('click', e => { if (Date.now() < suppressClick) { e.preventDefault(); e.stopPropagation(); } }, true);
 const xdel = (act, attrs) => `<span class="xdel" data-act="${act}" ${attrs}>−</span>`;
-const lpHint = txt => LS.get('tipSeen', 0) > 6 ? '' : `<div class="hint" style="text-align:center">Astuce : ${txt}</div>`;
+const lpHint = txt => LS.get('tipSeen', 0) > 6 ? '' : ``;
 const TIP = 'appui long pour modifier · glisse vers la gauche pour supprimer.';
 
 /* ---------------- Formulaires rapides (feuille du bas) ---------------- */
@@ -1261,7 +1260,7 @@ function vApercu(mid, date) {
     ${m.notes ? `<div class="card note">${esc(m.notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${ex.length ? bodyCard(countMuscles(ex), '', 120) : ''}
     ${roList(ex) || '<div class="empty">Pas encore d’exercice.</div>'}
-    ${made ? `<a class="btn big" href="#/seance/${encodeURIComponent(made.id)}">Ouvrir la séance</a>` : coach ? `<button class="btn big" data-act="apercuCreate" data-id="${esc(m.id)}" data-d="${d}">Créer la séance maintenant</button><div class="hint" style="text-align:center">Les élèves la verront tout de suite et pourront la rejoindre.</div>` : ''}
+    ${made ? `<a class="btn big" href="#/seance/${encodeURIComponent(made.id)}">Ouvrir la séance</a>` : coach ? `<button class="btn big" data-act="apercuCreate" data-id="${esc(m.id)}" data-d="${d}">Créer la séance maintenant</button>` : ''}
     ${coach ? `<button class="btn ghost" data-act="editModele" data-id="${esc(m.id)}">✎ Modifier la séance type</button>` : ''}`;
 }
 function upcoming() {
@@ -1323,7 +1322,7 @@ function vSeance(id) {
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
     ${(num(s.cycle) || s.exercices.some(x => num(x.cycle))) && !ed ? `<button class="btn ${RD.run ? 'ghost' : 'ok'}" data-act="seanceCycle">🔔 ${RD.run ? 'Cycle en cours' : 'Lancer les cycles de la séance'}</button>` : ''}
-    ${target && !s.libre && !ed ? (isIn ? `<a class="btn big" href="#/scores/${encodeURIComponent(s.id)}">✏️ ${any ? 'Modifier mes performances' : 'Noter mes performances'}</a><div class="hint" style="text-align:center">Ou touche un exercice pour le suivre série par série.</div>`
+    ${target && !s.libre && !ed ? (isIn ? `<a class="btn big" href="#/scores/${encodeURIComponent(s.id)}">✏️ ${any ? 'Modifier mes performances' : 'Noter mes performances'}</a>`
       : `<button class="btn big" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/scores/${encodeURIComponent(s.id)}">👥 Rejoindre la séance</button>`) : ''}
     ${can && !s.libre && !ed ? `<button class="btn ghost" data-act="editSeanceFull" data-id="${esc(s.id)}">✎ Modifier la séance</button>` : ''}
     ${can && s.exercices.length && !ed ? lpHint(TIP) : ''}`;
@@ -1383,9 +1382,9 @@ function vComposer() {
     ${isM ? '' : `<div class="field"><input class="inp" type="date" data-dr="date" value="${esc(D.date)}"></div>`}
     ${bodyCard(countMuscles(D.exercices), D.exercices.length ? 'En rouge : ce que la séance travaille' : 'Ajoute des exercices : les muscles travaillés s’allument', 150)}
     <h3>Exercices${D.exercices.length ? ' (' + D.exercices.length + ')' : ''}</h3>
-    ${drList(D.exercices) || '<div class="hint">Touche les exercices ci-dessous pour les ajouter.</div>'}
+    ${drList(D.exercices) || ''}
     <button class="addtile" data-act="drNewCirc">🔁 Créer un circuit (exos enchaînés)</button>
-    ${D.exercices.length ? '<div class="hint">Touche un exercice pour changer poids et reps · glisse vers la gauche pour le retirer.</div>' : ''}
+    ${D.exercices.length ? '' : ''}
     <h3>Ajouter</h3>${bodyChips()}${byZone(bodyFilter(lib), L => `<div class="wrapchips">${L.map(e => `<button class="chip ${inDraft.has(keyOf(e.nom)) ? 'on' : ''}" data-act="drAdd" data-id="${esc(e.id)}" data-lpe="libExoForm">${esc(e.nom)}</button>`).join('')}</div>`)}
     <div class="wrapchips" style="margin-top:12px"><button class="chip addtile" data-act="drNewExo">＋ Nouvel exercice</button></div>
     ${isE ? '' : '<h3>Programmation</h3>'}
@@ -1631,7 +1630,7 @@ function vExo(sid, eid) {
       <button class="reposgo" data-act="reposGo">⏱ Repos<b id="rp">${fmtTime(W.repos)}</b></button>
       <button class="mini" data-act="reposAdj" data-d="15" aria-label="plus de repos">+</button></div>`}
     ${mine.length ? `<div class="setpills">${mine.map((r, i) => `<button class="setpill ${pendingIds.has(r.id) ? 'pend' : ''} ${EDIT === 'sets' ? 'jig' : ''}" data-act="setForm" data-id="${esc(r.id)}" data-lpe="setForm">${EDIT === 'sets' ? xdel('delSetQuick', `data-id="${esc(r.id)}"`) : ''}${i + 1}. ${esc(setLabel(r))}</button>`).join('')}</div>
-      ${EDIT ? '' : '<div class="hint">Touche une série pour la corriger · appui long pour en supprimer.</div>'}` : ''}
+      ${EDIT ? '' : ''}` : ''}
     ${nextEx && !finished ? `<a class="nextlink" href="${link(nextEx)}">Suivant : ${esc(nextEx.nom)} ›</a>` : ''}`;
 }
 
@@ -1891,7 +1890,7 @@ function vTimer() {
   const seg = `<div class="seg"><button class="${TC.kind === 'cycle' ? 'on' : ''}" data-act="tcKind" data-k="cycle">Cycle</button><button class="${TC.kind === 'rounds' ? 'on' : ''}" data-act="tcKind" data-k="rounds">Travail + repos</button><button class="${TC.kind === 'circuit' ? 'on' : ''}" data-act="tcKind" data-k="circuit">Circuit</button></div>`;
   const cnt = (k, l) => `<div class="crow"><b>${l}</b><button class="mini" data-act="tcStep" data-k="${k}" data-d="-1">−</button><input class="tin wide" data-tc="${k}" inputmode="numeric" value="${TC[k]}"><button class="mini" data-act="tcStep" data-k="${k}" data-d="1">+</button></div>`;
   const tim = (k, l, d) => `<div class="crow"><b>${l}</b><button class="mini" data-act="tcStep" data-k="${k}" data-d="-${d}">−</button>${tfield('tc', k, TC[k])}<button class="mini" data-act="tcStep" data-k="${k}" data-d="${d}">+</button></div>`;
-  if (TC.kind === 'circuit') return `<h1 class="h1">Timer</h1><div class="sub">Plusieurs exos à la suite, puis tu refais la boucle. Ex. 3 exos de 45 s, 15 s pour changer, 6 séries.</div>${seg}
+  if (TC.kind === 'circuit') return `<h1 class="h1">Timer</h1>${seg}
     <div class="card" style="padding:4px 16px">
       ${tim('cw', 'Effort par exo', 5)}${tim('cr', 'Pour changer', 5)}${cnt('cn', 'Exos par boucle')}${cnt('cs', 'Séries (boucles)')}
       <div class="crow"><b style="font-size:15px">Préparation avant de démarrer</b><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
@@ -2083,7 +2082,7 @@ function lastPerfsHtml(results) {
 function vReglages() {
   const b = biblio();
   const row = (href, t, m) => `<a class="card erow" href="${href}"><div class="grow"><div class="t">${t}</div><div class="m">${m}</div></div><div class="chev">›</div></a>`;
-  return `<h1 class="h1">Réglages</h1><div class="sub">Prépare tout à l’avance : créer une séance se fait ensuite en quelques touches.</div>
+  return `<h1 class="h1">Réglages</h1>
     ${row('#/reglages/modeles', 'Séances types', b.modeles.length + ' séance' + (b.modeles.length > 1 ? 's' : '') + ' · à refaire en un clic ou chaque semaine')}
     ${row('#/reglages/exercices', 'Exercices', b.exercices.length + ' exercices · avec les muscles travaillés')}
     ${row('#/reglages/categories', 'Catégories d’exercices', b.cats.length + ' catégories · Musculation, Cardio…')}
@@ -2113,8 +2112,7 @@ function importData(o) {
   const parts = [['modeles', 'Séances types'], ['exercices', 'Exercices'], ['formats', 'Formats de travail'], ['cats', 'Catégories']].filter(([k]) => Array.isArray((o.biblio || {})[k]));
   const vals = { seances: SE.filter(x => !/^demo-/.test(x.id)).map(x => x.id) }; parts.forEach(([k]) => { vals['b_' + k] = true; });
   openForm({ title: 'Importer', saveLabel: 'Importer', vals,
-    fields: [{ k: 'n1', type: 'note', label: 'Ce que tu coches remplace ce que tu as ici (exercices, formats…). Les séances cochées sont ajoutées.' }]
-      .concat(parts.map(([k, l]) => ({ k: 'b_' + k, type: 'toggle', label: l + ' (' + o.biblio[k].length + ')' })))
+    fields: [].concat(parts.map(([k, l]) => ({ k: 'b_' + k, type: 'toggle', label: l + ' (' + o.biblio[k].length + ')' })))
       .concat(SE.length ? [{ k: 'seances', type: 'multi', label: 'Séances à ajouter', opts: SE.map(x => [x.id, lab(x)]) }] : [{ k: 'n2', type: 'note', label: 'Aucune nouvelle séance à ajouter.' }]),
     onSave: v => {
       let n = 0;
@@ -2128,11 +2126,11 @@ function vLibExos() {
   const ed = EDIT === 'libexos';
   const L = bodyFilter(biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')));
   return `<a class="back" href="#/reglages">Réglages</a><div class="h1row"><h1 class="h1">Exercices</h1><button class="plus" data-act="libExoForm" aria-label="Nouvel exercice">+</button></div>
-    <div class="sub">Touche un exercice pour le modifier.</div>${bodyChips()}
+    ${bodyChips()}
     ${L.length ? '' : '<div class="empty">Aucun exercice pour cette partie du corps.</div>'}
     ${byCat(L, G => G.map(e => { const c = `<div class="card erow ${ed ? 'jig' : ''}" data-act="libExoForm" data-id="${esc(e.id)}" ${ed ? '' : 'data-lpe="libExoForm"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}
       <div class="grow"><div class="t">${esc(e.nom)}</div><div class="m">${{ charge: 'Poids + reps', reps: 'Reps', temps: 'Durée' }[e.type] || ''}${(e.muscles || []).length ? ' · ' + e.muscles.map(g => MLAB[g] || g).join(', ') : ' · muscles à préciser'}</div></div></div>`; return ed ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join(''))}
-    ${ed ? '<button class="addtile" data-act="libExoForm">＋ Nouvel exercice</button>' : '<div class="hint">Glisse un exercice vers la gauche pour le supprimer.</div>'}`;
+    ${ed ? '<button class="addtile" data-act="libExoForm">＋ Nouvel exercice</button>' : ''}`;
 }
 function libExoForm(id, after) {
   const b = biblio(), e = id && b.exercices.find(x => x.id === id), isNew = !e;
@@ -2168,15 +2166,15 @@ function vCats() {
   return `<a class="back" href="#/reglages">Réglages</a><div class="h1row"><h1 class="h1">Catégories</h1><button class="plus" data-act="catForm" aria-label="Nouvelle catégorie">+</button></div>
     <div class="sub">Pour ranger tes exercices.</div>
     ${C.map(c => swipe(`<div class="card erow" data-act="catForm" data-id="${esc(c.id)}" data-lpe="catForm"><div class="grow"><div class="t">${esc(c.nom)}</div><div class="m">${L.filter(e => catOf(e) === c.id).length} exercices</div></div></div>`, 'catSwipe', `data-id="${esc(c.id)}"`)).join('')}
-    <div class="hint">Supprimer une catégorie ne supprime pas ses exercices : ils passent dans « Autres ».</div>`;
+    `;
 }
 function vLibFormats() {
   const ed = EDIT === 'libformats', F = sortF(biblio().formats);
   return `<a class="back" href="#/reglages">Réglages</a><div class="h1row"><h1 class="h1">Formats de travail</h1><button class="plus" data-act="formatForm" aria-label="Nouveau format">+</button></div>
-    <div class="sub">Des réglages tout prêts. Quand tu crées une séance, ils s’affichent en <b>raccourcis</b> : tu en touches un et tout se remplit. <b>Cycle</b> et <b>Série</b> servent pour un exo, <b>Circuit</b> pour une boucle de plusieurs exos.</div>
+    
     ${F.map(f => { const c = `<div class="card erow ${ed ? 'jig' : ''}" data-act="formatForm" data-id="${esc(f.id)}" ${ed ? '' : 'data-lpe="formatForm"'}>${ed ? xdel('formatDel', `data-id="${esc(f.id)}"`) : ''}
       <div class="grow"><div class="t">${esc(f.nom || formatLabel(f))}</div><div class="m">${f.nom ? esc(formatLabel(f)) : f.mode === 'circuit' ? 'Circuit : plusieurs exos enchaînés' : f.mode === 'temps' ? 'Série en temps + repos' : f.mode === 'cycle' ? 'Cycle, se relance tout seul' : 'Série en répétitions + repos'}</div></div></div>`; return ed ? c : swipe(c, 'formatSwipe', `data-id="${esc(f.id)}"`); }).join('')}
-    ${ed ? '<button class="addtile" data-act="formatForm">＋ Nouveau format</button>' : '<div class="hint">Glisse un format vers la gauche pour le supprimer.</div>'}`;
+    ${ed ? '<button class="addtile" data-act="formatForm">＋ Nouveau format</button>' : ''}`;
 }
 function formatForm(id, after) {
   const b = biblio(), f = id && b.formats.find(x => x.id === id), isNew = !f;
@@ -2195,7 +2193,6 @@ function formatForm(id, after) {
       { k: 'trest', type: 'step', label: 'Pause entre deux séries', step: 5, min: 0, time: true, when: v => v.kind === 'circuit' && v.cmode === 'temps' },
       { k: 'prepOn', type: 'toggle', label: 'Préparation avant de démarrer', when: v => v.kind === 'circuit' },
       { k: 'prep', type: 'step', label: 'Temps pour te mettre en place', step: 5, min: 5, time: true, when: v => v.kind === 'circuit' && v.prepOn },
-      { k: 'cinfo', type: 'note', label: 'Le temps s’applique à chaque exo de la boucle. Les exos (3, 5…) se choisissent dans la séance.', when: v => v.kind === 'circuit' && v.cmode === 'temps' },
       { k: 'cycle', type: 'step', label: 'Une boucle toutes les', step: 15, min: 15, time: true, when: v => v.kind === 'circuit' && v.cmode === 'reps' },
       { k: 'nom', type: 'text', label: 'Nom (optionnel)', ph: 'ex. Force, Hypertrophie, Cardio' }],
     onSave: v => {

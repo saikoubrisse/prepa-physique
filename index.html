@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-87';
+const APP_V = '2026-12-08-88';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2509,7 +2509,7 @@ function vClassement(key) {
   const noAbs = k => keyOf(k) !== 'abdominaux';
   const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key));
   const mine = allResults().filter(r => noAbs(r.exercice));
-  let h = '<h1 class="h1">Performances</h1>' + lastPerfsHtml(mine) + lastSessionsHtml(mine) + (mine.length ? '<h2 class="h2sec">Mes progrès</h2>' + vProgres(mine, '#/progres', '') : '<div class="empty">Tes performances apparaîtront dès que tu auras noté tes premiers scores.</div>');
+  let h = '<h1 class="h1">Performances</h1>' + lastPerfsHtml(mine) + (mine.length ? '<h2 class="h2sec">Mes progrès</h2>' + vProgres(mine, '#/progres', '') : '<div class="empty">Tes performances apparaîtront dès que tu auras noté tes premiers scores.</div>');
   if (!C.length) return h;
   h += '<h2 class="h2sec">Le groupe</h2>';
   key = key || LS.get('clKey', '');
@@ -2566,10 +2566,10 @@ function vHist(sid) {
     ${se ? `<a class="btn big" href="#/scores/${encodeURIComponent(sid)}">Modifier mes performances</a><a class="btn ghost" href="#/seance/${encodeURIComponent(sid)}">Ouvrir la séance</a>` : ''}`;
 }
 function lastPerfsHtml(results) {
-  const G = groupByKey(results); if (!G.length) return '';
+  const G = groupByKey(results).filter(g => g.type === 'charge' || g.rs.some(r => num(r.poids) > 0)); if (!G.length) return '';
   const L = G.map(g => { const last = g.rs.reduce((m, r) => (r.date + (r.saisi_le || '')) > (m.date + (m.saisi_le || '')) ? r : m, g.rs[0]);
     const day = g.rs.filter(r => r.date === last.date && r.seance_id === last.seance_id).sort(bySerie); return { g, day, date: last.date }; })
-    .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).slice(0, 8);
+    .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : a.g.nom.localeCompare(b.g.nom, 'fr'));
   return '<h2 class="h2sec" style="margin-top:6px">Mes dernières perfs</h2><div class="card tccard" style="padding:4px 16px">' + L.map(o => `<a class="lrow" href="#/progres/${encodeURIComponent(o.g.key)}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(o.g.nom)}</div><div class="m">${fmtDate(o.date)}</div></div><div style="text-align:right;font-weight:800;font-size:15px;max-width:55%">${esc(sumSets(o.day, o.g.type))}</div><span class="chev" style="margin-left:8px">›</span></a>`).join('') + '</div>';
 }
 

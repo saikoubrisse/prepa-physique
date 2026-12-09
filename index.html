@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-101';
+const APP_V = '2026-12-09-102';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1059,17 +1059,19 @@ function effX(s, x) {
   if (!x || !s) return x; const nm = altChoice(s, x); const e = keyOf(nm) === keyOf(x.nom) ? x : altItem(x, altCfg(x, nm));
   const m = matChoice(s, x, e); return m && m !== matOf(e) ? Object.assign({}, e, { materiel: m }) : e;
 }
-const MAT3 = /deadlift|souleve de terre|rdl|roumain|shrug/;
-const mat3 = e => !!e && e.type === 'charge' && MAT3.test(keyOf(e.nom)) && ['barre', 'trapbar', 'halteres'].includes(matOf(e));
+const MATOPTS = [[/deadlift|souleve de terre|rdl|roumain|shrug/, ['barre', 'trapbar', 'halteres']], [/farmer/, ['halteres', 'trapbar']],
+  [/developpe couche|^dc$|bench/, ['barre', 'halteres']], [/rowing/, ['barre', 'halteres']], [/^(back |front )?squat( barre| haltere.*)?$/, ['barre', 'halteres']]];
+function matOpts(e) { if (!e || e.type !== 'charge') return null; const k = keyOf(e.nom), f = MATOPTS.find(([re]) => re.test(k)); return f ? f[1] : null; }
+const mat3 = e => !!matOpts(e);
 function matChoice(s, x0, e) {
-  if (!mat3(e)) return '';
+  const o = matOpts(e); if (!o) return '';
   const c = (LS.get('matsel', {}) || {})[s.id + ':' + x0.id] || (LS.get('matPref', {}) || {})[keyOf(e.nom)];
-  return ['barre', 'trapbar', 'halteres'].includes(c) ? c : '';
+  return o.includes(c) ? c : o.includes(matOf(e)) ? '' : o[0];
 }
 function matChips(s, x0, x) {
-  if (!mat3(x)) return '';
-  const cur = matOf(x);
-  return `<div class="chips" style="margin:8px 0 4px;padding:0">${[['barre', 'Barre'], ['trapbar', 'Trap bar'], ['halteres', 'Haltères']].map(([k, l]) => `<button class="chip ${cur === k ? 'on' : ''}" data-act="matPick" data-s="${esc(s.id)}" data-e="${esc(x0.id)}" data-m="${k}">${l}</button>`).join('')}</div>`;
+  const o = matOpts(x); if (!o) return '';
+  const cur = matOf(x), L = { barre: 'Barre', trapbar: 'Trap bar', halteres: 'Haltères' };
+  return `<div class="chips" style="margin:8px 0 4px;padding:0">${o.map(k => [k, L[k]]).map(([k, l]) => `<button class="chip ${cur === k ? 'on' : ''}" data-act="matPick" data-s="${esc(s.id)}" data-e="${esc(x0.id)}" data-m="${k}">${l}</button>`).join('')}</div>`;
 }
 function altItem(x, c) {
   const nm = c.nom, e = libFind(nm) || { nom: nm, type: x.type }, ty = c.type || e.type || x.type;

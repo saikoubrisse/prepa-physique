@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-08-92';
+const APP_V = '2026-12-09-94';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2219,8 +2219,9 @@ function cycForm(i) {
 const RD = { run: false, paused: false, phases: [], idx: 0, end: 0, rem: 0, fin: false, warned: -1, link: null, rounds: 0, kind: 'rounds', infinite: false, hint: 0 };
 const timerRunning = () => RD.run;
 const isTimerView = () => (location.hash || '').startsWith('#/timer');
+let TFROM = '';
 function startRounds(cfg, link, stay, hint) {
-  unlockAudio();
+  unlockAudio(); TFROM = isTimerView() ? '' : (location.hash || '');
   if (!cfg) cfg = TC.kind === 'cycle' ? { kind: 'cycle', work: TC.cycle, rest: 0, rounds: TC.cycles, prep: TC.prep, prepSec: TC.prepSec } : Object.assign({ kind: 'rounds' }, TC);
   const ph = [], inf = !(cfg.rounds > 0) && !cfg.blocks && !cfg.phases;
   if (cfg.prep && cfg.prepSec > 0) ph.push({ k: 'prep', d: cfg.prepSec });
@@ -2316,9 +2317,8 @@ function circDefaults(mode) {
 function vTimer() {
   syncTCFromSeances();
   if (RD.run || RD.fin) {
-    return `<div style="height:6px"></div><div class="rcard" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>
-      <div class="btnrow">${RD.fin ? '<button class="btn big" data-act="rdStop">Terminé ✓</button>' : (RD.phases[RD.idx] || {}).k === 'wait' ? `<button class="btn big" data-act="rdResume">▶ C’est parti : ${esc(RD.phases[RD.idx].ex)}</button><button class="btn danger big" style="flex:.45" data-act="rdStop">Stop</button>` : `<button class="btn ghost big" data-act="rdPause">${RD.paused ? '▶ Reprendre' : '❚❚ Pause'}</button><button class="btn ghost big" style="flex:.7" data-act="rdSkip">Passer ›</button><button class="btn danger big" style="flex:.6" data-act="rdStop">Stop</button>`}</div>
-      <div class="hint" style="text-align:center">Sur iPhone, désactive le mode silencieux pour entendre la cloche.</div>`;
+    return `${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : '<div style="height:6px"></div>'}<div class="rcard" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>
+      <div class="btnrow">${RD.fin ? '<button class="btn big" data-act="rdStop">Terminé ✓</button>' : (RD.phases[RD.idx] || {}).k === 'wait' ? `<button class="btn big" data-act="rdResume">▶ C’est parti : ${esc(RD.phases[RD.idx].ex)}</button><button class="btn danger big" style="flex:.45" data-act="rdStop">Stop</button>` : `<button class="btn ghost big" data-act="rdPause">${RD.paused ? '▶ Reprendre' : '❚❚ Pause'}</button><button class="btn ghost big" style="flex:.7" data-act="rdSkip">Passer ›</button><button class="btn danger big" style="flex:.6" data-act="rdStop">Stop</button>`}</div>`;
   }
   const total = (TC.prep ? TC.prepSec : 0) + TC.rounds * TC.work + Math.max(0, TC.rounds - 1) * TC.rest;
   const chips = TC.presets.map((p, i) => EDIT === 'presets'
@@ -2942,7 +2942,7 @@ const ACT = {
   tcTog: el => { TC[el.dataset.k] = !TC[el.dataset.k]; saveTC(); if (el.dataset.k === 'loud') { LS.set('loud', !!TC.loud); setAudType(); unlockAudio(); toast(TC.loud ? 'Le son passe même en silencieux, mais il coupe la musique' : 'Le son laisse passer ta musique, mais se tait en silencieux', 3500); } render(); },
   intPreset: el => { const p = TC.presets[num(el.dataset.i)]; TC.work = p.w; TC.rest = p.r; TC.rounds = p.k; saveTC(); render(); haptic(); },
   exoCycle: () => { if (RD.run) { location.hash = '#/timer'; return; } const s = findSeance(W.sid), x = findExo(s, W.eid); const N = num(x.series), done = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).length;
-    startRounds({ kind: 'cycle', work: num(x.cycle), rest: 0, rounds: Math.max(1, N), prep: TC.prep, prepSec: TC.prepSec }, null, true); },
+    startRounds({ kind: 'cycle', work: num(x.cycle), rest: 0, rounds: Math.max(1, N), prep: TC.prep, prepSec: TC.prepSec }, null, false); },
   exoRounds: () => { const s = findSeance(W.sid), x = findExo(s, W.eid); const N = num(x.series), done = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).length, n = Math.max(1, N - done);
     startRounds({ work: num(x.reps), rest: num(x.repos), rounds: n, prep: TC.prep, prepSec: TC.prepSec }, { sid: s.id, eid: x.id, n, d: num(x.reps) }); },
   lbType: el => { LB.type = el.dataset.t; document.querySelectorAll('#lb-types button').forEach(b => b.classList.toggle('on', b.dataset.t === LB.type)); },
@@ -2971,7 +2971,7 @@ const ACT = {
     const multi = blocks.length > 1;
     openForm({ title: 'Démarrer', saveLabel: 'Démarrer', vals: { pause: LS.get('cycPause', true) },
       fields: [{ k: 'info', type: 'note', label: blocks.map(b => b.nom + ' : ' + b.n + ' × ' + fmtTime(b.work)).join('\n') }].concat(multi ? [{ k: 'pause', type: 'toggle', label: 'Pause entre les exercices (le temps d’installer)' }] : []),
-      onSave: v => { LS.set('cycPause', !!v.pause); startRounds({ kind: 'cycle', blocks, pause: multi && v.pause, prep: TC.prep, prepSec: TC.prepSec }, null, true); } }); },
+      onSave: v => { LS.set('cycPause', !!v.pause); startRounds({ kind: 'cycle', blocks, pause: multi && v.pause, prep: TC.prep, prepSec: TC.prepSec }, null, false); } }); },
   libreAdd: el => { const s = currentSeance(), e = biblio().exercices.find(x => x.id === el.dataset.id); if (!s || !e) return; addExoTo(s.exercices, e, it => { persistSeance(s); location.hash = '#/exo/' + encodeURIComponent(s.id) + '/' + encodeURIComponent(it.id); }, true); },
   drAdd: el => { const e = biblio().exercices.find(x => x.id === el.dataset.id); if (!e || !DRAFT) return; const k = keyOf(e.nom), L = DRAFT.exercices; const j = L.map(x => keyOf(x.nom)).lastIndexOf(k); if (j >= 0) { L.splice(j, 1); haptic(); render(); return; } addExoTo(L, e, () => render()); },
   drItem: el => { const i = num(el.dataset.i), it = DRAFT.exercices[i]; itemQuick(it, { circ: circOf(it), onSave: render, onCancelRemove: () => { DRAFT.exercices.splice(i, 1); render(); } }); },

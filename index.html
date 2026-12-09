@@ -75,6 +75,9 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .trow{justify-content:center}
 .crow .tfield,.crow .tin.wide{margin-left:auto}
 .crow b{flex:1}
+.navrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
+.navt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);color:var(--mute);font-weight:700;font-size:14px;line-height:1.25;text-decoration:none;background:transparent}
+.navt .chev{color:var(--mute);flex:none}
 .dayhead{font-size:14px;font-weight:800;color:var(--mute);margin:18px 2px 8px}.dayhead.today{color:var(--acc)}.dayhead.soon{color:#7fb2ff}
 .pasthead{font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:800;color:var(--mute);margin:28px 2px 0;padding-top:14px;border-top:1px solid var(--line)}
 .card.soon{border-color:rgba(127,178,255,.35);background:linear-gradient(135deg,rgba(127,178,255,.08),var(--card) 60%)}
@@ -395,7 +398,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-128';
+const APP_V = '2026-12-09-129';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1472,6 +1475,7 @@ function render() {
     if (r === 'circ') { html = vCirc(parts[1], parts[2]); tab = 'seances'; } else
     if (r === 'seance') { html = vSeance(parts[1]); tab = 'seances'; }
     else if (r === 'exo') { html = vExo(parts[1], parts[2]); tab = 'seances'; }
+    else if (r === 'avenir') { html = vAvenir(); tab = 'seances'; }
     else if (r === 'passees') { html = vPassees(); tab = 'seances'; }
     else if (r === 'scores') { html = vConsult(parts[1]); tab = 'seances'; }
     else if (r === 'timer') html = vTimer();
@@ -1586,7 +1590,8 @@ function vSeances() {
   const libre = '';
   const h = `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`
     + (DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
-  const wkLink = `<a class="card erow" href="#/semaine/0" style="text-decoration:none;color:inherit"><div class="grow"><div class="t">Programmation de la semaine</div></div><span class="chev">›</span></a><a class="card erow" href="#/passees" style="text-decoration:none;color:inherit"><div class="grow"><div class="t">Séances passées</div></div><span class="chev">›</span></a>`;
+  const wkLink = `<div class="navrow"><a class="navt" href="#/semaine/0"><span>Programmation de la semaine</span><span class="chev">›</span></a><a class="navt" href="#/passees"><span>Séances passées</span><span class="chev">›</span></a></div>`;
+  const nextLink = `<a class="navt" href="#/avenir" style="margin-top:18px"><span>Séances à venir</span><span class="chev">›</span></a>`;
   const soon = upcoming();
   const soonHtml = soon.length ? `<h3>À venir</h3><div class="card tccard" style="padding:4px 16px">${soon.map(u => `<a class="lrow" href="#/apercu/${encodeURIComponent(u.m.id)}/${u.date}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(u.m.titre)}</div><div class="m" style="text-transform:capitalize">${fmtDate(u.date, true)}</div></div><span class="badge">${u.m.exercices.length} exos</span><span class="chev" style="margin-left:8px">›</span></a>`).join('')}</div>` : '';
   if (ed) return h + list.map(s => `<div class="card jig" data-act="openSeanceEdit" data-id="${esc(s.id)}">${xdel('delSeanceQ', `data-id="${esc(s.id)}"`)}
@@ -1613,7 +1618,17 @@ function vSeances() {
     return ce ? swipe(card, 'seanceSwipe', `data-id="${esc(s.id)}"`) : card;
   };
   const dayHead = s => { if (s.date === lastDay) return ''; lastDay = s.date; const lab = fmtDate(s.date, true); return `<div class="dayhead ${s.date === T ? 'today' : s.date > T ? 'soon' : ''}">${s.date === T ? 'Aujourd’hui · ' : ''}<span style="text-transform:capitalize">${lab}</span></div>`; };
-  return h + wkLink + (fut.length ? fut.map(s => dayHead(s) + cardOf(s)).join('') : '<div class="empty">Aucune séance cette semaine.</div>');
+  return h + wkLink + (fut.length ? fut.map(s => dayHead(s) + cardOf(s)).join('') : '<div class="empty">Aucune séance cette semaine.</div>') + nextLink;
+}
+function vAvenir() {
+  const end = homeWeek()[6], coach = isCoach();
+  const real = S.data.seances.filter(s => s.date > end && (coach || s.exercices.length));
+  const virt = upcoming().filter(u => u.date > end && !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, heure: u.m.heure || '' }));
+  const L = real.concat(virt).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
+  let last = '';
+  const rows = L.map(s => { const head = s.date === last ? '' : `<div class="dayhead soon"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span></div>`; last = s.date;
+    return head + `<a class="card soon" href="${s.virt ? `#/apercu/${encodeURIComponent(s.id)}/${s.date}` : `#/seance/${encodeURIComponent(s.id)}`}"><div class="title">${esc(s.titre)}</div>${s.heure ? `<div class="meta">${esc(s.heure)}</div>` : ''}</a>`; }).join('');
+  return `<a class="back" href="#/seances">Séances</a><h1 class="h1">Séances à venir</h1>${rows || '<div class="empty">Pas encore de séance prévue après cette semaine.</div>'}`;
 }
 function vPassees() {
   const T = today(), R = allResults();

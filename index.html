@@ -385,7 +385,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-106';
+const APP_V = '2026-12-09-107';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -441,7 +441,7 @@ function scoreOf(r, type) {
 function setLabel(r) {
   if (r.type === 'charge') return fmtKg(num(r.poids)) + ' kg × ' + num(r.reps);
   if (r.type === 'temps') return fmtTime(num(r.duree));
-  return num(r.reps) + ' reps' + (num(r.poids) > 0 ? ' +' + fmtKg(num(r.poids)) + ' kg' : '');
+  return num(r.poids) > 0 ? fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : num(r.reps) + ' reps';
 }
 function scoreLabel(type, s) {
   if (type === 'charge') return '≈ ' + fmtKg(s) + ' kg';
@@ -1704,9 +1704,8 @@ function vConsult(sid) {
     const v = done ? b : { reps: pv.reps !== undefined ? pv.reps : parseInt(x.reps, 10) || '', poids: pv.poids !== undefined ? pv.poids : own ? parseKg(x.charge) : '', duree: pv.duree !== undefined ? pv.duree : num(x.reps) };
     let big = '', unit = '', sub = [fmt];
     if (x.type === 'temps') { big = num(v.duree) ? fmtTime(num(v.duree)) : '–'; }
-    else if (num(v.poids)) { big = (x.type === 'charge' ? '' : '+') + fmtKg(num(v.poids)); unit = 'kg'; if (num(v.reps)) sub.push(num(v.reps) + ' reps'); }
-    else { big = num(v.reps) ? String(num(v.reps)) : '–'; unit = 'reps'; }
-    return `<div class="pfc ${done ? 'on' : ''}"><div class="grow"><div class="pfn">${esc(x.nom)}</div><div class="pfs">${esc(sub.filter(Boolean).join(' · '))}</div></div><div class="pfv">${esc(big)}${unit ? `<i>${unit}</i>` : ''}</div></div>`; }).join('');
+    else { if (num(v.reps)) sub.push(num(v.reps) + ' reps'); if (num(v.poids)) { big = fmtKg(num(v.poids)); unit = 'kg'; } }
+    return `<div class="pfc ${done ? 'on' : ''}"><div class="grow"><div class="pfn">${esc(x.nom)}</div><div class="pfs">${esc(sub.filter(Boolean).join(' · '))}</div></div>${big ? `<div class="pfv">${esc(big)}${unit ? `<i>${unit}</i>` : ''}</div>` : ''}</div>`; }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a><h1 class="h1">Mes performances</h1><div class="sub" style="text-transform:capitalize">${fmtDate(s.date, true)}</div>${rows || '<div class="empty">Pas encore d’exercice.</div>'}`;
 }
 function exoDatalist() {
@@ -2593,13 +2592,13 @@ function sumSets(day, type) {
   if (!same) {
     if (type === 'temps') return day.map(r => fmtTime(num(r.duree))).join(' · ');
     const sp = day.every(r => num(r.poids) === num(r0.poids)), reps = day.map(r => num(r.reps)).join(' · ') + ' rép.';
-    if (sp && type === 'charge') return day.length + ' séries à ' + fmtKg(num(r0.poids)) + ' kg : ' + reps;
-    if (sp) return reps + (num(r0.poids) > 0 ? ' (lest ' + fmtKg(num(r0.poids)) + ' kg)' : '');
+    if (sp && num(r0.poids) > 0) return day.length + ' séries à ' + fmtKg(num(r0.poids)) + ' kg : ' + reps;
+    if (sp) return reps;
     return day.map(r => setLabel(r)).join(' · ');
   }
   if (type === 'temps') return day.length + ' × ' + fmtTime(num(r0.duree));
-  if (type === 'charge') return day.length + ' × ' + num(r0.reps) + ' rép. à ' + fmtKg(num(r0.poids)) + ' kg';
-  return day.length + ' × ' + num(r0.reps) + ' rép.' + (num(r0.poids) > 0 ? ' (lest ' + fmtKg(num(r0.poids)) + ' kg)' : '');
+  if (num(r0.poids) > 0) return day.length + ' × ' + num(r0.reps) + ' rép. à ' + fmtKg(num(r0.poids)) + ' kg';
+  return day.length + ' × ' + num(r0.reps) + ' rép.';
 }
 function lastSessionsHtml(results) {
   const G = {}; results.forEach(r => { const g = G[r.seance_id] = G[r.seance_id] || { sid: r.seance_id, date: r.date, t: '', ex: [] }; if ((r.saisi_le || '') > g.t) g.t = r.saisi_le || ''; if (!g.ex.includes(r.exercice)) g.ex.push(r.exercice); });

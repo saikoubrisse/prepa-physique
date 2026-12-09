@@ -398,7 +398,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-130';
+const APP_V = '2026-12-09-131';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1590,8 +1590,8 @@ function vSeances() {
   const libre = '';
   const h = `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`
     + (DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
-  const wkLink = `<div class="navrow"><a class="navt" href="#/semaine/0"><span>Programmation de la semaine</span><span class="chev">›</span></a><a class="navt" href="#/passees"><span>Séances passées</span><span class="chev">›</span></a></div>`;
-  const nextLink = `<a class="navt" href="#/avenir" style="margin-top:18px"><span>Séances à venir</span><span class="chev">›</span></a>`;
+  const wkLink = `<div class="navrow"><a class="navt" href="#/passees"><span>Séances passées</span><span class="chev">›</span></a><a class="navt" href="#/avenir"><span>Séances à venir</span><span class="chev">›</span></a></div>`;
+  const nextLink = '';
   const soon = upcoming();
   const soonHtml = soon.length ? `<h3>À venir</h3><div class="card tccard" style="padding:4px 16px">${soon.map(u => `<a class="lrow" href="#/apercu/${encodeURIComponent(u.m.id)}/${u.date}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(u.m.titre)}</div><div class="m" style="text-transform:capitalize">${fmtDate(u.date, true)}</div></div><span class="badge">${u.m.exercices.length} exos</span><span class="chev" style="margin-left:8px">›</span></a>`).join('')}</div>` : '';
   if (ed) return h + list.map(s => `<div class="card jig" data-act="openSeanceEdit" data-id="${esc(s.id)}">${xdel('delSeanceQ', `data-id="${esc(s.id)}"`)}
@@ -1693,7 +1693,7 @@ function weekSummary(rows) {
 function vSemaine() {
   const list = weekSeances(0), rows = planRows(list);
   const dn = iso => { const d = new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' }); return d.charAt(0).toUpperCase() + d.slice(1); };
-  let h = `<a class="back" href="#/seances">Séances</a><h1 class="h1">Programmation de la semaine</h1>`;
+  let h = `${isCoach() ? `<a class="back" href="#/reglages/modeles">${esc(lbl('modeles'))}</a>` : '<a class="back" href="#/seances">Séances</a>'}<h1 class="h1">Programmation de la semaine</h1>`;
   if (!list.length) return h + '<div class="empty">Aucune séance prévue cette semaine.</div>';
   return h + bodyCard(countMuscles(list.flatMap(s => s.exercices.filter(x => x.nom))), '', 150)
     + `<div class="card" style="padding:4px 16px 8px">${[...new Set(list.map(s => s.date))].map(d => `<div class="ghead" style="margin:12px 0 2px">${dn(d)}</div>` + list.filter(s => s.date === d).map(s => { const mid = s.virt ? s.id : s.modele_id, hasM = mid && biblio().modeles.some(m => m.id === mid);
@@ -2891,6 +2891,7 @@ function vModeles() {
   for (let d = 1; d <= 7; d++) { const L = sortM(all.filter(m => (m.jours || []).map(Number).includes(d))); curD = d; if (L.length) body += `<div class="dayhead soon">${JN[d - 1]}</div>` + L.map(card).join(''); }
   curD = 0; const none = sortM(all.filter(m => !(m.jours || []).length)); if (none.length) body += `<div class="pasthead">Sans jour</div>` + none.map(card).join('');
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('modeles'))}</h1><button class="plus" data-act="newModele" aria-label="Nouvelle séance type">+</button></div>
+    ${all.some(m => (m.jours || []).length) ? '<a class="navt" href="#/semaine/0" style="margin:4px 0 6px"><span>Programmation de la semaine</span><span class="chev">›</span></a>' : ''}
     ${all.length ? body : '<div class="empty">Aucune séance type.<br>Crée tes séances habituelles une fois pour toutes.</div>'}
     ${ed ? '<button class="addtile" data-act="newModele">＋ Nouvelle séance type</button>' : ''}`;
 }

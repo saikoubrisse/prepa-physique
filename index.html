@@ -400,7 +400,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-139';
+const APP_V = '2026-12-09-140';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2677,7 +2677,7 @@ function vProgresDetail(results, key, base, canDelete, backLabel) {
 /* ---------------- Performances ---------------- */
 function vClassement(key) {
   const noAbs = k => keyOf(k) !== 'abdominaux';
-  const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key));
+  const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key) && (c.rows || []).some(r => num(r.poids) > 0) && c.type !== 'temps');
   const mine = allResults().filter(r => noAbs(r.exercice));
   let h = '<h1 class="h1">Les mecs solides</h1>';
   if (!C.length) return h + '<div class="empty">Le classement apparaîtra dès les premiers scores.</div>';

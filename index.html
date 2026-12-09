@@ -393,7 +393,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-118';
+const APP_V = '2026-12-09-119';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1545,7 +1545,7 @@ async function verCode() {
 }
 let NOMASK = false;
 function askNom() {
-  if (NOMASK || DEMO || !S.data || !S.data.me || S.data.me.nom || !$('#sheet').classList.contains('hidden')) return; NOMASK = true;
+  if (NOMASK || DEMO || !S.data || !S.data.me || !('nom' in S.data.me) || S.data.me.nom || !$('#sheet').classList.contains('hidden')) return; NOMASK = true;
   openForm({ title: 'Ton nom', saveLabel: 'Enregistrer', vals: { nom: '' }, fields: [{ k: 'nom', type: 'text', label: 'Nom de famille', ph: 'Nom', autofocus: true }],
     onSave: async v => { const nom = String(v.nom || '').trim(); if (!nom) { toast('Indique ton nom'); return false; }
       try { await api('monNom', { nom }); } catch (e) { toast(e.offline ? 'Pas de connexion' : e.message); return false; }

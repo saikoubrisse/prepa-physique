@@ -122,10 +122,10 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .chips::-webkit-scrollbar{display:none}
 .wrapchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px}
-.seg a{flex:1;text-align:center;text-decoration:none;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute)}.seg a.on{background:var(--card2);color:var(--txt)}
+.seg a{flex:1;text-align:center;text-decoration:none;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute)}.seg a.on{background:var(--acc);color:var(--on-acc)}
 .bz .bzv,.bz .bzc{display:none}.bz.mov .bzv{display:block}.bz.mov .bzm{display:none}.bz.cat .bzc{display:block}.bz.cat .bzm{display:none}.exseg{margin:2px 0 8px}.exseg button{font-size:13px;white-space:nowrap;padding-left:4px;padding-right:4px}
 .seg button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute)}
-.seg button.on{background:var(--card2);color:var(--txt)}
+.seg button.on{background:var(--acc);color:var(--on-acc)}
 .iconbtn{border:0;background:transparent;color:var(--mute);font-size:20px;padding:6px 8px;cursor:pointer}
 
 /* Workout */
@@ -251,6 +251,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 #toast.withbtn{pointer-events:auto}
 .ghead{font-size:19px;font-weight:900;margin:12px 0 8px}.minilab{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 6px}
 .zgrp{margin-bottom:6px}
+.bz .exsearch{margin:4px 0 14px!important}.bz .extop{margin:0 0 14px}.bz .exsub{margin:0 0 12px}.bz .exzone{margin:0 0 6px}.bz .exzone .chip,.bz .exsub .chip{font-size:13px;padding:7px 10px}.bz .exzone.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bz .exsub.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bz .exzone .chip,.bz .exsub .chip{margin:0;text-align:center}
 .exlib .cathead{margin:22px 0 4px}.exlib .ghead{font-size:13px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px}
 .exlib .minilab{margin:10px 0 6px}
 .exlist .swwrap{margin:0;border-radius:0}
@@ -393,7 +394,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-123';
+const APP_V = '2026-12-09-125';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -677,18 +678,19 @@ let BODYF = 'tous';
 function bodyFilter(list) { const f = BODY.find(b => b[0] === BODYF); return !f || !f[2].length ? list : list.filter(e => musclesOf(e).some(m => f[2].includes(m))); }
 function bodyChips() { const cur = BODYF; return `<div class="chips" data-keep="bf">${BODY.map(b => `<button class="chip ${cur === b[0] ? 'on' : ''}" data-act="bodyF" data-f="${b[0]}">${b[1]}</button>`).join('')}</div>`; }
 const ZONES = [['haut', 'Haut du corps'], ['bas', 'Bas du corps'], ['entier', 'Corps entier'], ['tronc', 'Abdos / gainage']];
-const ZONE_DEF = { 'souleve de terre': 'bas', 'deadlift': 'bas', 'souleve de terre trap bar': 'bas', 'deadlift trap bar': 'bas', 'zercher squat': 'bas', 'kettlebell swing': 'bas', 'farmer walk (trap bar)': 'entier', 'power snatch': 'entier', 'burpees': 'entier', 'sprawls': 'entier', 'sac de frappe': 'entier', 'l-sit': 'tronc', 'front lever': 'haut', 'back lever': 'haut', 'human flag': 'haut', 'skin the cat': 'haut', 'planche': 'haut', 'handstand': 'haut', 'maintien aux dips (support hold)': 'haut', 'pistol squat': 'bas', 'asian squat (squat profond)': 'bas' };
+const ZONE_DEF = { 'souleve de terre': 'entier', 'deadlift': 'entier', 'souleve de terre trap bar': 'entier', 'deadlift trap bar': 'entier', 'farmer walk': 'entier', 'kettlebell swing': 'entier', 'power clean': 'entier', 'thruster': 'entier', 'zercher squat': 'bas', 'farmer walk (trap bar)': 'entier', 'power snatch': 'entier', 'burpees': 'entier', 'sprawls': 'entier', 'sac de frappe': 'entier', 'l-sit': 'tronc', 'front lever': 'haut', 'back lever': 'haut', 'human flag': 'haut', 'skin the cat': 'haut', 'planche': 'haut', 'handstand': 'haut', 'maintien aux dips (support hold)': 'haut', 'pistol squat': 'bas', 'asian squat (squat profond)': 'bas' };
 function zoneOf(e) {
-  if (e.zone) return e.zone; const d = ZONE_DEF[keyOf(e.nom)]; if (d) return d;
+  if (e.full === true) return 'entier'; if (e.zone) return e.zone; let d = ZONE_DEF[keyOf(e.nom)]; if (d === 'entier' && e.full === false) d = ''; if (d) return d;
+  if (e.full === false) { const m0 = musclesOf(e), Up = ['cou', 'pectoraux', 'epaules', 'biceps', 'triceps', 'avant_bras', 'dos', 'trapezes'], u0 = m0.filter(x => Up.includes(x)).length; return u0 * 2 >= m0.length ? 'haut' : 'bas'; }
   const m = musclesOf(e), U = ['cou', 'pectoraux', 'epaules', 'biceps', 'triceps', 'avant_bras', 'dos', 'trapezes'], L = ['fessiers', 'quadriceps', 'ischios', 'mollets'];
   const u = m.filter(x => U.includes(x)).length, l = m.filter(x => L.includes(x)).length;
   if (!u && !l) return 'tronc'; if (u > l) return 'haut'; if (l > u) return 'bas'; return 'entier';
 }
-const GROUPS = [['haut', 'Haut du corps', [['pecs', 'Pectoraux'], ['dos', 'Dos'], ['epaules', 'Épaules'], ['bras', 'Bras'], ['cou', 'Cou']]], ['bas', 'Bas du corps', [['jambes', 'Jambes']]], ['tronc', 'Tronc', [['abdos', 'Abdos / gainage']]], ['entier', 'Corps entier', [['entier', 'Cardio, explosivité, combat']]]];
+const GROUPS = [['haut', 'Haut du corps', [['pecs', 'Pectoraux'], ['dos', 'Dos'], ['epaules', 'Épaules'], ['bras', 'Bras'], ['cou', 'Cou']]], ['bas', 'Bas du corps', [['jambes', 'Jambes']]], ['tronc', 'Tronc', [['abdos', 'Abdos / gainage']]], ['entier', 'Corps entier', [['entier', '']]]];
 const M2G = { cou: 'cou', pectoraux: 'pecs', dos: 'dos', trapezes: 'dos', lombaires: 'dos', epaules: 'epaules', biceps: 'bras', triceps: 'bras', avant_bras: 'bras', quadriceps: 'jambes', ischios: 'jambes', fessiers: 'jambes', mollets: 'jambes', abdos: 'abdos' };
 const GROUP_DEF = { 'shrugs avec harnais de cou': 'cou', 'dips': 'pecs', 'corde a sauter': 'entier', 'skin the cat': 'dos', 'suspension barre (dead hang)': 'dos' };
 function groupOf(e) {
-  if (e.groupe) return e.groupe; const d = GROUP_DEF[keyOf(e.nom)]; if (d) return d;
+  if (e.full === true) return 'entier'; if (e.groupe) return e.groupe; if (ZONE_DEF[keyOf(e.nom)] === 'entier' && e.full !== false) return 'entier'; const d = GROUP_DEF[keyOf(e.nom)]; if (d) return d;
   const z = zoneOf(e);
   if (z === 'entier') return 'entier';
   if (z === 'tronc') return 'abdos';
@@ -717,7 +719,7 @@ function byZone(list, fn) {
   const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="Rechercher un exo" autocomplete="off" style="margin:4px 0 8px">`;
   const topSeg = `<div class="seg exseg extop">${tops.map(t => `<button class="${EXF.top === t.id ? 'on' : ''}" data-act="exTop" data-t="${esc(t.id)}">${esc(t.nom)}</button>`).join('')}</div>`;
   const subs = tops.map(t => `<div class="chips wrap exsub" data-top="${esc(t.id)}" style="${EXF.top === t.id ? '' : 'display:none'}">${[['', 'Tous']].concat(catSubs(t.id).map(c => [c.id, c.nom])).map(([id, n]) => `<button class="chip ${EXF.sub === id ? 'on' : ''}" data-act="exSub" data-s="${esc(id)}">${esc(n)}</button>`).join('')}</div>`).join('');
-  const zone = `<div class="seg exseg exzone">${[['', 'Tout'], ['haut', 'Haut du corps'], ['bas', 'Bas du corps']].map(([z, n]) => `<button class="${EXF.zone === z ? 'on' : ''}" data-act="exZone" data-z="${z}">${n}</button>`).join('')}</div>`;
+  const zone = `<div class="chips wrap exzone">${[['', 'Tout'], ['haut', 'Haut du corps'], ['bas', 'Bas du corps'], ['entier', 'Corps entier']].map(([z, n]) => `<button class="chip ${EXF.zone === z ? 'on' : ''}" data-act="exZone" data-z="${z}">${n}</button>`).join('')}</div>`;
   return `<div class="bz">${search}${topSeg}${subs}${zone}<div class="bzm">${zoneHtml(list, fn, GROUPS, groupOf)}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
 }
 const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -2772,19 +2774,19 @@ function vLibExos() {
 }
 function libExoForm(id, after) {
   const b = biblio(), e = id && b.exercices.find(x => x.id === id), isNew = !e;
-  openForm({ title: isNew ? 'Nouvel exercice' : e.nom, vals: { materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', cats: e ? catsOf(e).slice() : ['avecpoids'], muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '' },
+  openForm({ title: isNew ? 'Nouvel exercice' : e.nom, vals: { materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', cats: e ? catsOf(e).slice() : ['avecpoids'], full: e ? zoneOf(e) === 'entier' : false, muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '' },
     fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew }, { k: '_bp', type: 'bodyprev' }, { k: 'cats', type: 'multi', label: 'Catégorie', opts: catOpts() },
       { k: 'type', type: 'chips', label: 'Type', opts: [['charge', 'Avec charge'], ['reps', 'Poids du corps']] },
       { k: 'mesure', type: 'chips', label: 'Mesure', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => v.type !== 'charge' },
       { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => v.type === 'charge' },
-      { k: 'muscles', type: 'multi', label: 'Muscles travaillés', opts: MUSCLES }],
+      { k: 'muscles', type: 'multi', label: 'Muscles travaillés', opts: MUSCLES }, { k: 'full', type: 'toggle', label: 'Corps entier' }],
     onSave: v => {
       const nom = String(v.nom || '').trim(); if (!nom) { toast('Donne un nom'); return false; }
       if (b.exercices.some(x => x !== e && keyOf(x.nom) === keyOf(nom))) { toast('Cet exercice existe déjà'); return false; }
       const old = e ? { nom: e.nom, muscles: (e.muscles || []).join(','), materiel: matOf(e), type: e.type } : null;
       const ty = v.type === 'charge' ? 'charge' : v.mesure === 'temps' ? 'temps' : 'reps';
       const cs = (v.cats || []).length ? v.cats.slice() : ['avecpoids'];
-      const o = Object.assign(e || { id: uid() }, { nom, type: ty, cats: cs, cat: cs[0], muscles: v.muscles || [], formatId: '', materiel: v.type === 'charge' ? v.materiel : 'aucun' });
+      const o = Object.assign(e || { id: uid() }, { nom, type: ty, cats: cs, cat: cs[0], full: !!v.full, muscles: v.muscles || [], formatId: '', materiel: v.type === 'charge' ? v.materiel : 'aucun' });
       if (isNew) b.exercices.push(o);
       else if (old.nom !== o.nom || old.muscles !== o.muscles.join(',') || old.materiel !== o.materiel || old.type !== o.type) propagateExo(old, o);
       saveBiblio('exercices'); haptic(); render(); if (after) after(o);

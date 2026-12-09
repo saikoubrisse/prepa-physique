@@ -189,7 +189,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .h1row .h1{flex:1}
 .plus{width:42px;height:42px;border-radius:50%;border:0;background:var(--acc);color:var(--on-acc);font-size:26px;font-weight:700;line-height:1;display:grid;place-items:center;flex:none;cursor:pointer}
 .edtitle{cursor:pointer}
-.edtitle:after{content:" ✎";font-size:20px;color:var(--acc)}
+.edtitle:after{content:"";font-size:20px;color:var(--acc)}
 #sheet .in{max-height:88vh;overflow-y:auto}
 .fhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .fhead b{font-size:20px;font-weight:900}
@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-103';
+const APP_V = '2026-12-09-104';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1411,7 +1411,7 @@ function render() {
     if (r === 'circ') { html = vCirc(parts[1], parts[2]); tab = 'seances'; } else
     if (r === 'seance') { html = vSeance(parts[1]); tab = 'seances'; }
     else if (r === 'exo') { html = vExo(parts[1], parts[2]); tab = 'seances'; }
-    else if (r === 'scores') { html = vScores(parts[1]); tab = 'seances'; }
+    else if (r === 'scores') { html = vConsult(parts[1]); tab = 'seances'; }
     else if (r === 'timer') html = vTimer();
     else if (r === 'groupe') { html = vGroupe(parts[1]); tab = 'seances'; }
     else if (r === 'hist') { html = vHist(parts[1]); tab = 'classement'; }
@@ -1563,7 +1563,7 @@ function vApercu(mid, date) {
     ${ex.length ? bodyCard(countMuscles(ex), '', 120) : ''}
     ${roList(ex) || '<div class="empty">Pas encore d’exercice.</div>'}
     ${made ? `<a class="btn big" href="#/seance/${encodeURIComponent(made.id)}">Ouvrir la séance</a>` : coach ? `<button class="btn big" data-act="apercuCreate" data-id="${esc(m.id)}" data-d="${d}">Créer la séance maintenant</button>` : ''}
-    ${coach ? `<button class="btn ghost" data-act="editModele" data-id="${esc(m.id)}">✎ Modifier la séance type</button>` : ''}`;
+    ${coach ? `<button class="btn ghost" data-act="editModele" data-id="${esc(m.id)}">Modifier la séance type</button>` : ''}`;
 }
 function weekRange(off) {
   const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (isoDow(d) - 1) + 7 * off);
@@ -1669,9 +1669,9 @@ function vSeance(id) {
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
     ${own && s.exercices.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
-    ${target && !s.libre && !ed ? (isIn ? `<a class="btn big" href="#/scores/${encodeURIComponent(s.id)}">✏️ ${any ? 'Modifier mes performances' : 'Noter mes performances'}</a>`
-      : `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/scores/${encodeURIComponent(s.id)}">Rejoindre la séance</button>`) : ''}
-    ${can && !s.libre && !ed ? `<button class="btn ghost" data-act="editSeanceFull" data-id="${esc(s.id)}">✎ Modifier la séance</button>` : ''}
+    ${target && !s.libre && !ed ? (isIn ? `<a class="btn big ghost" href="#/scores/${encodeURIComponent(s.id)}">Consulter mes performances</a>`
+      : `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/seance/${encodeURIComponent(s.id)}">Rejoindre la séance</button>`) : ''}
+    ${can && !s.libre && !ed ? `<button class="btn ghost" data-act="editSeanceFull" data-id="${esc(s.id)}">Modifier la séance</button>` : ''}
     ${can && s.exercices.length && !ed ? lpHint(TIP) : ''}`;
 }
 function vCirc(sid, gid) {
@@ -1689,6 +1689,20 @@ function vCirc(sid, gid) {
     ${items}
     ${own ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     <button class="btn big ${allDone ? 'ok' : 'ghost'}" data-act="circVal" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`;
+}
+function vConsult(sid) {
+  const s = findSeance(sid);
+  if (!s) return '<a class="back" href="#/seances">Séances</a><div class="empty">Séance introuvable.</div>';
+  const R = allResults(), own = ownS(s);
+  const rows = s.exercices.map(x0 => { const x = effX(s, x0), mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x0.id), c = circOf(x0), N = num(x0.series) || mine.length;
+    const fmt = num(x0.cycle) ? `${N} cycle${N > 1 ? 's' : ''} de ${fmtTime(num(x0.cycle))}` : c ? `${num(c.tours)} série${num(c.tours) > 1 ? 's' : ''}` : N ? `${N} série${N > 1 ? 's' : ''}` : '';
+    const pv = pvGet(s.id, x0.id) || {}, b = mine.length ? bestOfSets(mine, x.type) : null, done = !!b;
+    const v = done ? b : { reps: pv.reps !== undefined ? pv.reps : parseInt(x.reps, 10) || '', poids: pv.poids !== undefined ? pv.poids : own ? parseKg(x.charge) : '', duree: pv.duree !== undefined ? pv.duree : num(x.reps) };
+    const lines = [fmt];
+    if (x.type === 'temps') lines.push(num(v.duree) ? fmtTime(num(v.duree)) : '');
+    else { if (num(v.reps)) lines.push(num(v.reps) + ' reps'); if (num(v.poids)) lines.push((x.type === 'charge' ? '' : '+') + fmtKg(num(v.poids)) + ' kg'); }
+    return `<div class="card" style="${done ? '' : 'opacity:.5'}"><div class="title" style="margin:0 0 4px">${esc(x.nom)}</div>${lines.filter(Boolean).map(l => `<div style="font-size:16px;color:var(--txt);line-height:1.5">${esc(l)}</div>`).join('')}</div>`; }).join('');
+  return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a><h1 class="h1">Mes performances</h1>${rows || '<div class="empty">Pas encore d’exercice.</div>'}`;
 }
 function exoDatalist() {
   const names = [...new Set(biblio().exercices.map(e => e.nom).concat(S.data.seances.flatMap(s => s.exercices.map(x => x.nom)), allResults().map(r => r.exercice)))].sort((a, b) => a.localeCompare(b, 'fr'));
@@ -2019,7 +2033,7 @@ function vExo(sid, eid) {
   else if (x.type === 'reps') inputs = stepper('Répétitions', 'reps', W.reps, 'reps', 1) + stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5, true);
   else if (circOf(x)) inputs = stepper('Durée', 'duree', W.duree, 's', 5, true);
   else inputs = `<div class="chronobox"><div class="h" id="ic-h">${num(x.reps) ? 'Objectif ' + fmtTime(num(x.reps)) : 'Chrono'}</div><div class="t" id="ic-t">${fmtTime(IC.run ? IC.el : 0)}</div>
-      <button class="btn ${IC.run ? 'ghost' : 'ok'}" data-act="inlineChrono" id="ic-b">${IC.run ? '■ Stop' : '▶ Lancer le chrono'}</button>
+      <button class="btn ${IC.run ? 'ghost' : 'ok'}" data-act="inlineChrono" id="ic-b">${IC.run ? 'Stop' : 'Lancer le chrono'}</button>
       ${own && N > mine.length && num(x.reps) ? `<button class="btn ghost" data-act="exoRounds">Démarrer · ${N - mine.length} série${N - mine.length > 1 ? 's' : ''} de ${fmtTime(num(x.reps))}</button>` : ''}</div>` + stepper('Durée tenue', 'duree', W.duree, 's', 5, true);
 
   const t = targetLabel(x);
@@ -2162,7 +2176,7 @@ function stopInline(silent) {
 function drawInline() {
   const t = $('#ic-t'), b = $('#ic-b'); if (!t) return;
   t.textContent = fmtTime(IC.run ? (Date.now() - IC.start) / 1000 : IC.el);
-  b.textContent = IC.run ? '■ Stop' : '▶ Relancer le chrono';
+  b.textContent = IC.run ? 'Stop' : 'Relancer le chrono';
   b.className = 'btn ' + (IC.run ? 'ghost' : 'ok');
 }
 function tickInline() {
@@ -2189,7 +2203,7 @@ function drawRest() {
     <circle id="rt-c" cx="50" cy="50" r="45" fill="none" stroke="${RT.fin ? '#2fd27a' : '#ffd21f'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="0"/></svg>
     <div class="t"><b id="rt-t"></b><span id="rt-s"></span></div></div>
     ${RT.fin ? `<div class="ctrls"><button class="btn ok big" data-act="restClose">C’est reparti</button></div>`
-      : `<div class="ctrls"><button class="btn ghost" data-act="restAdj" data-d="-15">−15s</button><button class="btn ghost" data-act="restPause">${RT.paused ? '▶' : '❚❚'}</button><button class="btn ghost" data-act="restAdj" data-d="15">+15s</button></div>
+      : `<div class="ctrls"><button class="btn ghost" data-act="restAdj" data-d="-15">−15s</button><button class="btn ghost" data-act="restPause">${RT.paused ? 'Reprendre' : 'Pause'}</button><button class="btn ghost" data-act="restAdj" data-d="15">+15s</button></div>
          <div class="ctrls" style="margin-top:12px"><button class="btn" data-act="restClose">Passer le repos</button></div>`}`;
   tickRest();
 }
@@ -2266,7 +2280,7 @@ function tickRounds() {
     if (RD.idx >= RD.phases.length && RD.infinite) RD.phases.push({ k: 'work', d: prev.d, r: prev.r + 1 });
     if (RD.idx >= RD.phases.length) { RD.run = false; RD.fin = true; bellEnd(); buzz([400, 150, 400]); roundsDone(); if (isTimerView()) render(); else drawMini(); return; }
     const nx = RD.phases[RD.idx];
-    if (nx.k === 'wait') { bellEnd(); buzz([300, 120, 300]); RD.rem = 0; if (isTimerView()) render(); else { drawMini(); toast('Pause : installe ' + nx.ex + ', puis ▶ dans l’en-tête', 4000); } return; }
+    if (nx.k === 'wait') { bellEnd(); buzz([300, 120, 300]); RD.rem = 0; if (isTimerView()) render(); else { drawMini(); toast('Pause : installe ' + nx.ex + ', puis dans l’en-tête', 4000); } return; }
     RD.end += nx.d * 1000; RD.rem = (RD.end - Date.now()) / 1000;
     if (nx.k === 'work' && prev.k === 'work') bellStart();
     else if (nx.k === 'work') { bellStart(); buzz(300); }
@@ -2331,7 +2345,7 @@ function vTimer() {
   syncTCFromSeances();
   if (RD.run || RD.fin) {
     return `${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : '<div style="height:6px"></div>'}<div class="rcard" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>
-      <div class="btnrow">${RD.fin ? '<button class="btn big" data-act="rdStop">Terminé ✓</button>' : (RD.phases[RD.idx] || {}).k === 'wait' ? `<button class="btn big" data-act="rdResume">▶ C’est parti : ${esc(RD.phases[RD.idx].ex)}</button><button class="btn danger big" style="flex:.45" data-act="rdStop">Stop</button>` : `<button class="btn ghost big" data-act="rdPause">${RD.paused ? '▶ Reprendre' : '❚❚ Pause'}</button><button class="btn ghost big" style="flex:.7" data-act="rdSkip">Passer ›</button><button class="btn danger big" style="flex:.6" data-act="rdStop">Stop</button>`}</div>`;
+      <div class="btnrow">${RD.fin ? '<button class="btn big" data-act="rdStop">Terminé</button>' : (RD.phases[RD.idx] || {}).k === 'wait' ? `<button class="btn big" data-act="rdResume">C’est parti : ${esc(RD.phases[RD.idx].ex)}</button><button class="btn danger big" style="flex:.45" data-act="rdStop">Stop</button>` : `<button class="btn ghost big" data-act="rdPause">${RD.paused ? 'Reprendre' : 'Pause'}</button><button class="btn ghost big" style="flex:.7" data-act="rdSkip">Passer ›</button><button class="btn danger big" style="flex:.6" data-act="rdStop">Stop</button>`}</div>`;
   }
   const total = (TC.prep ? TC.prepSec : 0) + TC.rounds * TC.work + Math.max(0, TC.rounds - 1) * TC.rest;
   const chips = TC.presets.map((p, i) => EDIT === 'presets'
@@ -2376,7 +2390,7 @@ function drawTimer() {
   const c = $('#rd-card'); if (!c) return;
   if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.kind === 'circuit' ? 'Circuit terminé' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : ''); return; }
   const ph = RD.phases[RD.idx], rem = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000;
-  if (ph.k === 'wait') { c.className = 'rcard prep'; $('#rd-p').textContent = 'Pause'; $('#rd-t').style.fontSize = '30px'; $('#rd-t').style.letterSpacing = '0'; $('#rd-t').textContent = 'Installe : ' + ph.ex; $('#rd-b').style.width = '0%'; $('#rd-n').textContent = 'Le timer attend. Appuie sur ▶ quand tu es prêt.'; return; }
+  if (ph.k === 'wait') { c.className = 'rcard prep'; $('#rd-p').textContent = 'Pause'; $('#rd-t').style.fontSize = '30px'; $('#rd-t').style.letterSpacing = '0'; $('#rd-t').textContent = 'Installe : ' + ph.ex; $('#rd-b').style.width = '0%'; $('#rd-n').textContent = 'Le timer attend. Appuie sur quand tu es prêt.'; return; }
   $('#rd-t').style.fontSize = ''; $('#rd-t').style.letterSpacing = '';
   const warn = ph.k === 'work' && TC.warn && ph.d >= 20 && rem <= 10;
   c.className = 'rcard ' + (warn ? 'warn' : ph.k);

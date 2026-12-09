@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-104';
+const APP_V = '2026-12-09-105';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -946,7 +946,7 @@ function openFormatPicker(item, after, extra) {
     .concat(isCoach() ? [{ label: '＋ Nouveau format', fn: () => formatForm(null, f => { applyFormat(item, f); after(); }) }] : [])
     .concat(extra || []));
 }
-const MATS = [['barre', 'Barre'], ['trapbar', 'Trap bar'], ['halteres', 'Haltères'], ['lest', 'Ceinture de lest'], ['harnais', 'Harnais de cou'], ['aucun', 'Autre']];
+const MATS = [['barre', 'Barre'], ['trapbar', 'Trap bar'], ['halteres', 'Haltères'], ['lest', 'Ceinture de lest'], ['harnais', 'Harnais de cou'], ['aucun', 'Rien']];
 const MAT_DEF = { 'extension de cou au harnais': 'harnais', 'flexion de cou au harnais': 'harnais', 'flexion laterale de cou au harnais': 'harnais', 'rotation de cou au harnais': 'harnais', 'isometrie de cou au harnais': 'harnais', 'shrugs avec harnais de cou': 'harnais', 'developpe couche': 'barre', 'squat': 'barre', 'zercher squat': 'barre', 'souleve de terre': 'barre', 'developpe militaire': 'barre', 'rowing barre': 'barre', 'hip thrust': 'barre',
   'power snatch': 'barre', 'deadlift': 'barre', 'bench press': 'barre', 'souleve de terre trap bar': 'trapbar', 'deadlift trap bar': 'trapbar', 'farmer walk (trap bar)': 'trapbar', 'fentes': 'barre', 'fentes bulgares': 'halteres', 'curl biceps': 'halteres', 'extension triceps': 'halteres', 'tractions': 'lest', 'dips': 'lest', 'muscle-up': 'lest' };
 function matOf(x) {
@@ -1017,18 +1017,17 @@ function itemQuick(it, o) {
   const C = o.circ, isT = it.type === 'temps', ctT = C && C.mode === 'temps', F = exoFormats().filter(f => o.facon === 'cycle' ? f.mode === 'cycle' : o.facon === 'series' ? f.mode !== 'cycle' : true);
   openForm(withAlts({
     title: it.nom, saveLabel: 'OK',
-    vals: { facon: num(it.cycle) || !num(it.repos) ? 'cycle' : 'series', cyc: num(it.cycle) || 150, materiel: matOf(it), nopoids: isT || (it.type === 'reps' && matOf(it) !== 'lest'), mesure: isT ? 'temps' : 'reps', poids: num(it.charge), reps: num(it.reps) || (isT || (o.circ && o.circ.mode === 'temps') ? 0 : 5), duree: isT ? num(it.reps) : 0, series: num(it.series) || 4, repos: num(it.repos) || 90, preset: '' },
+    vals: { facon: num(it.cycle) || !num(it.repos) ? 'cycle' : 'series', cyc: num(it.cycle) || 150, materiel: isT || (it.type === 'reps' && !parseKg(it.charge)) ? 'aucun' : (it.type === 'reps' && parseKg(it.charge) && matOf(it) === 'aucun' ? 'lest' : matOf(it)), mesure: isT ? 'temps' : 'reps', poids: num(it.charge), reps: num(it.reps) || (isT || (o.circ && o.circ.mode === 'temps') ? 0 : 5), duree: isT ? num(it.reps) : 0, series: num(it.series) || 4, repos: num(it.repos) || 90, preset: '' },
     fields: [].concat([
-      { k: 'nopoids', type: 'toggle', label: 'Sans poids' },
-      { k: 'mesure', type: 'chips', label: 'Mesure', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => v.nopoids },
-      { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => !v.nopoids },
-      { k: 'poids', type: 'step', label: 'Poids total', step: 2.5, unit: 'kg', when: v => !v.nopoids },
-      { k: '_pl', type: 'calc', fn: v => plates({ nom: it.nom, materiel: v.materiel }, v.poids), when: v => !v.nopoids },
-      { k: 'reps', type: 'step', label: ctT ? 'Répétitions (objectif, facultatif)' : 'Répétitions', step: 1, min: 0, unit: 'reps', when: v => !(v.nopoids && v.mesure === 'temps') },
-      { k: 'duree', type: 'step', label: 'Durée visée (0 = le plus longtemps possible)', step: 5, min: 0, time: true, when: v => v.nopoids && v.mesure === 'temps' && !ctT }
+      { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS },
+      { k: 'mesure', type: 'chips', label: 'Mesure', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => v.materiel === 'aucun' },
+      { k: 'poids', type: 'step', label: v => v.materiel === 'lest' || v.materiel === 'harnais' ? 'Lest' : 'Poids total', step: 2.5, unit: 'kg', when: v => v.materiel !== 'aucun' },
+      { k: '_pl', type: 'calc', fn: v => plates({ nom: it.nom, materiel: v.materiel }, v.poids), when: v => v.materiel !== 'aucun' },
+      { k: 'reps', type: 'step', label: ctT ? 'Répétitions (objectif, facultatif)' : 'Répétitions', step: 1, min: 0, unit: 'reps', when: v => !(v.materiel === 'aucun' && v.mesure === 'temps') },
+      { k: 'duree', type: 'step', label: 'Durée visée (0 = le plus longtemps possible)', step: 5, min: 0, time: true, when: v => v.materiel === 'aucun' && v.mesure === 'temps' && !ctT }
     ]).concat(C || o.noFacon ? [] : o.facon ? FACON_FIELDS.filter(f => f.k !== 'facon') : FACON_FIELDS),
     onSave: v => {
-      const T = v.nopoids && v.mesure === 'temps';
+      v.nopoids = v.materiel === 'aucun'; const T = v.nopoids && v.mesure === 'temps';
       if (T) { it.type = 'temps'; it.reps = num(v.duree) ? String(v.duree) : ''; it.charge = ''; it.materiel = 'aucun'; }
       else { it.type = v.nopoids ? 'reps' : (v.materiel === 'lest' ? 'reps' : 'charge'); it.charge = v.nopoids ? '' : String(v.poids || ''); it.reps = String(Math.max(0, Math.round(v.reps))); it.materiel = v.nopoids ? 'aucun' : v.materiel; }
       if (o.noFacon) { if (C && C.mode === 'temps' && !T && !num(v.reps)) it.reps = ''; } else if (C) { if (C.mode === 'temps' && !T && !num(v.reps)) it.reps = ''; setCirc([it], C); } else applyFacon(it, v);

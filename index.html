@@ -394,7 +394,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-126';
+const APP_V = '2026-12-09-127';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -715,7 +715,7 @@ function zoneHtml(list, fn, G, gOf) {
 }
 let EXF = Object.assign({ top: 'muscu', sub: '', zone: '' }, LS.get('exf', {}) || {});
 function byZone(list, fn) {
-  const tops = catTops(); if (EXF.top && !tops.some(t => t.id === EXF.top)) { EXF.top = ''; EXF.sub = ''; }
+  const tops = catTops(); if (!tops.some(t => t.id === EXF.top)) { EXF.top = tops[0] ? tops[0].id : ''; EXF.sub = ''; }
   const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="Rechercher un exo" autocomplete="off" style="margin:4px 0 8px">`;
   const topSeg = `<div class="seg exseg extop">${tops.map(t => `<button class="${EXF.top === t.id ? 'on' : ''}" data-act="exTop" data-t="${esc(t.id)}">${esc(t.nom)}</button>`).join('')}</div>`;
   const subs = tops.map(t => `<div class="chips wrap exsub" data-top="${esc(t.id)}" style="${EXF.top === t.id ? '' : 'display:none'}">${catSubs(t.id).map(c => [c.id, c.nom]).map(([id, n]) => `<button class="chip ${EXF.sub === id ? 'on' : ''}" data-act="exSub" data-s="${esc(id)}">${esc(n)}</button>`).join('')}</div>`).join('');
@@ -3193,7 +3193,7 @@ const ACT = {
     if (f.time) setT('form', f.k, v);
     else if (o) { if (o.tagName === 'INPUT') o.value = String(v).replace('.', ','); else o.textContent = fmtTime(v); }
   },
-  exTop: el => { EXF.top = EXF.top === el.dataset.t ? '' : el.dataset.t; EXF.sub = ''; LS.set('exf', EXF); exSync(); haptic(); },
+  exTop: el => { if (EXF.top === el.dataset.t) return; EXF.top = el.dataset.t; EXF.sub = ''; LS.set('exf', EXF); exSync(); haptic(); },
   exSub: el => { EXF.sub = EXF.sub === el.dataset.s ? '' : el.dataset.s; LS.set('exf', EXF); exSync(); haptic(); },
   exZone: el => { EXF.zone = EXF.zone === el.dataset.z ? '' : el.dataset.z; LS.set('exf', EXF); exSync(); haptic(); },
   exMode: el => { EXMODE = el.dataset.m; LS.set('exmode', EXMODE); document.querySelectorAll('.bz').forEach(z => { z.classList.toggle('mov', EXMODE === 'mouv'); z.classList.toggle('cat', EXMODE === 'cat'); }); document.querySelectorAll('.exseg button').forEach(x => x.classList.toggle('on', x.dataset.m === EXMODE)); haptic(); },

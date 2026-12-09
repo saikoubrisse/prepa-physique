@@ -328,7 +328,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .rank .who{flex:1;font-weight:800}
 .rank .who small{display:block;font-weight:500;color:var(--mute);font-size:12px}
 .rank .sc{text-align:right;font-weight:900;font-size:18px}
-.rank .sc .rml{font-size:12px;font-weight:700;color:var(--mute);margin-right:6px}
+.rank .sc .rml{display:block;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}.rank .sc .rmv{display:block;font-size:26px;font-weight:900;color:var(--acc);line-height:1.1;letter-spacing:-.5px}
 .rank .sc small{display:block;font-weight:600;color:var(--mute);font-size:12px}
 .hint{font-size:13px;color:var(--mute);margin:8px 2px 14px}
 
@@ -400,7 +400,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-134';
+const APP_V = '2026-12-09-135';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2692,7 +2692,7 @@ function vClassement(key) {
     const small = g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : g.type === 'reps' && num(r.poids) > 0 ? fmtKg(num(r.poids)) + ' kg' : '';
     return `<div class="rank ${r.moi ? 'me' : ''}"><div class="pos">${i + 1}</div>
       <div class="who">${esc(r.prenom)}</div>
-      <div class="sc">${g.type === 'charge' ? '<span class="rml">1RM estimé</span>' : ''}${esc(main)}${small ? `<small>${esc(small)}</small>` : ''}</div></div>`;
+      <div class="sc">${g.type === 'charge' ? '<span class="rml">1RM estimé</span>' : ''}<span class="rmv">${esc(main)}</span>${small ? `<small>${esc(small)}</small>` : ''}</div></div>`;
   }).join('');
   return h + chips + rows;
 }

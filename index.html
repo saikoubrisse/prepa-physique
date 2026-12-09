@@ -400,7 +400,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-133';
+const APP_V = '2026-12-09-134';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2892,14 +2892,22 @@ function vModeles() {
   let curD = 0;
   const card = m => { const kind = curD ? 'soon' : '', n = m.exercices.length;
     return swipe(`<div class="card ${kind}" data-act="editModele" data-id="${esc(m.id)}" data-lpe="modeleQuick" style="cursor:pointer"><div class="title">${esc(m.titre)}</div>
-      <div class="meta">${m.heure ? esc(m.heure) + ' · ' : ''}${n} exercice${n > 1 ? 's' : ''}${n ? ' · ≈ ' + fmtDur(dureeSeance(m.exercices)) : ''}</div></div>`, 'modeleSwipe', `data-id="${esc(m.id)}"`); };
+      ${m.heure ? `<div class="meta">${esc(m.heure)}</div>` : ''}</div>`, 'modeleSwipe', `data-id="${esc(m.id)}"`); };
   let body = '';
   for (let d = 1; d <= 7; d++) { const L = sortM(all.filter(m => (m.jours || []).map(Number).includes(d))); curD = d; if (L.length) body += `<div class="dayhead soon">${JN[d - 1]}</div>` + L.map(card).join(''); }
   curD = 0; const none = sortM(all.filter(m => !(m.jours || []).length)); if (none.length) body += `<div class="pasthead">Sans jour</div>` + none.map(card).join('');
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('modeles'))}</h1><button class="plus" data-act="newModele" aria-label="Nouvelle séance type">+</button></div>
-    ${all.some(m => (m.jours || []).length) ? '<a class="navt" href="#/semaine/0" style="margin:4px 0 6px"><span>Programmation de la semaine</span><span class="chev">›</span></a>' : ''}
     ${all.length ? body : '<div class="empty">Aucune séance type.<br>Crée tes séances habituelles une fois pour toutes.</div>'}
-    ${ed ? '<button class="addtile" data-act="newModele">＋ Nouvelle séance type</button>' : ''}`;
+    ${ed ? '<button class="addtile" data-act="newModele">＋ Nouvelle séance type</button>' : ''}
+    ${ed ? '' : weekAnalysis(all)}`;
+}
+function weekAnalysis(M) {
+  const W = weekRange(0), list = [];
+  M.forEach(m => (m.jours || []).map(Number).forEach(d => { if (d >= 1 && d <= 7) list.push({ date: W[d - 1], titre: m.titre, exercices: m.exercices || [] }); }));
+  if (!list.length) return '';
+  const rows = planRows(list);
+  return '<h2 class="h2sec">Programmation de la semaine</h2>' + bodyCard(countMuscles(list.flatMap(s => s.exercices.filter(x => x.nom))), '', 150)
+    + muscleAdvice(rows, '0000', allResults().concat(rows)) + weekSummary(rows);
 }
 
 /* ---------------- Élèves (coach) ---------------- */

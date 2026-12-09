@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-97';
+const APP_V = '2026-12-09-98';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -841,10 +841,10 @@ const fRank = f => f.mode === 'cycle' ? 0 : f.mode === 'circuit' ? 2 : 1;
 const sortF = F => F.slice().sort((a, b) => fRank(a) - fRank(b));
 const exoFormats = () => biblio().formats.filter(f => f.mode !== 'circuit');
 const circFormats = () => biblio().formats.filter(f => f.mode === 'circuit');
-function fmtS(n) { n = num(n); return n < 60 ? n + ' s' : fmtTime(n); }
+function fmtS(n) { n = num(n); return n < 60 ? n + 's' : fmtTime(n); }
 function circOf(x) { if (!x || !x.circuit) return null; if (typeof x.circuit === 'string') { try { x.circuit = JSON.parse(x.circuit); } catch (e) { x.circuit = null; } } return x.circuit && x.circuit.id ? x.circuit : null; }
 const circTitle = c => (c.nom || (c.mode === 'reps' ? 'Superset' : 'Circuit'));
-function circLabel(c, n) { const T = num(c.tours), of = n ? ` de ${n} exo${n > 1 ? 's' : ''}` : ''; return (num(c.prep) ? fmtS(c.prep) + ' de préparation · ' : '') + (c.mode === 'reps' ? `${T} cycle${T > 1 ? 's' : ''} de ${fmtTime(num(c.cycle) || 150)}${of}` : `${T} série${T > 1 ? 's' : ''}${of} · ${fmtS(c.work)} travail · ${fmtS(c.rest)} repos`); }
+function circLabel(c, n) { const T = num(c.tours), of = ''; return (num(c.prep) ? fmtS(c.prep) + ' de préparation · ' : '') + (c.mode === 'reps' ? `${T} cycle${T > 1 ? 's' : ''} de ${fmtTime(num(c.cycle) || 150)}${of}` : `${T} série${T > 1 ? 's' : ''}${of} · ${fmtS(c.work)} travail · ${fmtS(c.rest)} repos`); }
 function circShort(f) { return f.cmode === 'reps' ? `${f.series} séries ⟳ ${fmtTime(num(f.cycle) || 180)}` : `${fmtS(f.travail)} / ${fmtS(f.repos)} × ${f.series}`; }
 function circDur(c, n) { const T = Math.max(1, num(c.tours)), p = num(c.prep); if (c.mode === 'reps') return p + T * (num(c.cycle) || 180); const w = num(c.work), r = num(c.rest), tr = r; return p + T * n * w + T * Math.max(0, n - 1) * r + (T - 1) * tr; }
 function groupItems(list) {
@@ -2175,7 +2175,7 @@ function drawRest() {
     <circle id="rt-c" cx="50" cy="50" r="45" fill="none" stroke="${RT.fin ? '#2fd27a' : '#ffd21f'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="0"/></svg>
     <div class="t"><b id="rt-t"></b><span id="rt-s"></span></div></div>
     ${RT.fin ? `<div class="ctrls"><button class="btn ok big" data-act="restClose">C’est reparti</button></div>`
-      : `<div class="ctrls"><button class="btn ghost" data-act="restAdj" data-d="-15">−15 s</button><button class="btn ghost" data-act="restPause">${RT.paused ? '▶' : '❚❚'}</button><button class="btn ghost" data-act="restAdj" data-d="15">+15 s</button></div>
+      : `<div class="ctrls"><button class="btn ghost" data-act="restAdj" data-d="-15">−15s</button><button class="btn ghost" data-act="restPause">${RT.paused ? '▶' : '❚❚'}</button><button class="btn ghost" data-act="restAdj" data-d="15">+15s</button></div>
          <div class="ctrls" style="margin-top:12px"><button class="btn" data-act="restClose">Passer le repos</button></div>`}`;
   tickRest();
 }

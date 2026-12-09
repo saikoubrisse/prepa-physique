@@ -51,8 +51,8 @@ a{color:inherit}
 .sub{color:var(--mute);font-size:14px;margin-bottom:16px}
 h3{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);margin:24px 0 10px;font-weight:700}
 #view .back{display:none !important}
-.hback{display:inline-flex;align-items:center;gap:2px;color:var(--txt,#fff);text-decoration:none;font-size:24px;font-weight:800;padding:0 28px 0 0;height:62px;box-sizing:border-box;flex:3;max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hback:before{content:"‹";font-size:46px;line-height:1;margin-top:-6px;margin-right:10px;color:var(--acc)}
+.hback{display:inline-flex;align-items:center;gap:2px;color:var(--txt,#fff);text-decoration:none;font-size:20px;font-weight:800;padding:0 22px 0 14px;height:54px;box-sizing:border-box;flex:none;background:var(--card2);border:1px solid var(--line);border-radius:16px;min-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hback:before{content:"‹";font-size:40px;line-height:1;margin-top:-5px;margin-right:10px;color:var(--acc)}
 .hback.hidden,.brand.hidden,.hsave.hidden,.avatar.hidden{display:none !important}
 .hsave{border:0;background:var(--acc);color:#111;font-weight:800;font-size:15px;border-radius:999px;padding:8px 16px}
 .back{display:inline-flex;align-items:center;gap:4px;color:var(--mute);text-decoration:none;font-size:15px;margin-bottom:8px;padding:4px 0}
@@ -400,7 +400,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-141';
+const APP_V = '2026-12-09-142';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1500,7 +1500,7 @@ function render() {
   $('#view').innerHTML = miniHtml() + html + (EDIT ? '<button id="donebtn" data-act="doneEdit">Terminé</button>' : '');
   $('#nav').innerHTML = navHtml(tab);
   { const hs = $('#hsave'), av = $('#avatar'), onC = r === 'composer' && !!DRAFT; if (hs) { hs.classList.toggle('hidden', !onC); av.classList.toggle('hidden', onC); } }
-  { const b = $('#view .back'), hb = $('#hback'), br = $('#top .brand'); if (hb) { if (b) { hb.href = b.getAttribute('href'); hb.textContent = b.textContent.trim(); hb.classList.remove('hidden'); br.classList.add('hidden'); } else { hb.classList.add('hidden'); br.classList.remove('hidden'); } } }
+  { const b = $('#view .back'), hb = $('#hback'), br = $('#top .brand'); if (hb) { if (b) { hb.href = b.getAttribute('href'); hb.textContent = 'Retour'; hb.classList.remove('hidden'); br.classList.add('hidden'); } else { hb.classList.add('hidden'); br.classList.remove('hidden'); } } }
   persistUI(); if (POP) setTimeout(() => { POP = ''; }, 0);
   document.querySelectorAll('[data-keep]').forEach(el => { if (keepX[el.dataset.keep] != null) el.scrollLeft = keepX[el.dataset.keep]; });
   if (!render.nav) {

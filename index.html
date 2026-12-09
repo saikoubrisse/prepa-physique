@@ -393,7 +393,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-117';
+const APP_V = '2026-12-09-118';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -669,7 +669,8 @@ const CAT_DEF = { 'abdominaux': 'gainage', 'gainage': 'gainage', 'gainage latera
   'handstand push-up': 'calisthenie', 'front lever': 'calisthenie', 'planche': 'calisthenie', 'handstand': 'calisthenie', 'back lever': 'calisthenie', 'pistol squat': 'calisthenie',
   'suspension barre (dead hang)': 'calisthenie', 'asian squat (squat profond)': 'calisthenie', 'maintien aux dips (support hold)': 'calisthenie', 'farmer walk (trap bar)': 'muscu',
   'muscle-up': 'calisthenie', 'l-sit': 'calisthenie', 'dragon flag': 'calisthenie', 'human flag': 'calisthenie', 'skin the cat': 'calisthenie', 'pompes pseudo-planche': 'calisthenie' };
-const catOf = e => e.cat || CAT_DEF[keyOf(e.nom)] || (e.type === 'temps' ? 'cardio' : 'muscu');
+const catsOf = e => Array.isArray(e.cats) && e.cats.length ? e.cats : [catOf(e)];
+const catOf = e => (Array.isArray(e.cats) && e.cats[0]) || e.cat || CAT_DEF[keyOf(e.nom)] || (e.type === 'temps' ? 'cardio' : 'muscu');
 const BODY = [['tous', 'Tous', []], ['jambes', 'Jambes', ['quadriceps', 'ischios', 'fessiers', 'mollets']], ['pecs', 'Pectoraux', ['pectoraux']], ['dos', 'Dos', ['dos', 'trapezes', 'lombaires']],
   ['epaules', 'Épaules', ['epaules']], ['bras', 'Bras', ['biceps', 'triceps', 'avant_bras']], ['abdos', 'Abdos', ['abdos']], ['cou', 'Cou', ['cou']]];
 let BODYF = 'tous';
@@ -701,7 +702,7 @@ function movOf(e) { if (musclesOf(e)[0] === 'cou' || /\bcou\b/.test(keyOf(e.nom)
 function zoneHtml(list, fn, G, gOf) {
   return G.map(([z, zn, gs]) => {
     const sub = gs.map(([g, gn]) => {
-      const M = list.filter(e => gOf(e) === g).sort((a, b) => (catOf(a) === 'calisthenie') - (catOf(b) === 'calisthenie') || a.nom.localeCompare(b.nom, 'fr'));
+      const M = list.filter(e => { const v = gOf(e); return Array.isArray(v) ? v.includes(g) : v === g; }).sort((a, b) => (catOf(a) === 'calisthenie') - (catOf(b) === 'calisthenie') || a.nom.localeCompare(b.nom, 'fr'));
       if (!M.length) return '';
       const cal = M.filter(e => catOf(e) === 'calisthenie'), oth = M.filter(e => catOf(e) !== 'calisthenie');
       const body = cal.length && oth.length ? fn(oth) + '<div class="minilab">Calisthénie</div>' + fn(cal) : fn(M);
@@ -715,7 +716,7 @@ function byZone(list, fn) {
   const seg = `<div class="seg exseg">${[['muscle', 'Muscle'], ['mouv', 'Tirage / poussée'], ['cat', 'Catégorie']].map(([m, l]) => `<button class="${(EXMODE === m || (m === 'muscle' && !['mouv', 'cat'].includes(EXMODE))) ? 'on' : ''}" data-act="exMode" data-m="${m}">${l}</button>`).join('')}</div>`;
   const ids = new Set(biblio().cats.map(c => c.id)), CG = catTops().map(t => [t.id, t.nom, [[t.id, '']].concat(catSubs(t.id).map(c => [c.id, c.nom]))]).concat([['_autre', 'Autres', [['_autre', '']]]]);
   const exC = biblio().cats.find(c => c.id === 'explo');
-  const gCat = e => { const c = catOf(e); if (exC && movOf(e) === 'explo' && c === (exC.parent || 'muscu')) return 'explo'; return ids.has(c) ? c : '_autre'; };
+  const gCat = e => { const L = catsOf(e).filter(c => ids.has(c)); if (exC && movOf(e) === 'explo' && L[0] === (exC.parent || 'muscu')) return ['explo']; return L.length ? L : ['_autre']; };
   return `<div class="bz ${EXMODE === 'mouv' ? 'mov' : EXMODE === 'cat' ? 'cat' : ''}">${search}${seg}<div class="bzm">${zoneHtml(list, fn, GROUPS, groupOf)}</div><div class="bzv">${zoneHtml(list, fn, MOVGROUPS, movOf)}</div><div class="bzc">${zoneHtml(list, fn, CG, gCat)}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
 }
 const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -742,7 +743,7 @@ function byCat(list, fn) {
 }
 const catTops = () => { const C = biblio().cats, ids = new Set(C.map(c => c.id)); return C.filter(c => !c.parent || !ids.has(c.parent) || c.parent === c.id); };
 const catSubs = id => biblio().cats.filter(c => c.parent === id && c.id !== id);
-function catOpts() { const C = biblio().cats; return catTops().flatMap(t => [[t.id, t.nom]].concat(catSubs(t.id).map(c => [c.id, t.nom + ' · ' + c.nom]))); }
+function catOpts() { return catTops().flatMap(t => { const S = catSubs(t.id); return S.length ? S.map(c => [c.id, t.nom + ' · ' + c.nom]) : [[t.id, t.nom]]; }); }
 function catForm(id) {
   const b = biblio(), c = id && b.cats.find(x => x.id === id), isNew = !c;
   const hasSubs = c && catSubs(c.id).length, P = catTops().filter(t => !c || t.id !== c.id).map(t => [t.id, t.nom]);
@@ -787,7 +788,7 @@ const EXSPEC = {
   'extension de cou au harnais': ['', 'cou,trapezes'], 'flexion de cou au harnais': ['', 'cou'], 'flexion laterale de cou au harnais': ['', 'cou,trapezes'], 'rotation de cou au harnais': ['', 'cou'],
   'isometrie de cou au harnais': ['', 'cou,trapezes'], 'shrugs avec harnais de cou': ['', 'trapezes,cou,avant_bras'] };
 DEFAULT_LIB.forEach(d => { const x = EXSPEC[keyOf(d[0])]; if (x) d[2] = x[1]; });
-const LIB_V = 14;
+const LIB_V = 15;
 const NEW_V9 = ['extension de cou au harnais', 'flexion de cou au harnais', 'flexion laterale de cou au harnais', 'rotation de cou au harnais', 'isometrie de cou au harnais', 'shrugs avec harnais de cou'];
 const DEFAULT_CIRCUITS = [{ nom: 'Circuit training', mode: 'circuit', cmode: 'temps', series: 6, travail: 45, repos: 15, trest: 15, cycle: 180 }, { nom: 'Tabata', mode: 'circuit', cmode: 'temps', series: 8, travail: 20, repos: 10, trest: 10, cycle: 180 }, { nom: 'Enchaînement', mode: 'circuit', cmode: 'reps', series: 4, travail: 45, repos: 0, trest: 0, cycle: 180 }];
 function fixCycles(list, gc) {
@@ -835,6 +836,17 @@ function migrateLib() {
   }
   if (v < 13 && !b.exercices.some(e => keyOf(e.nom) === 'abdominaux')) { b.exercices.push({ id: uid(), nom: 'Abdominaux', type: 'temps', muscles: ['abdos', 'lombaires'], formatId: '', cat: b.cats.some(c => c.id === 'gainage') ? 'gainage' : 'muscu', materiel: 'aucun' }); ch.exercices = true; }
   if (v < 14 && b.cats.some(c => c.id === 'muscu')) b.cats.forEach(c => { if ((c.id === 'explo' || c.id === 'calisthenie') && !c.parent) { c.parent = 'muscu'; ch.cats = true; } });
+  if (v < 15) {
+    const old = b.cats.slice(), topOf = id => { const c = old.find(x => x.id === id); return c && c.parent ? c.parent : id; }, nameOf = id => { const c = old.find(x => x.id === id); return c ? keyOf(c.nom) : ''; };
+    b.exercices.forEach(e => { const c = catOf(e), t = topOf(c), nm = nameOf(c);
+      if (c === 'combat' || /combat/.test(nm)) e.cats = ['combat'];
+      else if (t === 'cardio' || c === 'cardio' || /cardio|crossfit/.test(nm)) e.cats = ['crossfit'];
+      else e.cats = e.type === 'charge' ? ['avecpoids'] : matOf(e) === 'lest' ? ['avecpoids', 'sanspoids'] : ['sanspoids'];
+      e.cat = e.cats[0]; });
+    b.cats = [{ id: 'muscu', nom: 'Musculation' }, { id: 'avecpoids', nom: 'Avec poids', parent: 'muscu' }, { id: 'sanspoids', nom: 'Sans poids', parent: 'muscu' },
+      { id: 'cardio', nom: 'Cardio' }, { id: 'crossfit', nom: 'Crossfit', parent: 'cardio' }, { id: 'combat', nom: 'Combat', parent: 'cardio' }];
+    ch.cats = true; ch.exercices = true;
+  }
   Object.keys(ch).forEach(k => { if (ch[k]) saveBiblio(k); });
   saveUI({ libV: LIB_V }); LS.set('libV', LIB_V);
 }
@@ -2729,8 +2741,8 @@ function vLibExos() {
 }
 function libExoForm(id, after) {
   const b = biblio(), e = id && b.exercices.find(x => x.id === id), isNew = !e;
-  openForm({ title: isNew ? 'Nouvel exercice' : e.nom, vals: { materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', cat: e ? catOf(e) : 'muscu', muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '' },
-    fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew }, { k: '_bp', type: 'bodyprev' }, { k: 'cat', type: 'chips', label: 'Catégorie', opts: catOpts() },
+  openForm({ title: isNew ? 'Nouvel exercice' : e.nom, vals: { materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', cats: e ? catsOf(e).slice() : ['avecpoids'], muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '' },
+    fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew }, { k: '_bp', type: 'bodyprev' }, { k: 'cats', type: 'multi', label: 'Catégorie', opts: catOpts() },
       { k: 'type', type: 'chips', label: 'Type', opts: [['charge', 'Avec charge'], ['reps', 'Poids du corps']] },
       { k: 'mesure', type: 'chips', label: 'Mesure', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => v.type !== 'charge' },
       { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => v.type === 'charge' },
@@ -2740,7 +2752,8 @@ function libExoForm(id, after) {
       if (b.exercices.some(x => x !== e && keyOf(x.nom) === keyOf(nom))) { toast('Cet exercice existe déjà'); return false; }
       const old = e ? { nom: e.nom, muscles: (e.muscles || []).join(','), materiel: matOf(e), type: e.type } : null;
       const ty = v.type === 'charge' ? 'charge' : v.mesure === 'temps' ? 'temps' : 'reps';
-      const o = Object.assign(e || { id: uid() }, { nom, type: ty, cat: v.cat, muscles: v.muscles || [], formatId: '', materiel: v.type === 'charge' ? v.materiel : 'aucun' });
+      const cs = (v.cats || []).length ? v.cats.slice() : ['avecpoids'];
+      const o = Object.assign(e || { id: uid() }, { nom, type: ty, cats: cs, cat: cs[0], muscles: v.muscles || [], formatId: '', materiel: v.type === 'charge' ? v.materiel : 'aucun' });
       if (isNew) b.exercices.push(o);
       else if (old.nom !== o.nom || old.muscles !== o.muscles.join(',') || old.materiel !== o.materiel || old.type !== o.type) propagateExo(old, o);
       saveBiblio('exercices'); haptic(); render(); if (after) after(o);
@@ -2763,7 +2776,7 @@ function propagateExo(old, o) {
 function vCats() {
   const C = biblio().cats, L = biblio().exercices;
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('categories'))}</h1><button class="plus" data-act="catForm" aria-label="Nouvelle catégorie">+</button></div>
-    ${catTops().flatMap(t => [[t, 0]].concat(catSubs(t.id).map(c => [c, 1]))).map(([c, sub]) => swipe(`<div class="card erow" data-act="catForm" data-id="${esc(c.id)}" data-lpe="catForm" style="${sub ? 'margin-left:22px' : ''}"><div class="grow"><div class="t">${esc(c.nom)}</div><div class="m">${L.filter(e => catOf(e) === c.id).length} exercices</div></div></div>`, 'catSwipe', `data-id="${esc(c.id)}"`)).join('')}
+    ${catTops().flatMap(t => [[t, 0]].concat(catSubs(t.id).map(c => [c, 1]))).map(([c, sub]) => swipe(`<div class="card erow" data-act="catForm" data-id="${esc(c.id)}" data-lpe="catForm" style="${sub ? 'margin-left:22px' : ''}"><div class="grow"><div class="t">${esc(c.nom)}</div><div class="m">${L.filter(e => catsOf(e).includes(c.id)).length} exercices</div></div></div>`, 'catSwipe', `data-id="${esc(c.id)}"`)).join('')}
     `;
 }
 function vLibFormats() {

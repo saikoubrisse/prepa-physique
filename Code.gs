@@ -340,7 +340,7 @@ function score(r, type) {
   const p = Number(r.poids) || 0, n = Number(r.reps) || 0, d = Number(r.duree) || 0;
   if (type === 'charge') return (p > 0 && n > 0) ? (n <= 1 ? p : p * (1 + n / 30)) : 0;
   if (type === 'temps') return d;
-  return n;
+  return n > 0 ? p * 1000 + n : 0;
 }
 
 function classement(tous, eleves, monEmail) {

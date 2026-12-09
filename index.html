@@ -400,7 +400,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-137';
+const APP_V = '2026-12-09-138';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2685,15 +2685,16 @@ function vClassement(key) {
   const g = C.find(c => c.key === key) || C[0];
   LS.set('clKey', g.key);
   const chips = `<div class="chips wrap clgrid" data-keep="cl">${C.map(c => `<button class="chip ${c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
-  const val = r => g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.reps) * 1000 + num(r.poids);
+  const val = r => g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.poids) * 1000 + num(r.reps);
   const sorted = g.rows.slice().sort((a, b) => val(b) - val(a) || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
   const rk = sorted.map((r, i) => sorted.findIndex(o => Math.abs(val(o) - val(r)) < 1e-9) + 1);
   const rows = sorted.map((r, i0) => { const i = rk[i0] - 1;
-    const main = g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : num(r.reps) + ' reps';
-    const small = g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : g.type === 'reps' && num(r.poids) > 0 ? fmtKg(num(r.poids)) + ' kg' : '';
+    const lest = g.type === 'reps' && num(r.poids) > 0;
+    const main = g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : lest ? fmtKg(num(r.poids)) + ' kg' : num(r.reps) + ' reps';
+    const small = g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : lest ? `× ${num(r.reps)} reps` : g.type === 'reps' ? 'Sans lest' : '';
     return `<div class="rank ${r.moi ? 'me' : ''}"><div class="pos">${i + 1}</div>
       <div class="who">${esc(r.prenom)}</div>
-      <div class="sc">${g.type === 'charge' ? '<span class="rml">1RM estimé</span>' : ''}<span class="rmv">${esc(main)}</span>${small ? `<small>${esc(small)}</small>` : ''}</div></div>`;
+      <div class="sc">${g.type === 'charge' ? '<span class="rml">1RM estimé</span>' : lest ? '<span class="rml">Lest</span>' : ''}<span class="rmv">${esc(main)}</span>${small ? `<small>${esc(small)}</small>` : ''}</div></div>`;
   }).join('');
   return h + chips + rows;
 }

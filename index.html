@@ -385,7 +385,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-111';
+const APP_V = '2026-12-09-112';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1605,29 +1605,17 @@ function planRows(list) {
 }
 function weekSummary(rows) {
   if (!rows.length) return '';
-  const G = {}; rows.forEach(r => { const k = keyOf(r.exercice), o = G[k] = G[k] || { nom: r.exercice, type: r.type, days: new Set(), n: 0, reps: 0, max: 0, sec: 0, kg: new Set() };
-    o.days.add(r.date); o.n++; const v = r.work || num(r.reps); if (r.work) { o.type = 'temps'; o.circ = true; }
-    if (r.type === 'temps' || r.work) { if (v) o.sec += v; else o.max++; } else { if (v) o.reps += v; else o.max++; } if (num(r.poids) > 0) o.kg.add(num(r.poids)); });
-  const lab = {}; MOVGROUPS.forEach(([, , gs]) => gs.forEach(([g, gn]) => { lab[g] = gn; })); lab.autre = 'Gainage, bras, mollets, cardio, combat';
-  const order = ['poussee', 'tirage', 'jambes', 'hanche', 'explo', 'porte', 'cou', 'autre'];
-  const byF = {}; Object.values(G).forEach(o => { const f = movOf(libFind(o.nom) || { nom: o.nom }); (byF[f] = byF[f] || []).push(o); });
-  const line = o => { const parts = [o.days.size + ' jour' + (o.days.size > 1 ? 's' : ''), o.n + (o.circ ? ' tour' : ' série') + (o.n > 1 ? 's' : '')];
-    if (o.type === 'temps') { if (o.sec) parts.push(fmtTime(o.sec) + ' au total'); if (o.max) parts.push(o.max === o.n ? 'max' : o.max + ' au max'); }
-    else { if (o.reps) parts.push(o.reps + ' répétition' + (o.reps > 1 ? 's' : '')); if (o.max) parts.push(o.max === o.n ? 'au max' : o.max + ' séries au max'); }
-    if (o.kg.size) parts.push([...o.kg].sort((a, b) => a - b).map(k => fmtKg(k) + ' kg').join(' / '));
-    return `<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">${esc(o.nom)}</div><div class="m">${esc(parts.join(' · '))}</div></div></div>`; };
-  return '<h3>Résumé par exercice</h3>' + order.filter(f => byF[f]).map(f => `<div class="card" style="padding:4px 16px"><div class="ghead" style="margin:10px 0 0">${esc(lab[f] || f)}</div>${byF[f].sort((a, b) => b.n - a.n).map(line).join('')}</div>`).join('');
+  const G = {}; rows.forEach(r => { const k = keyOf(r.exercice), o = G[k] = G[k] || { nom: r.exercice, n: 0 }; o.n++; });
+  const L = Object.values(G).sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'));
+  return '<h3>Séries par exercice</h3><div class="card" style="padding:4px 16px">' + L.map(o => `<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">${esc(o.nom)}</div></div><b style="font-size:15px">${o.n}</b></div>`).join('') + '</div>';
 }
-function vSemaine(off) {
-  off = Math.max(0, Math.min(1, num(off))); const days = weekRange(off), list = weekSeances(off), rows = planRows(list), T = today();
-  const f = iso => fmtDate(iso, true);
-  let h = `<a class="back" href="#/seances">Séances</a><h1 class="h1">Programmation de la semaine</h1>
-    <div class="seg"><a class="${off === 0 ? 'on' : ''}" href="#/semaine/0">Cette semaine</a><a class="${off === 1 ? 'on' : ''}" href="#/semaine/1">Semaine prochaine</a></div>
-    <div class="sub" style="text-transform:capitalize">${f(days[0])} → ${f(days[6])}</div>`;
+function vSemaine() {
+  const list = weekSeances(0), rows = planRows(list);
+  const dn = iso => { const d = new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' }); return d.charAt(0).toUpperCase() + d.slice(1); };
+  let h = `<a class="back" href="#/seances">Séances</a><h1 class="h1">Programmation de la semaine</h1>`;
   if (!list.length) return h + '<div class="empty">Aucune séance prévue cette semaine.</div>';
-  h += `<div class="card" style="padding:4px 16px">${list.map(s => { const n = planRows([s]).length;
-    return `<a class="lrow" href="${s.virt ? `#/apercu/${encodeURIComponent(s.id)}/${s.date}` : `#/seance/${encodeURIComponent(s.id)}`}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(s.titre)}</div><div class="m" style="text-transform:capitalize;${s.date === T ? 'color:var(--acc)' : ''}">${f(s.date)}${s.heure ? ' · ' + esc(s.heure) : ''}</div></div><span class="badge">${n} séries</span><span class="chev" style="margin-left:8px">›</span></a>`; }).join('')}</div>`;
   return h + bodyCard(countMuscles(list.flatMap(s => s.exercices.filter(x => x.nom))), '', 150)
+    + `<div class="card" style="padding:4px 16px">${list.map(s => `<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">${esc(s.titre)}</div><div class="m">${dn(s.date)}</div></div></div>`).join('')}</div>`
     + muscleAdvice(rows, '0000', allResults().concat(rows)) + weekSummary(rows);
 }
 
@@ -2518,7 +2506,7 @@ function muscleAdvice(results, since, hist) {
   const st = k => n(k) ? '' : 'low';
   const head = `<div class="mchips">${PATS.map(([k, l, mn, mx]) => `<span class="mchip ${st(k)}">${l} <b>${f(n(k))}</b></span>`).join('')}</div>`;
   const note = '';
-  const frame = `<div class="mframe">Ces conseils visent la performance en MMA de haut niveau : être plus fort, plus explosif et moins souvent blessé en combat. Pas le volume musculaire ni l’esthétique.</div>`;
+  const frame = '';
   if (total < 6) return `<div class="card madv">${frame}${head}<div class="mline">Pas encore assez de séries cette semaine pour juger l’équilibre.</div>${note}</div>`;
   const push = n('poussee'), pull = n('tirage'), hip = n('hanche'), sq = n('jambes'), up = push + pull, low = hip + sq + n('explo');
   const bad = [], good = [], cov = new Set();

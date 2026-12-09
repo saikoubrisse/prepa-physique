@@ -385,7 +385,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-107';
+const APP_V = '2026-12-09-108';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -974,13 +974,21 @@ function dureeSeance(exos) {
   return trans + G.reduce((t, g) => { if (g.c) return t + circDur(g.c, g.items.length); const x = g.x, n = num(x.series) || 1; if (num(x.cycle)) return t + n * num(x.cycle); return t + n * ((x.type === 'temps' ? num(x.reps) : 30) + num(x.repos)); }, 0);
 }
 function groupe(sid) { return (S.data.ensemble || {})[sid] || []; }
-function joined(s) { return isMine(s) || groupe(s.id).some(p => p.moi) || allResults().some(r => r.seance_id === s.id); }
+const AUTOJ = {};
+const lockedS = s => !!s && !s.libre && !ownS(s) && !joined(s);
+const lockGo = s => { setTimeout(() => { location.hash = '#/seance/' + encodeURIComponent(s.id); }, 0); return ''; };
+function autoJoin(s) {
+  if (!s || s.libre || AUTOJ[s.id] || !(isMine(s) || (isCoach() && !s.auteur)) || groupe(s.id).some(p => p.moi)) return; AUTOJ[s.id] = 1;
+  const g = (S.data.ensemble = S.data.ensemble || {})[s.id] = groupe(s.id).slice(); g.push({ prenom: S.data.me.prenom, moi: true, sets: {} }); LS.set('data', S.data);
+  api('rejoindre', { seance_id: s.id }).catch(() => {});
+}
+function joined(s) { return isMine(s) || (isCoach() && !s.auteur) || groupe(s.id).some(p => p.moi) || allResults().some(r => r.seance_id === s.id); }
 function bestOfSets(sets, type) { let b = null; (sets || []).forEach(r => { r.type = type; if (!b || scoreOf(r, type) > scoreOf(b, type)) b = r; }); return b; }
 async function rejoindre(s, go) {
   const g = (S.data.ensemble = S.data.ensemble || {})[s.id] = groupe(s.id).slice();
   if (!g.some(p => p.moi)) g.push({ prenom: S.data.me.prenom, moi: true, sets: {} });
   LS.set('data', S.data); haptic();
-  if (go) location.hash = go; else render();
+  if (go && go !== location.hash) location.hash = go; else render();
   toast('Tu as rejoint la séance');
   try { await api('rejoindre', { seance_id: s.id }); } catch (e) { if (!e.offline) toast(e.message); }
 }
@@ -1638,7 +1646,8 @@ function vSeance(id) {
   const can = canEditS(s), ed = EDIT === 'seance' && can, own = ownS(s);
   HIDEKG = !own;
   const R = allResults();
-  const G = groupe(s.id), others = G.filter(p => !p.moi), isIn = !s.libre && joined(s);
+  autoJoin(s);
+  const G = groupe(s.id), others = G.filter(p => !p.moi), isIn = !s.libre && joined(s), lock = !s.libre && !own && !isIn;
   let next = null, any = false;
   const cardA = s.exercices.map((x, i) => {
     const mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x.id).sort(bySerie);
@@ -1666,6 +1675,7 @@ function vSeance(id) {
     <h1 class="h1 ${editTitle ? 'edtitle' : ''}" ${editTitle ? 'data-act="seanceSettings"' : can && !s.libre ? 'data-lpe="seanceSettings"' : ''}>${esc(s.titre)}</h1>
     <div class="sub"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span>${s.heure ? ' · ' + esc(s.heure) : ''}${s.publiee !== 'oui' && !isMine(s) ? ' · masquée' : ''}${s.exercices.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(s.exercices))}</span>` : ''}</div>
     ${!s.libre && !isMine(s) ? `<div class="parts" ${isCoach() && G.some(p => !p.moi) ? `data-act="partsSheet" data-id="${esc(s.id)}" style="cursor:pointer"` : ''}>${(() => { const names = G.map(p => p.moi ? 'Toi' : p.prenom); if (isIn && !G.some(p => p.moi)) names.push('Toi'); return names.length ? '<b>' + names.length + '</b> · ' + esc(names.join(', ')) : 'Personne n’a encore rejoint'; })()}${isIn ? ' <span class="joined">Tu fais partie de la séance ✓</span>' : ''}${isCoach() && G.some(p => !p.moi) ? ' <span class="chev">›</span>' : ''}</div>` : ''}
+    ${lock ? `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/seance/${encodeURIComponent(s.id)}">Rejoindre la séance</button>` : `
     ${others.some(o => Object.keys(o.sets || {}).length) && !ed ? `<a class="btn ghost" href="#/groupe/${encodeURIComponent(s.id)}" style="margin:4px 0 12px">Voir les perfs des autres</a>` : ''}
     ${s.notes ? `<div class="card note">${esc(s.notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${s.exercices.length && !ed ? bodyCard(countMuscles(s.exercices), '', 120) : ''}
@@ -1676,11 +1686,12 @@ function vSeance(id) {
     ${target && !s.libre && !ed ? (isIn ? `<a class="btn big ok" href="#/scores/${encodeURIComponent(s.id)}">Consulter mes performances</a>`
       : `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/seance/${encodeURIComponent(s.id)}">Rejoindre la séance</button>`) : ''}
     ${can && !s.libre && !ed ? `<button class="btn ghost" data-act="editSeanceFull" data-id="${esc(s.id)}">Modifier la séance</button>` : ''}
-    ${can && s.exercices.length && !ed ? lpHint(TIP) : ''}`;
+    ${can && s.exercices.length && !ed ? lpHint(TIP) : ''}`}`;
 }
 function vCirc(sid, gid) {
   const s = findSeance(sid);
   if (!s) return '<a class="back" href="#/seances">Séances</a><div class="empty">Séance introuvable.</div>';
+  if (lockedS(s)) return lockGo(s);
   const own = ownS(s); HIDEKG = !own;
   const g = groupItems(s.exercices).find(g => g.c && g.c.id === gid);
   const back = `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>`;
@@ -1697,6 +1708,7 @@ function vCirc(sid, gid) {
 function vConsult(sid) {
   const s = findSeance(sid);
   if (!s) return '<a class="back" href="#/seances">Séances</a><div class="empty">Séance introuvable.</div>';
+  if (lockedS(s)) return lockGo(s);
   const R = allResults(), own = ownS(s);
   const rows = s.exercices.map(x0 => { const x = effX(s, x0), mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x0.id), c = circOf(x0), N = num(x0.series) || mine.length;
     const fmt = num(x0.cycle) ? `${N} cycle${N > 1 ? 's' : ''} de ${fmtTime(num(x0.cycle))}` : c ? `${num(c.tours)} série${num(c.tours) > 1 ? 's' : ''}` : N ? `${N} série${N > 1 ? 's' : ''}` : '';
@@ -2023,6 +2035,7 @@ function stepper(label, f, val, unit, step, small) {
 function vExo(sid, eid) {
   const s = findSeance(sid), x = findExo(s, eid);
   if (!s || !x) return '<a class="back" href="#/seances">Séances</a><div class="empty">Exercice introuvable.</div>';
+  if (lockedS(s)) return lockGo(s);
   initW(s, x); const own = ownS(s); HIDEKG = !own;
   const raw = s.exercices.find(e => e.id === x.id), idx = s.exercices.indexOf(raw), N = num(x.series);
   const mine = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).sort(bySerie);

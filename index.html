@@ -307,6 +307,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .chart{width:100%;height:auto;display:block}
 .hist .d{font-weight:800;margin:0 0 6px;display:flex;justify-content:space-between}
 .hist .d span{font-weight:500;color:var(--mute);font-size:13px}
+.chips.wrap{flex-wrap:wrap;overflow:visible;margin:0 0 14px;padding:0}
 .rank{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
 .rank.me{border-color:var(--acc);background:#221e0b}
 .rank .pos{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:var(--card2);flex:none}
@@ -385,7 +386,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-113';
+const APP_V = '2026-12-09-114';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1175,7 +1176,7 @@ async function refresh() {
     S.data.seances.forEach(se => fixCycles(se.exercices, se.cycle));
     if (d.me.role === 'coach') { missing.forEach(saveBiblio); migrateLib(); try { ensureWeek(); } catch (e) {} if (!S.data.biblio.ui && (Object.keys(LS.get('labels', {}) || {}).length || LS.get('wtypes', null))) saveUI({}); }
     LS.set('data', S.data); S.online = true;
-    softRender();
+    softRender(); setTimeout(askNom, 400);
   } catch (e) {
     if (e.offline) S.online = false; else if (S.token) toast(e.message);
     if (!S.data && S.token) render();
@@ -1486,7 +1487,7 @@ function renderLogin() {
   let body;
   if (L.step === 'email' || L.step === 'prenom') {
     body = `<div class="field"><label>Ton adresse email</label><input class="inp" id="lemail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="prenom@email.com" value="${esc(L.email)}"></div>
-      ${L.step === 'prenom' ? `<div class="field"><label>Ton prénom</label><input class="inp" id="lprenom" autocomplete="given-name" placeholder="Prénom" value="${esc(L.prenom)}"></div>` : ''}
+      ${L.step === 'prenom' ? `<div class="field"><label>Ton prénom</label><input class="inp" id="lprenom" autocomplete="given-name" placeholder="Prénom" value="${esc(L.prenom)}"></div><div class="field"><label>Ton nom</label><input class="inp" id="lnom" autocomplete="family-name" placeholder="Nom" value="${esc(L.nom || '')}"></div>` : ''}
       <button class="btn" data-act="reqCode" ${L.busy ? 'disabled' : ''}>${L.busy ? 'Envoi…' : L.step === 'prenom' ? 'Créer mon compte' : 'Recevoir mon code'}</button>`;
   } else {
     body = `<div class="ok-msg">Code envoyé à <b>${esc(L.email)}</b>${DEMO ? ' (démo : 123456)' : ' — pense à regarder dans les spams.'}</div>
@@ -1500,7 +1501,7 @@ function renderLogin() {
 async function reqCode() {
   L.email = ($('#lemail').value || '').trim().toLowerCase(); L.err = '';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(L.email)) { L.err = 'Adresse email invalide.'; renderLogin(); return; }
-  if (L.step === 'prenom') { L.prenom = ($('#lprenom') ? $('#lprenom').value : '').trim(); if (!L.prenom) { L.err = 'Indique ton prénom.'; renderLogin(); return; } }
+  if (L.step === 'prenom') { L.prenom = ($('#lprenom') ? $('#lprenom').value : '').trim(); L.nom = ($('#lnom') ? $('#lnom').value : '').trim(); if (!L.prenom) { L.err = 'Indique ton prénom.'; renderLogin(); return; } if (!L.nom) { L.err = 'Indique ton nom.'; renderLogin(); return; } }
   L.busy = true; renderLogin();
   try { await api('demanderCode', { email: L.email, prenom: L.step === 'prenom' ? L.prenom : '' }); L.step = 'code'; }
   catch (e) { if (e.code === 'INSCRIPTION') { L.step = 'prenom'; L.err = ''; L.msg = ''; } else L.err = e.message; }
@@ -1510,8 +1511,16 @@ async function verCode() {
   const code = ($('#lcode').value || '').replace(/\D/g, '');
   if (code.length !== 6) { L.err = 'Le code fait 6 chiffres.'; renderLogin(); return; }
   L.busy = true; L.err = ''; renderLogin();
-  try { const r = await api('verifierCode', { email: L.email, code, prenom: L.prenom }); await afterLogin(r.token); }
+  try { const r = await api('verifierCode', { email: L.email, code, prenom: L.prenom, nom: L.nom || '' }); await afterLogin(r.token); }
   catch (e) { L.err = e.message; L.busy = false; renderLogin(); }
+}
+let NOMASK = false;
+function askNom() {
+  if (NOMASK || DEMO || !S.data || !S.data.me || S.data.me.nom || !$('#sheet').classList.contains('hidden')) return; NOMASK = true;
+  openForm({ title: 'Ton nom', saveLabel: 'Enregistrer', vals: { nom: '' }, fields: [{ k: 'nom', type: 'text', label: 'Nom de famille', ph: 'Nom', autofocus: true }],
+    onSave: async v => { const nom = String(v.nom || '').trim(); if (!nom) { toast('Indique ton nom'); return false; }
+      try { await api('monNom', { nom }); } catch (e) { toast(e.offline ? 'Pas de connexion' : e.message); return false; }
+      S.data.me.nom = nom; LS.set('data', S.data); toast('Enregistré'); refresh(); } });
 }
 async function afterLogin(token) {
   S.token = token; LS.set('token', token);
@@ -2587,16 +2596,16 @@ function vClassement(key) {
   key = key || LS.get('clKey', '');
   const g = C.find(c => c.key === key) || C[0];
   LS.set('clKey', g.key);
-  const chips = `<div class="chips" data-keep="cl">${C.map(c => `<button class="chip ${c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
+  const chips = `<div class="chips wrap" data-keep="cl">${C.map(c => `<button class="chip ${c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
   const val = r => g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.reps) * 1000 + num(r.poids);
   const sorted = g.rows.slice().sort((a, b) => val(b) - val(a) || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
   const rk = sorted.map((r, i) => sorted.findIndex(o => Math.abs(val(o) - val(r)) < 1e-9) + 1);
   const rows = sorted.map((r, i0) => { const i = rk[i0] - 1;
-    const main = g.type === 'charge' ? '1RM estimé = ' + fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : num(r.reps) + ' rép.';
-    const small = g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)} rép.` : g.type === 'reps' && num(r.poids) > 0 ? fmtKg(num(r.poids)) + ' kg' : '';
+    const main = g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : num(r.reps) + ' reps';
+    const small = g.type === 'charge' ? `1RM · ${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : g.type === 'reps' && num(r.poids) > 0 ? fmtKg(num(r.poids)) + ' kg' : '';
     return `<div class="rank ${r.moi ? 'me' : ''}"><div class="pos">${i + 1}</div>
-      <div class="who">${esc(r.prenom)}${r.moi ? ' <span class="badge acc">Toi</span>' : ''}<small>${fmtDate(r.date)}</small></div>
-      <div class="sc">${esc(main)}<small>${esc(small)}</small></div></div>`;
+      <div class="who">${esc(r.prenom)}</div>
+      <div class="sc">${esc(main)}${small ? `<small>${esc(small)}</small>` : ''}</div></div>`;
   }).join('');
   return h + chips + rows;
 }
@@ -2813,7 +2822,7 @@ function vEleves() {
   S.viewing = null;
   const ed = EDIT === 'eleves';
   const E = (S.data.eleves || []).slice().sort((a, b) => (a.role === 'coach' ? -1 : b.role === 'coach' ? 1 : 0) || (a.actif === b.actif ? 0 : a.actif === 'oui' ? -1 : 1) || a.prenom.localeCompare(b.prenom, 'fr'));
-  const row = e => `<div class="erow"><div class="grow"><div class="t">${esc(e.prenom)} ${e.role === 'coach' ? '<span class="badge acc">Coach</span>' : e.actif !== 'oui' ? '<span class="badge">Désactivé</span>' : ''}</div><div class="m">${esc(e.email)} · ${e.nb || 0} séries</div></div>${ed ? '' : '<div class="chev">›</div>'}</div>`;
+  const row = e => `<div class="erow"><div class="grow"><div class="t">${esc((e.prenom + ' ' + (e.nom || '')).trim())} ${e.role === 'coach' ? '<span class="badge acc">Coach</span>' : e.actif !== 'oui' ? '<span class="badge">Désactivé</span>' : ''}</div><div class="m">${esc(e.email)} · ${e.nb || 0} séries</div></div>${ed ? '' : '<div class="chev">›</div>'}</div>`;
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('eleves'))}</h1><button class="plus" data-act="eleveForm" aria-label="Ajouter un élève">+</button></div>
     <div class="sub">${E.filter(e => e.actif === 'oui').length} actifs · seuls les élèves ajoutés ici peuvent se connecter.</div>
     ${E.map(e => ed
@@ -2824,25 +2833,27 @@ function vEleves() {
 function eleveForm(email) {
   const e = email && (S.data.eleves || []).find(x => x.email === email);
   if (!e) {
-    return openForm({ title: 'Nouvel élève', saveLabel: 'Ajouter', vals: { prenom: '', email: '' },
-      fields: [{ k: 'prenom', type: 'text', label: 'Prénom', ph: 'Prénom', autofocus: true }, { k: 'email', type: 'text', label: 'Email', ph: 'prenom@email.com', email: true }],
+    return openForm({ title: 'Nouvel élève', saveLabel: 'Ajouter', vals: { prenom: '', nom: '', email: '' },
+      fields: [{ k: 'prenom', type: 'text', label: 'Prénom', ph: 'Prénom', autofocus: true }, { k: 'nom', type: 'text', label: 'Nom', ph: 'Nom' }, { k: 'email', type: 'text', label: 'Email', ph: 'prenom@email.com', email: true }],
       onSave: async v => {
         const prenom = String(v.prenom || '').trim(), mail = String(v.email || '').trim().toLowerCase();
         if (!prenom) { toast('Indique le prénom'); return false; }
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { toast('Email invalide'); return false; }
-        try { await api('ajouterEleve', { prenom, email: mail }); }
+        const nom = String(v.nom || '').trim();
+        try { await api('ajouterEleve', { prenom, nom, email: mail }); }
         catch (err) { toast(err.offline ? 'Pas de connexion' : err.message); return false; }
         const ex = S.data.eleves.find(x => x.email === mail);
-        if (ex) { ex.prenom = prenom; ex.actif = 'oui'; } else S.data.eleves.push({ email: mail, prenom, role: 'eleve', actif: 'oui', nb: 0 });
-        LS.set('data', S.data); render(); toast(prenom + ' ajouté ✓'); haptic();
+        if (ex) { ex.prenom = prenom; ex.nom = nom; ex.actif = 'oui'; } else S.data.eleves.push({ email: mail, prenom, nom, role: 'eleve', actif: 'oui', nb: 0 });
+        LS.set('data', S.data); render(); toast(prenom + ' ajouté'); haptic();
       } });
   }
-  const fields = [{ k: 'prenom', type: 'text', label: 'Prénom' }, { k: 'email', type: 'text', label: 'Email', ro: true }];
+  const fields = [{ k: 'prenom', type: 'text', label: 'Prénom' }, { k: 'nom', type: 'text', label: 'Nom' }, { k: 'email', type: 'text', label: 'Email', ro: true }];
   if (e.role !== 'coach') fields.push({ k: 'actif', type: 'toggle', label: 'Peut se connecter' });
-  openForm({ title: e.prenom, vals: { prenom: e.prenom, email: e.email, actif: e.actif === 'oui' }, fields,
+  openForm({ title: e.prenom, vals: { prenom: e.prenom, nom: e.nom || '', email: e.email, actif: e.actif === 'oui' }, fields,
     onSave: async v => {
       const data = { email: e.email };
       if (String(v.prenom || '').trim() && v.prenom.trim() !== e.prenom) data.prenom = v.prenom.trim();
+      if (String(v.nom || '').trim() !== (e.nom || '')) data.nom = String(v.nom || '').trim();
       if (e.role !== 'coach' && v.actif !== (e.actif === 'oui')) data.actif = v.actif;
       if (Object.keys(data).length === 1) return;
       try { await api('modifierEleve', data); }
@@ -3282,6 +3293,7 @@ const Demo = {
         if (data.actif !== undefined) { if (ex.email === me.email) throw this.err('Tu ne peux pas te désactiver toi-même.'); ex.actif = data.actif ? 'oui' : 'non'; }
         this.save(db); return {};
       }
+      case 'monNom': { const ex = db.eleves.find(e => e.email === me.email); if (ex) ex.nom = data.nom; this.save(db); return { nom: data.nom }; }
       case 'resultatsEleve': need(); return { results: db.resultats.filter(r => r.email === data.email) };
     }
     throw this.err('Action inconnue');

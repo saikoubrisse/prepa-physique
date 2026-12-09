@@ -21,7 +21,7 @@ const DUREE_CONNEXION_JOURS = 180; // un élève reste connecté 6 mois
 const DUREE_CODE_MIN = 15;         // un code email est valable 15 minutes
 
 const TABLES = {
-  Eleves:     ['email', 'prenom', 'role', 'actif', 'ajoute_le'],
+  Eleves:     ['email', 'prenom', 'role', 'actif', 'ajoute_le', 'nom'],
   Seances:    ['id', 'date', 'titre', 'notes', 'publiee', 'maj_le', 'modele_id', 'cycle', 'heure', 'auteur'],
   Exercices:  ['id', 'seance_id', 'ordre', 'nom', 'type', 'series', 'reps', 'charge', 'repos', 'notes', 'muscles', 'cycle', 'materiel', 'circuit', 'alts'],
   Bibliotheque: ['cle', 'valeur'],
@@ -89,7 +89,7 @@ function doPost(e) {
 function router(req) {
   const a = req.action, d = req.data || {};
   if (a === 'demanderCode') return demanderCode(d.email, d.prenom);
-  if (a === 'verifierCode') return verifierCode(d.email, d.code, d.prenom);
+  if (a === 'verifierCode') return verifierCode(d.email, d.code, d.prenom, d.nom);
 
   const moi = utilisateur(req.token);
   switch (a) {
@@ -103,6 +103,7 @@ function router(req) {
     case 'ajouterEleve':      exigerCoach(moi); return ajouterEleve(d);
     case 'modifierEleve':     exigerCoach(moi); return modifierEleve(moi, d);
     case 'rejoindre':         return rejoindre(moi, d.seance_id);
+    case 'monNom':            return monNom(moi, d.nom);
     case 'retirerParticipant': exigerCoach(moi); return retirerParticipant(d.seance_id, d.email);
     case 'enregistrerBiblio': exigerCoach(moi); return enregistrerBiblio(d.cle, d.valeur);
     case 'majExercice':       exigerCoach(moi); return majExercice(d);
@@ -155,7 +156,16 @@ function demanderCode(email, prenom) {
   return { envoye: true };
 }
 
-function verifierCode(email, code, prenom) {
+function nomComplet(e) { return (String(e.prenom || '') + ' ' + String(e.nom || '')).trim(); }
+
+function monNom(moi, nom) {
+  nom = txt(nom, 40); if (!nom) throw new Error('Indique ton nom.');
+  const lock = verrou();
+  try { const ex = lire('Eleves').find(function (r) { return r.email === moi.email; }); if (ex) { ex.nom = nom; majLigne('Eleves', ex._ligne, ex); } return { nom: nom }; }
+  finally { lock.releaseLock(); }
+}
+
+function verifierCode(email, code, prenom, nom) {
   email = norm(email);
   code = String(code || '').replace(/\D/g, '');
   const lock = verrou();
@@ -172,8 +182,9 @@ function verifierCode(email, code, prenom) {
     supprimerLignes('Codes', [ex._ligne]);
     if (!lire('Eleves').some(function (r) { return r.email === email; })) {
       const pn = txt(prenom, 40) || email.split('@')[0];
-      ajouter('Eleves', { email: email, prenom: pn, role: 'eleve', actif: 'oui', ajoute_le: new Date().toISOString() });
-      try { MailApp.sendEmail(norm(COACH_EMAIL), 'Prépa Physique : ' + pn + ' vient de s’inscrire', pn + ' (' + email + ') vient de créer son compte sur l’appli Prépa Physique.'); } catch (e) {}
+      const nm = txt(nom, 40);
+      ajouter('Eleves', { email: email, prenom: pn, nom: nm, role: 'eleve', actif: 'oui', ajoute_le: new Date().toISOString() });
+      try { MailApp.sendEmail(norm(COACH_EMAIL), 'Prépa Physique : ' + (pn + ' ' + nm).trim() + ' vient de s’inscrire', (pn + ' ' + nm).trim() + ' (' + email + ') vient de créer son compte sur l’appli Prépa Physique.'); } catch (e) {}
     }
     const token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
     ajouter('Connexions', { token: hash(token), email: email, cree_le: String(Date.now()) });
@@ -194,7 +205,7 @@ function utilisateur(token) {
   }
   const el = lire('Eleves').find(function (r) { return r.email === email; });
   if (!el || el.actif !== 'oui') throw erreurAuth('Ton accès a été désactivé.');
-  return { email: email, prenom: el.prenom, role: el.role === 'coach' ? 'coach' : 'eleve' };
+  return { email: email, prenom: el.prenom, nom: el.nom || '', role: el.role === 'coach' ? 'coach' : 'eleve' };
 }
 
 function deconnexion(token) {
@@ -237,7 +248,7 @@ function retirerParticipant(sid, email) {
 function ensemble(seances, tous, eleves, monEmail, coach) {
   const ids = {}, pren = {}, ens = {};
   seances.forEach(function (s) { ids[s.id] = true; });
-  eleves.forEach(function (e) { pren[e.email] = e.prenom; });
+  eleves.forEach(function (e) { pren[e.email] = nomComplet(e); });
   function add(sid, email) {
     if (!ids[sid]) return null;
     const g = ens[sid] || (ens[sid] = {});
@@ -320,7 +331,7 @@ function charger(moi) {
   if (coach) {
     const compte = {};
     tous.forEach(function (r) { compte[r.email] = (compte[r.email] || 0) + 1; });
-    res.eleves = eleves.map(function (e) { return { email: e.email, prenom: e.prenom, role: e.role, actif: e.actif, nb: compte[e.email] || 0 }; });
+    res.eleves = eleves.map(function (e) { return { email: e.email, prenom: e.prenom, nom: e.nom || '', role: e.role, actif: e.actif, nb: compte[e.email] || 0 }; });
   }
   return res;
 }
@@ -334,7 +345,7 @@ function score(r, type) {
 
 function classement(tous, eleves, monEmail) {
   const actifs = {};
-  eleves.forEach(function (e) { if (e.actif === 'oui') actifs[e.email] = e.prenom; });
+  eleves.forEach(function (e) { if (e.actif === 'oui') actifs[e.email] = nomComplet(e); });
   const groupes = {};
   tous.forEach(function (r) {
     if (!(r.email in actifs)) return;
@@ -475,8 +486,9 @@ function ajouterEleve(d) {
   const lock = verrou();
   try {
     const ex = lire('Eleves').find(function (r) { return r.email === email; });
-    if (ex) { ex.prenom = prenom; ex.actif = 'oui'; majLigne('Eleves', ex._ligne, ex); }
-    else ajouter('Eleves', { email: email, prenom: prenom, role: 'eleve', actif: 'oui', ajoute_le: new Date().toISOString() });
+    const nm = txt(d.nom, 40);
+    if (ex) { ex.prenom = prenom; if (nm) ex.nom = nm; ex.actif = 'oui'; majLigne('Eleves', ex._ligne, ex); }
+    else ajouter('Eleves', { email: email, prenom: prenom, nom: nm, role: 'eleve', actif: 'oui', ajoute_le: new Date().toISOString() });
     return {};
   } finally { lock.releaseLock(); }
 }
@@ -488,6 +500,7 @@ function modifierEleve(moi, d) {
     const ex = lire('Eleves').find(function (r) { return r.email === email; });
     if (!ex) throw new Error('Élève introuvable.');
     if (d.prenom !== undefined && txt(d.prenom, 40)) ex.prenom = txt(d.prenom, 40);
+    if (d.nom !== undefined) ex.nom = txt(d.nom, 40);
     if (d.actif !== undefined) {
       if (email === moi.email) throw new Error('Tu ne peux pas te désactiver toi-même.');
       ex.actif = d.actif ? 'oui' : 'non';

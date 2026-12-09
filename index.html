@@ -400,7 +400,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-138';
+const APP_V = '2026-12-09-139';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2686,7 +2686,8 @@ function vClassement(key) {
   LS.set('clKey', g.key);
   const chips = `<div class="chips wrap clgrid" data-keep="cl">${C.map(c => `<button class="chip ${c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
   const val = r => g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.poids) * 1000 + num(r.reps);
-  const sorted = g.rows.slice().sort((a, b) => val(b) - val(a) || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
+  const lestG = g.type === 'reps' && g.rows.some(r => num(r.poids) > 0);
+  const sorted = g.rows.filter(r => !lestG || num(r.poids) > 0).sort((a, b) => val(b) - val(a) || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
   const rk = sorted.map((r, i) => sorted.findIndex(o => Math.abs(val(o) - val(r)) < 1e-9) + 1);
   const rows = sorted.map((r, i0) => { const i = rk[i0] - 1;
     const lest = g.type === 'reps' && num(r.poids) > 0;

@@ -393,7 +393,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-122';
+const APP_V = '2026-12-09-123';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1592,7 +1592,7 @@ function vSeances() {
   const virt = upcoming().filter(u => !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, heure: u.m.heure || '', exercices: u.m.exercices || [] }));
   const all = list.concat(virt);
   if (!all.length) return h + wkLink + `<div class="empty">Aucune séance.<br>Appuie sur + pour en créer une.</div>`;
-  const WK = weekRange(0), fut = all.filter(s => s.date >= WK[0] && s.date <= WK[6]).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
+  const WK = homeWeek(), fut = all.filter(s => s.date >= WK[0] && s.date <= WK[6]).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
   const past = all.filter(s => s.date < T).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
   let lastDay = '';
   const cardOf = s => {
@@ -1612,7 +1612,7 @@ function vSeances() {
 }
 function vPassees() {
   const T = today(), R = allResults();
-  const past = S.data.seances.filter(s => s.date < weekRange(0)[0] && s.exercices.length && joined(s)).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.heure || '') < (a.heure || '') ? -1 : 1);
+  const past = S.data.seances.filter(s => s.date < homeWeek()[0] && s.exercices.length && joined(s)).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.heure || '') < (a.heure || '') ? -1 : 1);
   let last = '';
   const rows = past.map(s => { const head = s.date === last ? '' : `<div class="dayhead"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span></div>`; last = s.date;
     const done = new Set(R.filter(r => r.seance_id === s.id).map(r => r.exercice_id)), n = s.exercices.length, d = s.exercices.filter(x => done.has(x.id)).length;
@@ -1643,6 +1643,13 @@ function vApercu(mid, date) {
 function weekRange(off) {
   const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (isoDow(d) - 1) + 7 * off);
   return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return isoDay(x); });
+}
+function homeWeek() {
+  const W0 = weekRange(0), T = today(), coach = isCoach();
+  const dates = S.data.seances.filter(s => (coach || s.exercices.length) && s.date >= W0[0] && s.date <= W0[6]).map(s => s.date)
+    .concat(upcoming().filter(u => u.date <= W0[6]).map(u => u.date));
+  const last = dates.sort().pop();
+  return !last || last < T ? weekRange(1) : W0;
 }
 function weekSeances(off) {
   const days = weekRange(off), coach = isCoach(), M = coach ? biblio().modeles.filter(m => (m.jours || []).length) : [];
@@ -1677,7 +1684,7 @@ function vSemaine() {
 
 function upcoming() {
   const M = biblio().modeles.filter(m => (m.jours || []).length), out = [];
-  for (let k = 0; k <= 7; k++) { const d = new Date(Date.now() + k * 864e5); M.filter(m => m.jours.map(Number).includes(isoDow(d))).forEach(m => out.push({ m, date: isoDay(d) })); }
+  for (let k = 0; k <= 13; k++) { const d = new Date(Date.now() + k * 864e5); M.filter(m => m.jours.map(Number).includes(isoDow(d))).forEach(m => out.push({ m, date: isoDay(d) })); }
   return out;
 }
 
@@ -1772,7 +1779,7 @@ function vConsult(sid) {
     if (x.type === 'temps') { big = num(v.duree) ? fmtTime(num(v.duree)) : '–'; }
     else { if (num(v.reps)) sub.push(num(v.reps) + ' reps'); if (num(v.poids)) { big = fmtKg(num(v.poids)); unit = 'kg'; } }
     return `<div class="pfc ${done ? 'on' : ''}"><div class="grow"><div class="pfn">${esc(x.nom)}</div><div class="pfs">${esc(sub.filter(Boolean).join(' · '))}</div></div>${big ? `<div class="pfv">${esc(big)}${unit ? `<i>${unit}</i>` : ''}</div>` : ''}</div>`; }).join('');
-  const pastS = s.date < weekRange(0)[0];
+  const pastS = s.date < homeWeek()[0];
   return `${pastS ? '<a class="back" href="#/passees">Séances passées</a>' : `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>`}<h1 class="h1">${pastS ? esc(s.titre) : 'Mes performances'}</h1><div class="sub" style="text-transform:capitalize">${fmtDate(s.date, true)}</div>${rows || '<div class="empty">Pas encore d’exercice.</div>'}${pastS ? `<a class="btn ghost" href="#/seance/${encodeURIComponent(s.id)}">Ouvrir la séance</a>` : ''}`;
 }
 function exoDatalist() {

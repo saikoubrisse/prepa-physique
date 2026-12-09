@@ -251,7 +251,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 #toast.withbtn{pointer-events:auto}
 .ghead{font-size:19px;font-weight:900;margin:12px 0 8px}.minilab{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 6px}
 .zgrp{margin-bottom:6px}
-.bz .exsearch{margin:4px 0 14px!important}.bz .extop{margin:0 0 14px}.bz .exsub{margin:0 0 12px}.bz .exzone{margin:0 0 6px}.bz .exzone .chip,.bz .exsub .chip{font-size:13px;padding:7px 10px}.bz .exzone.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bz .exsub.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bz .exzone .chip,.bz .exsub .chip{margin:0;text-align:center}
+.bz .exsearch{margin:4px 0 14px!important}.bz .extop{margin:0 0 14px}.bz .exsub{margin:0 0 12px}.bz .exzone{margin:0 0 6px}.bz .exzone .chip,.bz .exsub .chip{font-size:13px;padding:7px 10px}.bz .exzone.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bz .exsub.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.bz .exzone .chip,.bz .exsub .chip{margin:0;text-align:center}
 .exlib .cathead{margin:22px 0 4px}.exlib .ghead{font-size:13px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px}
 .exlib .minilab{margin:10px 0 6px}
 .exlist .swwrap{margin:0;border-radius:0}
@@ -394,7 +394,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-125';
+const APP_V = '2026-12-09-126';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -715,12 +715,13 @@ function zoneHtml(list, fn, G, gOf) {
 }
 let EXF = Object.assign({ top: 'muscu', sub: '', zone: '' }, LS.get('exf', {}) || {});
 function byZone(list, fn) {
-  const tops = catTops(); if (!tops.some(t => t.id === EXF.top)) EXF.top = tops[0] ? tops[0].id : '';
+  const tops = catTops(); if (EXF.top && !tops.some(t => t.id === EXF.top)) { EXF.top = ''; EXF.sub = ''; }
   const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="Rechercher un exo" autocomplete="off" style="margin:4px 0 8px">`;
   const topSeg = `<div class="seg exseg extop">${tops.map(t => `<button class="${EXF.top === t.id ? 'on' : ''}" data-act="exTop" data-t="${esc(t.id)}">${esc(t.nom)}</button>`).join('')}</div>`;
-  const subs = tops.map(t => `<div class="chips wrap exsub" data-top="${esc(t.id)}" style="${EXF.top === t.id ? '' : 'display:none'}">${[['', 'Tous']].concat(catSubs(t.id).map(c => [c.id, c.nom])).map(([id, n]) => `<button class="chip ${EXF.sub === id ? 'on' : ''}" data-act="exSub" data-s="${esc(id)}">${esc(n)}</button>`).join('')}</div>`).join('');
-  const zone = `<div class="chips wrap exzone">${[['', 'Tout'], ['haut', 'Haut du corps'], ['bas', 'Bas du corps'], ['entier', 'Corps entier']].map(([z, n]) => `<button class="chip ${EXF.zone === z ? 'on' : ''}" data-act="exZone" data-z="${z}">${n}</button>`).join('')}</div>`;
-  return `<div class="bz">${search}${topSeg}${subs}${zone}<div class="bzm">${zoneHtml(list, fn, GROUPS, groupOf)}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
+  const subs = tops.map(t => `<div class="chips wrap exsub" data-top="${esc(t.id)}" style="${EXF.top === t.id ? '' : 'display:none'}">${catSubs(t.id).map(c => [c.id, c.nom]).map(([id, n]) => `<button class="chip ${EXF.sub === id ? 'on' : ''}" data-act="exSub" data-s="${esc(id)}">${esc(n)}</button>`).join('')}</div>`).join('');
+  const zone = `<div class="chips wrap exzone">${[['haut', 'Haut du corps'], ['bas', 'Bas du corps'], ['entier', 'Corps entier']].map(([z, n]) => `<button class="chip ${EXF.zone === z ? 'on' : ''}" data-act="exZone" data-z="${z}">${n}</button>`).join('')}</div>`;
+  const ph = `<div class="chips wrap exsub exph" style="visibility:hidden;${EXF.top ? 'display:none' : ''}"><button class="chip">-</button><button class="chip">-</button></div>`;
+  return `<div class="bz">${search}${topSeg}${subs}${ph}${zone}<div class="bzm">${zoneHtml(list, fn, GROUPS, groupOf)}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
 }
 const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function exFilter(inp) { exApply(inp.closest('.bz')); }
@@ -729,7 +730,7 @@ function exApply(root) {
   const inp = root.querySelector('[data-exsearch]'), q = fold(inp ? inp.value.trim() : ''), byId = {};
   biblio().exercices.forEach(e => { byId[e.id] = e; });
   const fam = [EXF.top].concat(catSubs(EXF.top).map(c => c.id));
-  const okCat = e => { if (!e) return true; const cs = catsOf(e); return EXF.sub ? cs.includes(EXF.sub) : cs.some(c => fam.includes(c)); };
+  const okCat = e => { if (!e || !EXF.top) return true; const cs = catsOf(e); return EXF.sub ? cs.includes(EXF.sub) : cs.some(c => fam.includes(c)); };
   root.querySelectorAll('.minilab').forEach(m => { m.style.display = 'none'; });
   let any = false;
   root.querySelectorAll('.zgrp').forEach(z => { const zok = !EXF.zone || z.dataset.z === EXF.zone; let zv = false;
@@ -745,7 +746,8 @@ function exApply(root) {
 function exSync() {
   document.querySelectorAll('.bz').forEach(root => {
     root.querySelectorAll('[data-act=exTop]').forEach(b => b.classList.toggle('on', b.dataset.t === EXF.top));
-    root.querySelectorAll('.exsub').forEach(r => { r.style.display = r.dataset.top === EXF.top ? '' : 'none'; r.querySelectorAll('[data-act=exSub]').forEach(b => b.classList.toggle('on', b.dataset.s === EXF.sub)); });
+    root.querySelectorAll('.exph').forEach(r => { r.style.display = EXF.top ? 'none' : ''; });
+    root.querySelectorAll('.exsub:not(.exph)').forEach(r => { r.style.display = r.dataset.top === EXF.top ? '' : 'none'; r.querySelectorAll('[data-act=exSub]').forEach(b => b.classList.toggle('on', b.dataset.s === EXF.sub)); });
     root.querySelectorAll('[data-act=exZone]').forEach(b => b.classList.toggle('on', b.dataset.z === EXF.zone));
     exApply(root); });
 }
@@ -3191,9 +3193,9 @@ const ACT = {
     if (f.time) setT('form', f.k, v);
     else if (o) { if (o.tagName === 'INPUT') o.value = String(v).replace('.', ','); else o.textContent = fmtTime(v); }
   },
-  exTop: el => { EXF.top = el.dataset.t; EXF.sub = ''; LS.set('exf', EXF); exSync(); haptic(); },
-  exSub: el => { EXF.sub = el.dataset.s; LS.set('exf', EXF); exSync(); haptic(); },
-  exZone: el => { EXF.zone = el.dataset.z; LS.set('exf', EXF); exSync(); haptic(); },
+  exTop: el => { EXF.top = EXF.top === el.dataset.t ? '' : el.dataset.t; EXF.sub = ''; LS.set('exf', EXF); exSync(); haptic(); },
+  exSub: el => { EXF.sub = EXF.sub === el.dataset.s ? '' : el.dataset.s; LS.set('exf', EXF); exSync(); haptic(); },
+  exZone: el => { EXF.zone = EXF.zone === el.dataset.z ? '' : el.dataset.z; LS.set('exf', EXF); exSync(); haptic(); },
   exMode: el => { EXMODE = el.dataset.m; LS.set('exmode', EXMODE); document.querySelectorAll('.bz').forEach(z => { z.classList.toggle('mov', EXMODE === 'mouv'); z.classList.toggle('cat', EXMODE === 'cat'); }); document.querySelectorAll('.exseg button').forEach(x => x.classList.toggle('on', x.dataset.m === EXMODE)); haptic(); },
   bodyF: el => { BODYF = el.dataset.f; haptic(); render(); },
   fpreset: el => { const f = biblio().formats.find(x => x.id === el.dataset.id); if (!f || !FORM) return; const v = FORM.vals;

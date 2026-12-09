@@ -400,7 +400,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-135';
+const APP_V = '2026-12-09-136';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1517,6 +1517,7 @@ const tcTotal = () => { const t = $('#tc-total'); if (!t) return; if (TC.kind ==
 const needAwake = () => timerRunning() || RT.on || (location.hash || '').startsWith('#/exo/');
 
 const SCROLLS = {}; let lastHash = location.hash;
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#nav a, a.back, #hback'); if (a && a.getAttribute('href') === location.hash) window.scrollTo(0, 0); }, true);
 window.addEventListener('hashchange', () => {
   if ((location.hash || '').startsWith('#/timer') && !(lastHash || '').startsWith('#/timer') && !timerRunning() && TC.kind !== 'cycle') { TC.kind = 'cycle'; saveTC(); }
   SCROLLS[lastHash] = window.scrollY; lastHash = location.hash;
@@ -1527,7 +1528,7 @@ window.addEventListener('hashchange', () => {
   if (!h.startsWith('#/eleve/')) S.viewing = null;
   if (!h.startsWith('#/scores/')) SC = null;
   render.nav = true; render(); render.nav = false;
-  window.scrollTo(0, SCROLLS[location.hash] || 0);
+  window.scrollTo(0, 0);
 });
 
 /* ---------------- Connexion ---------------- */

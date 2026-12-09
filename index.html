@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-95';
+const APP_V = '2026-12-09-96';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2015,7 +2015,7 @@ function vExo(sid, eid) {
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <div class="kicker">${idx + 1} / ${s.exercices.length}</div>
     <h1 class="h1">${esc(x.nom)}</h1>${altChips(s, raw, mine.length)}${swapBtn(s, raw, mine.length)}
-    <div style="margin:2px 0 12px">${targetHTML(x)}</div>
+    <div style="margin:2px 0 12px">${(() => { const h = HIDEKG; if (x.type !== 'temps') HIDEKG = true; const t = targetHTML(x); HIDEKG = h; return t; })()}</div>
     ${x.notes ? `<div class="card note" style="margin-top:10px">${esc(x.notes)}</div>` : ''}
     <div class="card">${prev ? `<div class="prevline">Dernière fois : ${prev.map(r => esc(setLabel(r))).join(' · ')}</div>` : ''}${inputs}</div>
     ${cycBtn}

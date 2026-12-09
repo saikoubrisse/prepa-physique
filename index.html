@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-94';
+const APP_V = '2026-12-09-95';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2934,7 +2934,7 @@ const ACT = {
   rdPause: () => { if (RD.paused) { RD.end = Date.now() + RD.rem * 1000; RD.paused = false; } else { RD.rem = (RD.end - Date.now()) / 1000; RD.paused = true; } render(); },
   rdResume: () => resumeRounds(),
   rdSkip: () => { if ((RD.phases[RD.idx] || {}).k === 'wait') return resumeRounds(); RD.end = Date.now(); if (RD.paused) { RD.paused = false; } tickRounds(); render(); },
-  rdStop: () => { Object.assign(RD, { run: false, paused: false, fin: false, link: null }); render(); },
+  rdStop: () => { Object.assign(RD, { run: false, paused: false, fin: false, link: null }); const back = TFROM; TFROM = ''; if (back && isTimerView()) location.hash = back; else render(); },
   tcStep: el => { const k = el.dataset.k, d = num(el.dataset.d), CNT = ['rounds', 'cycles', 'cn', 'cs']; if (['cw', 'cr', 'cn', 'cs'].includes(k)) TC.circT = new Date().toISOString(); TC[k] = Math.max(k === 'rest' || k === 'cycles' || k === 'cr' ? 0 : CNT.includes(k) ? 1 : 5, Math.min(CNT.includes(k) ? 99 : 3600, num(TC[k]) + d)); saveTC();
     if (CNT.includes(k)) { const i = $(`[data-tc=${k}]`); if (i) i.value = TC[k] || ''; } else setT('tc', k, TC[k]); tcTotal(); },
   tcKind: el => { TC.kind = el.dataset.k; saveTC(); render(); },

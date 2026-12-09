@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-96';
+const APP_V = '2026-12-09-97';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1632,8 +1632,7 @@ function vSeance(id) {
       <div class="num">${i + 1}</div><div class="body"><div class="title">${esc(x.nom)}</div>${targetHTML(x)}</div>${s.libre ? '' : '<div class="grip" aria-label="Déplacer">≡</div>'}</div>`;
     const card = `<a class="card exo ${done ? 'done' : ''}" ${can ? `data-lpe="exForm" data-i="${i}"` : ''} href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}">
       <div class="num">${done ? '✓' : i + 1}</div>
-      <div class="body"><div class="title">${esc(effX(s, x).nom)}</div>
-      ${targetHTML(x, !!circOf(x)) + altBlocks(x, !!circOf(x))}</div>
+      <div class="body"><div class="title" style="margin:0">${esc(effX(s, x).nom)}</div></div>
       <div class="chev">›</div></a>`;
     return can ? swipe(card, 'exSwipe', `data-i="${i}"`) : card;
   });
@@ -1670,7 +1669,7 @@ function vCirc(sid, gid) {
   if (!g) return back + '<div class="empty">Circuit introuvable.</div>';
   const R = allResults(), allDone = g.items.every(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id));
   const items = g.items.map((it, j) => { const x = it.x, mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x.id), N = num(x.series), done = N > 0 ? mine.length >= N : mine.length > 0;
-    return `<a class="card exo ${done ? 'done' : ''}" href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}"><div class="num">${done ? '✓' : 'ABCDEFGHIJKL'.charAt(j)}</div><div class="body"><div class="title">${esc(effX(s, x).nom)}</div>${targetHTML(x, true) + altBlocks(x, true)}</div><div class="chev">›</div></a>`; }).join('');
+    return `<a class="card exo ${done ? 'done' : ''}" href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}"><div class="num">${done ? '✓' : 'ABCDEFGHIJKL'.charAt(j)}</div><div class="body"><div class="title" style="margin:0">${esc(effX(s, x).nom)}</div></div><div class="chev">›</div></a>`; }).join('');
   return `${back}<h1 class="h1">${esc(circTitle(g.c))}</h1>
     <div class="sub">${esc(circLabel(g.c, g.items.length))}<span class="dur">≈ ${fmtDur(circDur(g.c, g.items.length))}</span></div>
     ${items}

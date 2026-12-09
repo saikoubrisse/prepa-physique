@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-99';
+const APP_V = '2026-12-09-100';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1056,8 +1056,20 @@ function swapBtn(s, x0, locked) {
   return `<div class="swaprow">${sw ? `<span class="altline" style="margin:0">À la place de ${esc(x0.nom)}</span>` : ''}<button class="chip" data-act="swapExo" data-s="${esc(s.id)}" data-e="${esc(x0.id)}">${sw ? 'Revenir à ' + esc(x0.nom) : 'Changer d’exercice'}</button></div>`;
 }
 function effX(s, x) {
-  if (!x || !s) return x; const nm = altChoice(s, x); if (keyOf(nm) === keyOf(x.nom)) return x;
-  return altItem(x, altCfg(x, nm));
+  if (!x || !s) return x; const nm = altChoice(s, x); const e = keyOf(nm) === keyOf(x.nom) ? x : altItem(x, altCfg(x, nm));
+  const m = matChoice(s, x, e); return m && m !== matOf(e) ? Object.assign({}, e, { materiel: m }) : e;
+}
+const MAT3 = /deadlift|souleve de terre|rdl|roumain|shrug/;
+const mat3 = e => !!e && e.type === 'charge' && MAT3.test(keyOf(e.nom)) && ['barre', 'trapbar', 'halteres'].includes(matOf(e));
+function matChoice(s, x0, e) {
+  if (!mat3(e)) return '';
+  const c = (LS.get('matsel', {}) || {})[s.id + ':' + x0.id] || (LS.get('matPref', {}) || {})[keyOf(e.nom)];
+  return ['barre', 'trapbar', 'halteres'].includes(c) ? c : '';
+}
+function matChips(s, x0, x) {
+  if (!mat3(x)) return '';
+  const cur = matOf(x);
+  return `<div class="chips" style="margin:8px 0 4px;padding:0">${[['barre', 'Barre'], ['trapbar', 'Trap bar'], ['halteres', 'Haltères']].map(([k, l]) => `<button class="chip ${cur === k ? 'on' : ''}" data-act="matPick" data-s="${esc(s.id)}" data-e="${esc(x0.id)}" data-m="${k}">${l}</button>`).join('')}</div>`;
 }
 function altItem(x, c) {
   const nm = c.nom, e = libFind(nm) || { nom: nm, type: x.type }, ty = c.type || e.type || x.type;
@@ -2014,9 +2026,9 @@ function vExo(sid, eid) {
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <div class="kicker">${idx + 1} / ${s.exercices.length}</div>
     <h1 class="h1">${esc(x.nom)}</h1>${altChips(s, raw, mine.length)}${swapBtn(s, raw, mine.length)}
-    <div style="margin:2px 0 12px">${(() => { const h = HIDEKG; if (x.type !== 'temps') HIDEKG = true; const t = targetHTML(x); HIDEKG = h; return t; })()}</div>
+    ${matChips(s, raw, x)}${cycBtn ? '<div style="height:10px"></div>' : `<div style="margin:2px 0 12px">${(() => { const h = HIDEKG; if (x.type !== 'temps') HIDEKG = true; const t = targetHTML(x); HIDEKG = h; return t; })()}</div>`}
     ${x.notes ? `<div class="card note" style="margin-top:10px">${esc(x.notes)}</div>` : ''}
-    <div class="card">${prev ? `<div class="prevline">Dernière fois : ${prev.map(r => esc(setLabel(r))).join(' · ')}</div>` : ''}${inputs}</div>
+    <div class="card">${inputs}</div>
     ${cycBtn}
     <button class="btn big ${val ? 'ok' : 'ghost'} ${POP === 'exo' ? 'pop' : ''}" data-act="exoVal" id="exoval">${val ? 'Annuler la validation' : 'Valider'}</button>
     ${num(x.cycle) || circOf(x) ? '' : `<div class="reposrow"><button class="mini" data-act="reposAdj" data-d="-15" aria-label="moins de repos">−</button>
@@ -2911,6 +2923,8 @@ const ACT = {
       exoResult(s, x, { duree, reps, poids }); });
     if (miss.length) { toast('Ouvre ' + miss.join(', ') + ' pour noter tes perfs', 3500); render(); return; }
     toast('Circuit validé'); location.hash = '#/seance/' + encodeURIComponent(s.id); },
+  matPick: el => { const s = findSeance(el.dataset.s), x0 = s && s.exercices.find(e => e.id === el.dataset.e); if (!x0) return;
+    const a = LS.get('matsel', {}) || {}, p = LS.get('matPref', {}) || {}, e = effX(s, x0); a[s.id + ':' + x0.id] = el.dataset.m; p[keyOf(e.nom)] = el.dataset.m; LS.set('matsel', a); LS.set('matPref', p); haptic(); render(); },
   swapExo: el => { const s = findSeance(el.dataset.s), x0 = s && s.exercices.find(e => e.id === el.dataset.e); if (!x0) return;
     const set = nm => { const k = s.id + ':' + x0.id, a = LS.get('altsel', {}), p = LS.get('swapPref', {}); a[k] = nm; LS.set('altsel', a);
       if (!altsOf(x0).some(n => keyOf(n) === keyOf(nm))) { if (keyOf(nm) === keyOf(x0.nom)) delete p[keyOf(x0.nom)]; else p[keyOf(x0.nom)] = nm; LS.set('swapPref', p); }

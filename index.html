@@ -385,7 +385,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-108';
+const APP_V = '2026-12-09-109';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2491,7 +2491,7 @@ function suggestP(p, results) {
 }
 function muscleAdvice(results, since, hist) {
   const wk = results.filter(r => r.date >= since), c = {}; if (hist) results = hist;
-  const BD = {}; wk.forEach(r => { const p = patOf(r.exercice); if (!p || p === 'porte') return; const w = r.type === 'temps' ? 0.5 : 1; c[p] = (c[p] || 0) + w;
+  const BD = {}; wk.forEach(r => { const p = patOf(r.exercice); if (!p || p === 'porte' || r.type === 'temps') return; const w = 1; c[p] = (c[p] || 0) + w;
     const k = keyOf(r.exercice), o = ((BD[p] = BD[p] || {})[k] = BD[p][k] || { nom: r.exercice, n: 0, r: 0, h: w < 1, days: new Set() }); o.n += w; o.r++; o.days.add(r.date); });
   const multi = new Set(wk.map(r => r.date)).size > 1, dayN = iso => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' });
   const f = x => String(Math.round(x * 2) / 2).replace('.', ','), ser = x => f(x) + ' série' + (x > 1 ? 's' : ''), de = nm => (/^[aeiouyéèêàâîôûh]/i.test(nm) ? 'd’' : 'de ') + nm, dayTxt = o => multi ? ' (' + [...o.days].sort().map(dayN).join(', ') + ')' : '';
@@ -2506,7 +2506,7 @@ function muscleAdvice(results, since, hist) {
   const P = Object.fromEntries(PATS.map(x => [x[0], x]));
   const st = k => n(k) ? '' : 'low';
   const head = `<div class="mchips">${PATS.map(([k, l, mn, mx]) => `<span class="mchip ${st(k)}">${l} <b>${f(n(k))}</b></span>`).join('')}</div>`;
-  const note = `<div class="mnote">Séries prévues sur la semaine. Les maintiens (planche, dips hold…) comptent pour une demi-série : un maintien au poids du corps ne vaut pas une série lourde. Gainage, poigne, mollets, cou, portés et cardio sont suivis à part.</div>`;
+  const note = '';
   const frame = `<div class="mframe">Ces conseils visent la performance en MMA de haut niveau : être plus fort, plus explosif et moins souvent blessé en combat. Pas le volume musculaire ni l’esthétique.</div>`;
   if (total < 6) return `<div class="card madv">${frame}${head}<div class="mline">Pas encore assez de séries cette semaine pour juger l’équilibre.</div>${note}</div>`;
   const push = n('poussee'), pull = n('tirage'), hip = n('hanche'), sq = n('jambes'), up = push + pull, low = hip + sq + n('explo');

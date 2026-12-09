@@ -319,7 +319,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .hist .d{font-weight:800;margin:0 0 6px;display:flex;justify-content:space-between}
 .hist .d span{font-weight:500;color:var(--mute);font-size:13px}
 .chips.wrap{flex-wrap:wrap;overflow:visible;margin:0 0 14px;padding:0}
-.clgrid.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:18px}.clgrid .chip:last-child:nth-child(odd){grid-column:1/-1}.clgrid .chip{margin:0;text-align:center;overflow:hidden;text-overflow:ellipsis;font-size:14px;padding:9px 8px}
+.clgrid.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:18px}.clgrid .chip{margin:0;text-align:center;overflow:hidden;text-overflow:ellipsis;font-size:14px;padding:9px 8px}
 .rank{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
 .rank.me{border-color:var(--acc);background:#221e0b}
 .rank .pos{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:var(--card2);flex:none}
@@ -398,7 +398,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-129';
+const APP_V = '2026-12-09-130';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;

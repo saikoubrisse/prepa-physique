@@ -380,7 +380,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-100';
+const APP_V = '2026-12-09-101';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1650,8 +1650,8 @@ function vSeance(id) {
   });
   const cards = ed ? cardA.join('') : groupItems(s.exercices).map((g, k) => {
     if (!g.c) return cardA[g.i].replace(/<div class="num">(\d+)<\/div>/, '<div class="num">' + (k + 1) + '</div>');
-    return `<div class="circ"><a class="circh" href="#/circ/${encodeURIComponent(s.id)}/${encodeURIComponent(g.c.id)}" style="color:inherit;text-decoration:none"><div class="num">${k + 1}</div><div class="grow"><b>${esc(circTitle(g.c))}</b></div><div class="chev">›</div></a>
-      ${g.items.map((it, j) => cardA[it.i].replace(/<div class="num">(\d+)<\/div>/, '<div class="num">' + 'ABCDEFGHIJKL'.charAt(j) + '</div>')).join('')}</div>`;
+    const cdone = g.items.every(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id));
+    return `<a class="card exo ${cdone ? 'done' : ''}" href="#/circ/${encodeURIComponent(s.id)}/${encodeURIComponent(g.c.id)}"><div class="num">${cdone ? '✓' : k + 1}</div><div class="body"><div class="title" style="margin:0">${g.items.map(it => esc(effX(s, it.x).nom)).join(' · ')}</div></div><div class="chev">›</div></a>`;
   }).join('');
   const target = next || s.exercices[0];
   const addForm = s.libre && s.date === today() && !ed ? `<h3>Ajouter un exercice</h3><div class="wrapchips">${biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(e => `<button class="chip" data-act="libreAdd" data-id="${esc(e.id)}" ${isCoach() ? 'data-lpe="libExoForm"' : ''}>${esc(e.nom)}</button>`).join('')}<button class="chip addtile" data-act="exForm" data-i="-1">＋ Autre</button></div>` : '';

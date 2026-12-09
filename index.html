@@ -37,6 +37,11 @@ a{color:inherit}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:none}.sync.wait i,.sync.off i{display:inline-block}
 .sync.wait i{background:var(--gold)}.sync.off i{background:var(--mute)}
 .avatar{width:34px;height:34px;border-radius:50%;border:0;background:var(--card2);font-weight:800;color:var(--acc);display:grid;place-items:center}
+.pfc{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:0 0 10px}
+.pfc.on{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 10%,var(--card)),var(--card) 70%)}
+.pfn{font-size:17px;font-weight:800;line-height:1.2}.pfs{font-size:14px;color:var(--mute);margin-top:4px}
+.pfv{font-size:30px;font-weight:900;letter-spacing:-.5px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}.pfc.on .pfv{color:var(--acc)}
+.pfv i{font-style:normal;font-size:14px;font-weight:700;margin-left:4px;color:var(--mute)}
 .swaprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}.swaprow .chip{margin:0}
 .demo-band{background:#2b260c;color:#ffe27a;font-size:12px;text-align:center;padding:6px 12px;border-bottom:1px solid #4d4415}
 
@@ -380,7 +385,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-105';
+const APP_V = '2026-12-09-106';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1668,7 +1673,7 @@ function vSeance(id) {
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
     ${own && s.exercices.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
-    ${target && !s.libre && !ed ? (isIn ? `<a class="btn big ghost" href="#/scores/${encodeURIComponent(s.id)}">Consulter mes performances</a>`
+    ${target && !s.libre && !ed ? (isIn ? `<a class="btn big ok" href="#/scores/${encodeURIComponent(s.id)}">Consulter mes performances</a>`
       : `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/seance/${encodeURIComponent(s.id)}">Rejoindre la séance</button>`) : ''}
     ${can && !s.libre && !ed ? `<button class="btn ghost" data-act="editSeanceFull" data-id="${esc(s.id)}">Modifier la séance</button>` : ''}
     ${can && s.exercices.length && !ed ? lpHint(TIP) : ''}`;
@@ -1697,11 +1702,12 @@ function vConsult(sid) {
     const fmt = num(x0.cycle) ? `${N} cycle${N > 1 ? 's' : ''} de ${fmtTime(num(x0.cycle))}` : c ? `${num(c.tours)} série${num(c.tours) > 1 ? 's' : ''}` : N ? `${N} série${N > 1 ? 's' : ''}` : '';
     const pv = pvGet(s.id, x0.id) || {}, b = mine.length ? bestOfSets(mine, x.type) : null, done = !!b;
     const v = done ? b : { reps: pv.reps !== undefined ? pv.reps : parseInt(x.reps, 10) || '', poids: pv.poids !== undefined ? pv.poids : own ? parseKg(x.charge) : '', duree: pv.duree !== undefined ? pv.duree : num(x.reps) };
-    const lines = [fmt];
-    if (x.type === 'temps') lines.push(num(v.duree) ? fmtTime(num(v.duree)) : '');
-    else { if (num(v.reps)) lines.push(num(v.reps) + ' reps'); if (num(v.poids)) lines.push((x.type === 'charge' ? '' : '+') + fmtKg(num(v.poids)) + ' kg'); }
-    return `<div class="card" style="${done ? '' : 'opacity:.5'}"><div class="title" style="margin:0 0 4px">${esc(x.nom)}</div>${lines.filter(Boolean).map(l => `<div style="font-size:16px;color:var(--txt);line-height:1.5">${esc(l)}</div>`).join('')}</div>`; }).join('');
-  return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a><h1 class="h1">Mes performances</h1>${rows || '<div class="empty">Pas encore d’exercice.</div>'}`;
+    let big = '', unit = '', sub = [fmt];
+    if (x.type === 'temps') { big = num(v.duree) ? fmtTime(num(v.duree)) : '–'; }
+    else if (num(v.poids)) { big = (x.type === 'charge' ? '' : '+') + fmtKg(num(v.poids)); unit = 'kg'; if (num(v.reps)) sub.push(num(v.reps) + ' reps'); }
+    else { big = num(v.reps) ? String(num(v.reps)) : '–'; unit = 'reps'; }
+    return `<div class="pfc ${done ? 'on' : ''}"><div class="grow"><div class="pfn">${esc(x.nom)}</div><div class="pfs">${esc(sub.filter(Boolean).join(' · '))}</div></div><div class="pfv">${esc(big)}${unit ? `<i>${unit}</i>` : ''}</div></div>`; }).join('');
+  return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a><h1 class="h1">Mes performances</h1><div class="sub" style="text-transform:capitalize">${fmtDate(s.date, true)}</div>${rows || '<div class="empty">Pas encore d’exercice.</div>'}`;
 }
 function exoDatalist() {
   const names = [...new Set(biblio().exercices.map(e => e.nom).concat(S.data.seances.flatMap(s => s.exercices.map(x => x.nom)), allResults().map(r => r.exercice)))].sort((a, b) => a.localeCompare(b, 'fr'));

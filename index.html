@@ -75,6 +75,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .trow{justify-content:center}
 .crow .tfield,.crow .tin.wide{margin-left:auto}
 .crow b{flex:1}
+.homeseg{margin:6px 0 4px}.homeseg a{font-size:14px}
 .navrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
 .navt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);color:var(--mute);font-weight:700;font-size:14px;line-height:1.25;text-decoration:none;background:transparent}
 .navt .chev{color:var(--mute);flex:none}
@@ -398,7 +399,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-131';
+const APP_V = '2026-12-09-132';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1590,7 +1591,7 @@ function vSeances() {
   const libre = '';
   const h = `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`
     + (DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
-  const wkLink = `<div class="navrow"><a class="navt" href="#/passees"><span>Séances passées</span><span class="chev">›</span></a><a class="navt" href="#/avenir"><span>Séances à venir</span><span class="chev">›</span></a></div>`;
+  const wkLink = homeSeg('semaine');
   const nextLink = '';
   const soon = upcoming();
   const soonHtml = soon.length ? `<h3>À venir</h3><div class="card tccard" style="padding:4px 16px">${soon.map(u => `<a class="lrow" href="#/apercu/${encodeURIComponent(u.m.id)}/${u.date}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(u.m.titre)}</div><div class="m" style="text-transform:capitalize">${fmtDate(u.date, true)}</div></div><span class="badge">${u.m.exercices.length} exos</span><span class="chev" style="margin-left:8px">›</span></a>`).join('')}</div>` : '';
@@ -1620,15 +1621,19 @@ function vSeances() {
   const dayHead = s => { if (s.date === lastDay) return ''; lastDay = s.date; const lab = fmtDate(s.date, true); return `<div class="dayhead ${s.date === T ? 'today' : s.date > T ? 'soon' : ''}">${s.date === T ? 'Aujourd’hui · ' : ''}<span style="text-transform:capitalize">${lab}</span></div>`; };
   return h + wkLink + (fut.length ? fut.map(s => dayHead(s) + cardOf(s)).join('') : '<div class="empty">Aucune séance cette semaine.</div>') + nextLink;
 }
+function homeSeg(cur) {
+  return `<div class="seg homeseg">${[['semaine', 'Cette semaine', '#/seances'], ['avenir', 'À venir', '#/avenir'], ['passees', 'Passées', '#/passees']].map(([k, l, h]) => `<a class="${cur === k ? 'on' : ''}" href="${h}">${l}</a>`).join('')}</div>`;
+}
+const homeH = () => `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`;
 function vAvenir() {
-  const end = homeWeek()[6], coach = isCoach();
-  const real = S.data.seances.filter(s => s.date > end && (coach || s.exercices.length));
-  const virt = upcoming().filter(u => u.date > end && !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, heure: u.m.heure || '' }));
+  const T = today(), d7 = new Date(); d7.setDate(d7.getDate() + 7); const end = isoDay(d7), coach = isCoach();
+  const real = S.data.seances.filter(s => s.date > T && s.date <= end && (coach || s.exercices.length));
+  const virt = upcoming().filter(u => u.date > T && u.date <= end && !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, heure: u.m.heure || '' }));
   const L = real.concat(virt).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
   let last = '';
   const rows = L.map(s => { const head = s.date === last ? '' : `<div class="dayhead soon"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span></div>`; last = s.date;
     return head + `<a class="card soon" href="${s.virt ? `#/apercu/${encodeURIComponent(s.id)}/${s.date}` : `#/seance/${encodeURIComponent(s.id)}`}"><div class="title">${esc(s.titre)}</div>${s.heure ? `<div class="meta">${esc(s.heure)}</div>` : ''}</a>`; }).join('');
-  return `<a class="back" href="#/seances">Séances</a><h1 class="h1">Séances à venir</h1>${rows || '<div class="empty">Pas encore de séance prévue après cette semaine.</div>'}`;
+  return homeH() + homeSeg('avenir') + (rows || '<div class="empty">Aucune séance dans les 7 prochains jours.</div>');
 }
 function vPassees() {
   const T = today(), R = allResults();
@@ -1637,7 +1642,7 @@ function vPassees() {
   const rows = past.map(s => { const head = s.date === last ? '' : `<div class="dayhead"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span></div>`; last = s.date;
     const done = new Set(R.filter(r => r.seance_id === s.id).map(r => r.exercice_id)), n = s.exercices.length, d = s.exercices.filter(x => done.has(x.id)).length;
     return head + `<a class="card" href="#/scores/${encodeURIComponent(s.id)}"><div class="title">${esc(s.titre)}</div>${s.heure ? `<div class="meta">${esc(s.heure)}</div>` : ''}${d ? progressBar(d, n) : ''}</a>`; }).join('');
-  return `<a class="back" href="#/seances">Séances</a><h1 class="h1">Séances passées</h1>${rows || '<div class="empty">Pas encore de séance passée.</div>'}`;
+  return homeH() + homeSeg('passees') + (rows || '<div class="empty">Pas encore de séance passée.</div>');
 }
 function roList(L) {
   return groupItems(L).map((g, k) => {

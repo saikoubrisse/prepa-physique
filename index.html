@@ -251,6 +251,13 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 #toast.withbtn{pointer-events:auto}
 .ghead{font-size:19px;font-weight:900;margin:12px 0 8px}.minilab{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 6px}
 .zgrp{margin-bottom:6px}
+.exlib .cathead{margin:22px 0 4px}.exlib .ghead{font-size:13px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px}
+.exlib .minilab{margin:10px 0 6px}
+.exlist .swwrap{margin:0;border-radius:0}
+.exlist{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:6px}
+.exi{display:flex;align-items:center;gap:10px;padding:13px 16px;font-size:16px;font-weight:700;background:var(--card);cursor:pointer;position:relative}
+.exlist .swwrap+.swwrap .exi,.exlist>.exi+.exi{border-top:1px solid var(--line)}
+.exi .exd{font-size:12px;font-weight:700;color:var(--mute)}.exi .chev{color:var(--mute)}
 .bpsticky{position:sticky;top:-2px;z-index:5;margin-bottom:12px;padding:10px 12px;background:var(--card2,#1d2128)}
 .bprow{display:flex;align-items:center;justify-content:center;gap:12px;height:150px}.bprow svg{margin:0 !important;flex:none}
 .bpinfo{flex:1;font-size:13px;line-height:1.35;color:var(--mute);max-height:150px;overflow:hidden}
@@ -386,7 +393,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-116';
+const APP_V = '2026-12-09-117';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -724,6 +731,7 @@ function exFilter(inp) {
     g.style.display = vis ? '' : 'none';
   });
   let any = false; root.querySelectorAll('.zgrp').forEach(g => { const v = [...g.querySelectorAll('.cgrp')].some(c => c.style.display !== 'none'); g.style.display = v ? '' : 'none'; if (v) any = true; });
+  root.querySelectorAll('.exlist').forEach(c => { c.style.display = [...c.querySelectorAll('[data-n]')].some(x => (x.closest('.swwrap') || x).style.display !== 'none') ? '' : 'none'; });
   const e = root.querySelector('.exnone'); if (e) e.style.display = any ? 'none' : '';
 }
 function byCat(list, fn) {
@@ -2714,12 +2722,9 @@ function importData(o) {
 }
 function vLibExos() {
   const ed = EDIT === 'libexos';
-  const L = bodyFilter(biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')));
+  const L = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('exercices'))}</h1><button class="plus" data-act="libExoForm" aria-label="Nouvel exercice">+</button></div>
-    ${bodyChips()}
-    ${L.length ? '' : '<div class="empty">Aucun exercice pour cette partie du corps.</div>'}
-    ${byZone(L, G => G.map(e => { const c = `<div class="card erow ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed ? '' : 'data-lpe="libExoForm"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}
-      <div class="grow"><div class="t">${esc(e.nom)}</div><div class="m">${{ charge: 'Avec charge', reps: 'Poids du corps', temps: 'En durée' }[e.type] || ''}${(e.muscles || []).length ? ' · ' + e.muscles.map(g => MLAB[g] || g).join(', ') : ' · muscles à préciser'}</div></div></div>`; return ed ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join(''))}
+    <div class="exlib">${byZone(L, G => `<div class="exlist">${G.map(e => { const c = `<div class="exi ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed ? '' : 'data-lpe="libExoForm"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}<span class="grow">${esc(e.nom)}</span>${e.type === 'temps' ? '<span class="exd">Durée</span>' : ''}<span class="chev">›</span></div>`; return ed ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join('')}</div>`)}</div>
     ${ed ? '<button class="addtile" data-act="libExoForm">＋ Nouvel exercice</button>' : ''}`;
 }
 function libExoForm(id, after) {

@@ -385,7 +385,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-109';
+const APP_V = '2026-12-09-110';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1423,6 +1423,7 @@ function render() {
     if (r === 'circ') { html = vCirc(parts[1], parts[2]); tab = 'seances'; } else
     if (r === 'seance') { html = vSeance(parts[1]); tab = 'seances'; }
     else if (r === 'exo') { html = vExo(parts[1], parts[2]); tab = 'seances'; }
+    else if (r === 'passees') { html = vPassees(); tab = 'seances'; }
     else if (r === 'scores') { html = vConsult(parts[1]); tab = 'seances'; }
     else if (r === 'timer') html = vTimer();
     else if (r === 'groupe') { html = vGroupe(parts[1]); tab = 'seances'; }
@@ -1527,7 +1528,7 @@ function vSeances() {
   const libre = '';
   const h = `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`
     + (DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
-  const wkLink = `<a class="card erow" href="#/semaine/0" style="text-decoration:none;color:inherit"><div class="grow"><div class="t">Programmation de la semaine</div></div><span class="chev">›</span></a>`;
+  const wkLink = `<a class="card erow" href="#/semaine/0" style="text-decoration:none;color:inherit"><div class="grow"><div class="t">Programmation de la semaine</div></div><span class="chev">›</span></a><a class="card erow" href="#/passees" style="text-decoration:none;color:inherit"><div class="grow"><div class="t">Séances passées</div></div><span class="chev">›</span></a>`;
   const soon = upcoming();
   const soonHtml = soon.length ? `<h3>À venir</h3><div class="card tccard" style="padding:4px 16px">${soon.map(u => `<a class="lrow" href="#/apercu/${encodeURIComponent(u.m.id)}/${u.date}" style="text-decoration:none;color:inherit"><div class="grow"><div class="t" style="font-size:15px">${esc(u.m.titre)}</div><div class="m" style="text-transform:capitalize">${fmtDate(u.date, true)}</div></div><span class="badge">${u.m.exercices.length} exos</span><span class="chev" style="margin-left:8px">›</span></a>`).join('')}</div>` : '';
   if (ed) return h + list.map(s => `<div class="card jig" data-act="openSeanceEdit" data-id="${esc(s.id)}">${xdel('delSeanceQ', `data-id="${esc(s.id)}"`)}
@@ -1554,7 +1555,16 @@ function vSeances() {
     return ce ? swipe(card, 'seanceSwipe', `data-id="${esc(s.id)}"`) : card;
   };
   const dayHead = s => { if (s.date === lastDay) return ''; lastDay = s.date; const lab = fmtDate(s.date, true); return `<div class="dayhead ${s.date === T ? 'today' : s.date > T ? 'soon' : ''}">${s.date === T ? 'Aujourd’hui · ' : ''}<span style="text-transform:capitalize">${lab}</span></div>`; };
-  return h + wkLink + fut.map(s => dayHead(s) + cardOf(s)).join('') + (past.length ? '<div class="pasthead">Passées</div>' : '') + past.map(s => dayHead(s) + cardOf(s)).join('');
+  return h + wkLink + fut.map(s => dayHead(s) + cardOf(s)).join('');
+}
+function vPassees() {
+  const T = today(), R = allResults();
+  const past = S.data.seances.filter(s => s.date < T && s.exercices.length && joined(s)).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.heure || '') < (a.heure || '') ? -1 : 1);
+  let last = '';
+  const rows = past.map(s => { const head = s.date === last ? '' : `<div class="dayhead"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span></div>`; last = s.date;
+    const done = new Set(R.filter(r => r.seance_id === s.id).map(r => r.exercice_id)), n = s.exercices.length, d = s.exercices.filter(x => done.has(x.id)).length;
+    return head + `<a class="card" href="#/scores/${encodeURIComponent(s.id)}"><div class="title">${esc(s.titre)}</div><div class="meta">${s.heure ? esc(s.heure) + ' · ' : ''}${n} exercice${n > 1 ? 's' : ''}</div>${d ? progressBar(d, n) : ''}</a>`; }).join('');
+  return `<a class="back" href="#/seances">Séances</a><h1 class="h1">Séances passées</h1>${rows || '<div class="empty">Pas encore de séance passée.</div>'}`;
 }
 function roList(L) {
   return groupItems(L).map((g, k) => {
@@ -1718,7 +1728,8 @@ function vConsult(sid) {
     if (x.type === 'temps') { big = num(v.duree) ? fmtTime(num(v.duree)) : '–'; }
     else { if (num(v.reps)) sub.push(num(v.reps) + ' reps'); if (num(v.poids)) { big = fmtKg(num(v.poids)); unit = 'kg'; } }
     return `<div class="pfc ${done ? 'on' : ''}"><div class="grow"><div class="pfn">${esc(x.nom)}</div><div class="pfs">${esc(sub.filter(Boolean).join(' · '))}</div></div>${big ? `<div class="pfv">${esc(big)}${unit ? `<i>${unit}</i>` : ''}</div>` : ''}</div>`; }).join('');
-  return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a><h1 class="h1">Mes performances</h1><div class="sub" style="text-transform:capitalize">${fmtDate(s.date, true)}</div>${rows || '<div class="empty">Pas encore d’exercice.</div>'}`;
+  const pastS = s.date < today();
+  return `${pastS ? '<a class="back" href="#/passees">Séances passées</a>' : `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>`}<h1 class="h1">${pastS ? esc(s.titre) : 'Mes performances'}</h1><div class="sub" style="text-transform:capitalize">${fmtDate(s.date, true)}</div>${rows || '<div class="empty">Pas encore d’exercice.</div>'}${pastS ? `<a class="btn ghost" href="#/seance/${encodeURIComponent(s.id)}">Ouvrir la séance</a>` : ''}`;
 }
 function exoDatalist() {
   const names = [...new Set(biblio().exercices.map(e => e.nom).concat(S.data.seances.flatMap(s => s.exercices.map(x => x.nom)), allResults().map(r => r.exercice)))].sort((a, b) => a.localeCompare(b, 'fr'));
@@ -2581,9 +2592,8 @@ function vClassement(key) {
   const noAbs = k => keyOf(k) !== 'abdominaux';
   const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key));
   const mine = allResults().filter(r => noAbs(r.exercice));
-  let h = '<h1 class="h1">Performances</h1>' + lastPerfsHtml(mine) + (mine.length ? '<h2 class="h2sec">Mes progrès</h2>' + vProgres(mine, '#/progres', '') : '<div class="empty">Tes performances apparaîtront dès que tu auras noté tes premiers scores.</div>');
-  if (!C.length) return h;
-  h += '<h2 class="h2sec">Les mecs solides</h2>';
+  let h = '<h1 class="h1">Les mecs solides</h1>';
+  if (!C.length) return h + '<div class="empty">Le classement apparaîtra dès les premiers scores.</div>';
   key = key || LS.get('clKey', '');
   const g = C.find(c => c.key === key) || C[0];
   LS.set('clKey', g.key);
@@ -2593,7 +2603,7 @@ function vClassement(key) {
   const rk = sorted.map((r, i) => sorted.findIndex(o => Math.abs(val(o) - val(r)) < 1e-9) + 1);
   const rows = sorted.map((r, i0) => { const i = rk[i0] - 1;
     const main = g.type === 'charge' ? '1RM estimé = ' + fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : num(r.reps) + ' rép.';
-    const small = g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)} rép.` : g.type === 'reps' && num(r.poids) > 0 ? 'Lest +' + fmtKg(num(r.poids)) + ' kg' : '';
+    const small = g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)} rép.` : g.type === 'reps' && num(r.poids) > 0 ? fmtKg(num(r.poids)) + ' kg' : '';
     return `<div class="rank ${r.moi ? 'me' : ''}"><div class="pos">${i + 1}</div>
       <div class="who">${esc(r.prenom)}${r.moi ? ' <span class="badge acc">Toi</span>' : ''}<small>${fmtDate(r.date)}</small></div>
       <div class="sc">${esc(main)}<small>${esc(small)}</small></div></div>`;

@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-184';
+const APP_V = '2026-12-10-185';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -557,7 +557,7 @@ function targetHTML(x, inC) {
   if (HIDEKG) l2 = '';
   else if (x.charge && /^\s*\d+([.,]\d+)?\s*$/.test(x.charge) && num(x.charge) > 0) {
     const pl = plates(x, x.charge), m = matOf(x);
-    l2 = '<b>' + fmtKg(num(x.charge)) + ' kg</b>' + (pl ? '<span>' + esc(pl) + '</span>' : m === 'lest' ? '<span>Ceinture de lest</span>' : '');
+    l2 = '<b>' + fmtKg(num(x.charge)) + ' kg</b>' + (pl ? '<span>' + esc(pl) + '</span>' : m === 'lest' ? '<span>Ceinture de lest</span>' : m === 'kettlebell' ? '<span>Kettlebell</span>' : '');
   } else if (x.charge) l2 = '<b>' + esc(x.charge) + '</b>';
   else if (!tps && !inC) l2 = '<span class="np">Sans poids</span>';
   if (!l1 && !l2) return '';
@@ -625,11 +625,15 @@ function keepAudio(on) {
 function audioRun(on) { const was = AUDRUN; AUDRUN = !!on; if (on && !was) unlockAudio(); if (on !== was) keepAudio(on); }
 // sons de secours en <audio>, débloqués au premier toucher
 const SEL = {}; let SELU = false;
+const SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
 function unlockEls() {
   if (SELU) return; SELU = true;
-  ['bell', 'end', 'clapper'].forEach(k => { try { const a = new Audio('sons/' + k + '.mp3?v=' + APP_V); a.preload = 'auto'; a.setAttribute('playsinline', ''); a.muted = true; const p = a.play(); if (p) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); else a.muted = false; SEL[k] = a; } catch (e) {} });
+  // déblocage avec un son vide (rien d'audible), puis on charge le vrai fichier dans le même élément
+  ['bell', 'end', 'clapper'].forEach(k => { try { const a = new Audio(SILENT); a.setAttribute('playsinline', ''); a.muted = true; a.volume = 0;
+    const real = () => { try { a.pause(); a.src = 'sons/' + k + '.mp3?v=' + APP_V; a.preload = 'auto'; a.load(); a.volume = 1; a.muted = false; } catch (e) {} };
+    const p = a.play(); if (p) p.then(real).catch(real); else real(); SEL[k] = a; } catch (e) {} });
 }
-function playEl(k) { const a = SEL[k]; if (!a) return false; try { a.muted = false; a.currentTime = 0; const p = a.play(); if (p) p.catch(() => {}); return true; } catch (e) { return false; } }
+function playEl(k) { const a = SEL[k]; if (!a || /^data:/.test(a.src)) return false; try { a.volume = 1; a.muted = false; a.currentTime = 0; const p = a.play(); if (p) p.catch(() => {}); return true; } catch (e) { return false; } }
 function beep(freq, dur, vol) {
   if (!AC) return;
   try {
@@ -1141,9 +1145,9 @@ function openFormatPicker(item, after, extra) {
     .concat(extra || []));
 }
 const EXFMT = () => ['solo', 'bsim', 'balt'].map(k => [k, lbl('fx_' + k)]), EXMIT = () => ['avec', 'sans'].map(k => [k, lbl('mi_' + k)]), EXQUAL = () => ['force', 'explo'].map(k => [k, lbl('qu_' + k)]);
-const MATS = [['barre', 'Barre'], ['trapbar', 'Trap bar'], ['halteres', 'Haltères'], ['lest', 'Ceinture de lest'], ['harnais', 'Harnais de cou'], ['aucun', 'Rien']];
+const MATS = [['barre', 'Barre'], ['trapbar', 'Trap bar'], ['halteres', 'Haltères'], ['kettlebell', 'Kettlebell'], ['lest', 'Ceinture de lest'], ['harnais', 'Harnais de cou'], ['aucun', 'Rien']];
 const MAT_DEF = { 'extension de cou au harnais': 'harnais', 'flexion de cou au harnais': 'harnais', 'flexion laterale de cou au harnais': 'harnais', 'rotation de cou au harnais': 'harnais', 'isometrie de cou au harnais': 'harnais', 'shrugs avec harnais de cou': 'harnais', 'developpe couche': 'barre', 'squat': 'barre', 'zercher squat': 'barre', 'souleve de terre': 'barre', 'developpe militaire': 'barre', 'rowing barre': 'barre', 'hip thrust': 'barre',
-  'power snatch': 'barre', 'deadlift': 'barre', 'bench press': 'barre', 'souleve de terre trap bar': 'trapbar', 'deadlift trap bar': 'trapbar', 'farmer walk (trap bar)': 'trapbar', 'fentes': 'barre', 'fentes bulgares': 'halteres', 'curl biceps': 'halteres', 'extension triceps': 'halteres', 'tractions': 'lest', 'dips': 'lest', 'muscle-up': 'lest' };
+  'power snatch': 'barre', 'deadlift': 'barre', 'bench press': 'barre', 'souleve de terre trap bar': 'trapbar', 'deadlift trap bar': 'trapbar', 'farmer walk (trap bar)': 'trapbar', 'fentes': 'barre', 'fentes bulgares': 'halteres', 'curl biceps': 'halteres', 'kettlebell swing': 'kettlebell', 'extension triceps': 'halteres', 'tractions': 'lest', 'dips': 'lest', 'muscle-up': 'lest' };
 function matOf(x) {
   if (typeof x === 'string') x = { nom: x };
   if (x.materiel) return x.materiel;
@@ -1261,8 +1265,8 @@ function effX(s, x) {
   if (!x || !s) return x; const nm = altChoice(s, x); const e = keyOf(nm) === keyOf(x.nom) ? x : altItem(x, altCfg(x, nm));
   const m = matChoice(s, x, e); return m && m !== matOf(e) ? Object.assign({}, e, { materiel: m }) : e;
 }
-const MATOPTS = [[/deadlift|souleve de terre|rdl|roumain|shrug/, ['barre', 'trapbar', 'halteres']], [/farmer/, ['halteres', 'trapbar']],
-  [/developpe couche|^dc$|bench/, ['barre', 'halteres']], [/rowing/, ['barre', 'halteres']], [/^(back |front )?squat( barre| haltere.*)?$/, ['barre', 'halteres']]];
+const MATOPTS = [[/kettlebell/, ['kettlebell', 'halteres']], [/deadlift|souleve de terre|rdl|roumain|shrug/, ['barre', 'trapbar', 'halteres', 'kettlebell']], [/farmer/, ['halteres', 'trapbar', 'kettlebell']],
+  [/developpe couche|^dc$|bench/, ['barre', 'halteres']], [/rowing/, ['barre', 'halteres', 'kettlebell']], [/^(back |front )?squat( barre| haltere.*)?$/, ['barre', 'halteres', 'kettlebell']]];
 function matOpts(e) { if (!e || e.type !== 'charge') return null; const k = keyOf(e.nom), f = MATOPTS.find(([re]) => re.test(k)); return f ? f[1] : null; }
 const mat3 = e => !!matOpts(e);
 function matChoice(s, x0, e) {
@@ -1272,7 +1276,7 @@ function matChoice(s, x0, e) {
 }
 function matChips(s, x0, x) {
   const o = matOpts(x); if (!o) return '';
-  const cur = matOf(x), L = { barre: 'Barre', trapbar: 'Trap bar', halteres: 'Haltères' };
+  const cur = matOf(x), L = { barre: 'Barre', trapbar: 'Trap bar', halteres: 'Haltères', kettlebell: 'Kettlebell' };
   return `<div class="chips" style="margin:8px 0 4px;padding:0">${o.map(k => [k, L[k]]).map(([k, l]) => `<button class="chip ${cur === k ? 'on' : ''}" data-act="matPick" data-s="${esc(s.id)}" data-e="${esc(x0.id)}" data-m="${k}">${l}</button>`).join('')}</div>`;
 }
 function altItem(x, c) {
@@ -2534,8 +2538,8 @@ function drawRest() {
 function tickRest() {
   if (!RT.on) return;
   const rem = restRem();
-  if (!RT.fin && !RT.paused && RT.total >= 20 && rem > 0 && rem <= 10 && !RT.last) { RT.last = 1; clapWarn(); }
-  if (!RT.fin && rem <= 0) { RT.fin = true; bellStart(); buzz([300, 120, 300, 120, 300]); drawRest(); $('#overlay').classList.add('flash'); return; }
+  if (!RT.fin && !RT.paused && RT.total >= 20 && rem > 0 && rem <= 10 && !RT.last) { RT.last = 1; if (rem > 8) clapWarn(); }
+  if (!RT.fin && rem <= 0) { RT.fin = true; if (rem > -2) bellStart(); buzz([300, 120, 300, 120, 300]); drawRest(); $('#overlay').classList.add('flash'); return; }
   const t = $('#rt-t'), c = $('#rt-c'), sub = $('#rt-s');
   if (!t) return;
   if (RT.fin) { t.textContent = 'GO !'; sub.textContent = '+' + fmtTime(-rem) + ' depuis la fin'; c.setAttribute('stroke-dashoffset', '0'); }

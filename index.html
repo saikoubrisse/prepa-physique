@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-181';
+const APP_V = '2026-12-10-182';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -692,6 +692,7 @@ function clap(delay) {
   } catch (e) {}
 }
 function clapWarn() { if (!playSnd('clapper')) { clap(0); clap(0.16); } }
+const buzz0 = p => buzz(p), bellStart0 = () => bellStart(), bellEnd0 = () => bellEnd();
 function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 let WL = null;
 async function keepAwake(on) {
@@ -2602,7 +2603,7 @@ function tickRounds() {
   RD.rem = (RD.end - Date.now()) / 1000;
   if (TC.warn && cur.k !== 'prep' && cur.d >= 20 && RD.rem > 0 && RD.rem <= 10 && RD.warned !== RD.idx) { RD.warned = RD.idx; clapWarn(); }
   while (RD.rem <= 0 && RD.run) {
-    const prev = RD.phases[RD.idx];
+    const prev = RD.phases[RD.idx], late = RD.rem < -2, bellEnd = () => { if (!late) bellEnd0(); }, bellStart = () => { if (!late) bellStart0(); }, buzz = q => { if (!late) buzz0(q); };
     RD.idx++;
     if (RD.idx >= RD.phases.length && RD.infinite) RD.phases.push(prev.k === 'work' && RD.irest > 0 ? { k: 'rest', d: RD.irest, r: prev.r } : { k: 'work', d: RD.iwork || prev.d, r: (prev.r || 0) + 1 });
     if (RD.idx >= RD.phases.length) { RD.run = false; RD.fin = true; bellEnd(); buzz([400, 150, 400]); roundsDone(); if (isTimerView()) render(); else drawMini(); return; }

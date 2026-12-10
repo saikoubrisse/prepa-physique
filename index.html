@@ -20,8 +20,9 @@
   --r:16px;--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:rgb(18,21,26)}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;min-height:100dvh;overscroll-behavior-y:none}
+body{min-height:100vh;min-height:100dvh;overscroll-behavior-y:none;background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit}
 .hidden{display:none!important}
@@ -396,6 +397,7 @@ textarea.inp{min-height:70px;resize:vertical}
 
 /* Nav */
 #nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:rgba(18,21,26,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+#nav::after{content:'';position:absolute;left:0;right:0;top:100%;height:200px;background:rgb(18,21,26)}
 #nav a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 0 10px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:800}
 #nav a.on{color:var(--acc)}
 #nav svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -428,7 +430,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-149';
+const APP_V = '2026-12-10-150';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -450,6 +452,11 @@ document.addEventListener('pointerdown', () => { TOUCHED = true; }, { capture: t
 setTimeout(async () => { await checkUpdate(); if (NEWV && !TOUCHED && Date.now() - BOOT_T < 6000) applyUpdate(); }, 300);
 if (!DEMO && 'serviceWorker' in navigator && /^https:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); else applyUpdate(); });
+/* iOS : au lancement de l'appli installée, la zone d'affichage est parfois trop courte : on force un recalcul */
+const fixVH = () => { const d = document.documentElement; d.style.height = '100.1%'; void d.offsetHeight; requestAnimationFrame(() => { d.style.height = ''; window.scrollBy(0, 1); window.scrollBy(0, -1); }); };
+[0, 250, 800, 2000].forEach(t => setTimeout(fixVH, t));
+window.addEventListener('pageshow', fixVH); window.addEventListener('orientationchange', () => setTimeout(fixVH, 300));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(fixVH, 200); });
 const P = DEMO ? 'ppdemo_' : 'pp_';
 
 /* ---------------- Outils ---------------- */

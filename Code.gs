@@ -343,7 +343,7 @@ function charger(moi) {
     me: moi,
     seances: seances,
     results: tous.filter(function (r) { return r.email === moi.email; }).map(propre),
-    classement: classement(tous, eleves, moi.email),
+    classement: classement(tous, eleves, moi.email, moi.role === 'coach'),
     biblio: biblio,
     ensemble: ensemble(seances, tous, eleves, moi.email, coach)
   };
@@ -362,7 +362,7 @@ function score(r, type) {
   return n > 0 ? p * 1000 + n : 0;
 }
 
-function classement(tous, eleves, monEmail) {
+function classement(tous, eleves, monEmail, estCoach) {
   const actifs = {};
   eleves.forEach(function (e) { if (e.actif === 'oui') actifs[e.email] = nomComplet(e); });
   const groupes = {};
@@ -382,6 +382,7 @@ function classement(tous, eleves, monEmail) {
       if (s <= 0) return;
       if (!best[r.email] || s > best[r.email].score) {
         best[r.email] = { prenom: actifs[r.email], moi: r.email === monEmail, score: Math.round(s * 10) / 10, poids: r.poids, reps: r.reps, duree: r.duree, date: r.date };
+        if (estCoach) best[r.email].email = r.email;
       }
     });
     const rows = Object.keys(best).map(function (e) { return best[e]; }).sort(function (a, b) { return b.score - a.score; });

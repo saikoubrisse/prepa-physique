@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-182';
+const APP_V = '2026-12-10-183';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1628,6 +1628,7 @@ function render() {
     else if (r === 'apercu') { html = vApercu(parts[1], parts[2]); tab = 'seances'; }
     else if (r === 'progres' && parts[1]) { html = vProgresDetail(allResults(), parts[1], '#/classement', true, 'Performances'); tab = 'classement'; }
     else if (r === 'progres') { html = vClassement(); tab = 'classement'; }
+    else if (r === 'perf' && isCoach()) { html = vPerfEdit(parts[1] || '', parts[2] || ''); tab = 'classement'; }
     else if (r === 'classement') html = vClassement(parts[1]);
     else if (r === 'composer' && (isCoach() || (DRAFT && DRAFT.mode !== 'modele'))) { html = vComposer(); tab = DRAFT && DRAFT.mode === 'modele' ? 'reglages' : 'seances'; }
     else if (r === 'reglages' && !isCoach()) { tab = 'reglages'; html = vLibExos(); }
@@ -1668,7 +1669,7 @@ window.addEventListener('hashchange', () => {
   stopInline(true);
   const h = location.hash || '';
   EDIT = S.nextEdit || null; S.nextEdit = null;
-  if (!h.startsWith('#/eleve/')) S.viewing = null;
+  if (!h.startsWith('#/eleve/') && !h.startsWith('#/perf/')) S.viewing = null;
   if (!h.startsWith('#/scores/')) SC = null;
   render.nav = true; render(); render.nav = false;
   window.scrollTo(0, 0);
@@ -2464,7 +2465,7 @@ async function updateSet(r, v) {
   const backup = { reps: r.reps, poids: r.poids, duree: r.duree };
   const apply = (arr, o) => arr && arr.forEach(x => { if (x.id === r.id) Object.assign(x, o); });
   apply(S.data.results, patch); if (S.viewing) apply(S.viewing.results, patch); LS.set('data', S.data); render(); haptic();
-  try { await api('modifierResultat', Object.assign({ id: r.id }, patch)); scheduleRefresh(); }
+  try { await api('modifierResultat', Object.assign({ id: r.id }, patch)); if (S.viewing) refresh(); else scheduleRefresh(); }
   catch (e) {
     toast(e.offline ? 'Pas de connexion : correction annulée' : e.message);
     apply(S.data.results, backup); if (S.viewing) apply(S.viewing.results, backup); LS.set('data', S.data); render();
@@ -2477,7 +2478,7 @@ async function delSetNow(id, silent) {
   S.data.results = S.data.results.filter(r => r.id !== id); if (S.viewing) S.viewing.results = S.viewing.results.filter(r => r.id !== id);
   LS.set('data', S.data);
   if (!silent) { render(); toast('Série supprimée'); }
-  try { await api('supprimerResultat', { id }); scheduleRefresh(); }
+  try { await api('supprimerResultat', { id }); if (S.viewing) refresh(); else scheduleRefresh(); }
   catch (e) { toast(e.offline ? 'Pas de connexion : suppression annulée' : e.message); S.data.results = keep; if (S.viewing) S.viewing.results = keepV; LS.set('data', S.data); render(); }
 }
 
@@ -3063,7 +3064,7 @@ function vProgres(results, base, titre, extraTop) {
       ${spark(days.map(d => d.s), 84, 36)}<div class="chev">›</div></a>`;
   }).join('');
 }
-function vProgresDetail(results, key, base, canDelete, backLabel) {
+function vProgresDetail(results, key, base, canDelete, backLabel, who) {
   const g = groupByKey(results).find(o => o.key === key);
   if (!g) return `<a class="back" href="${base}">${backLabel || 'Progrès'}</a><div class="empty">Aucune donnée.</div>`;
   const days = bestPerDay(g.rs, g.type), b = bestOf(g.rs, g.type);
@@ -3088,12 +3089,28 @@ function vProgresDetail(results, key, base, canDelete, backLabel) {
       ${rs.map((r, i) => { const row = `<div class="s" ${canDelete ? `data-act="setForm" data-id="${esc(r.id)}" data-lpe="setForm" style="cursor:pointer"` : ''}><span class="n">${i + 1}</span><span class="v">${esc(setLabel(r))}</span>${pendingIds.has(r.id) ? '<span class="pend">Envoi…</span>' : ''}${canDelete ? '<span class="chev" style="font-size:18px">›</span>' : ''}</div>`; return canDelete ? swipe(row, 'setSwipe', `data-id="${esc(r.id)}"`) : row; }).join('')}</div></div>`;
   }).join('');
   const label = g.type === 'charge' ? 'Évolution du 1RM estimé (kg)' : g.type === 'temps' ? 'Évolution du meilleur temps' : 'Évolution du max de répétitions';
-  return `<a class="back" href="${base}">${backLabel || 'Progrès'}</a><h1 class="h1">${esc(g.nom)}</h1><div class="sub">${esc(TYPES[g.type] || '')}</div>
+  return `<a class="back" href="${base}">${backLabel || 'Progrès'}</a><h1 class="h1">${esc(g.nom)}</h1><div class="sub">${who ? esc(who) + ' · ' : ''}${esc(TYPES[g.type] || '')}</div>
     <div class="stat">${stats}</div><div class="card"><div class="stat" style="margin:0 0 6px;display:block"><div class="k">${label}</div></div>${chart(days, g.type)}</div>
     <h3>Historique</h3>${hist}`;
 }
 
 /* ---------------- Performances ---------------- */
+function perfEmail(r) {
+  if (r.email) return r.email; if (r.moi) return S.data.me.email;
+  const n = keyOf(r.prenom), e = (S.data.eleves || []).find(x => keyOf((x.prenom || '') + ' ' + (x.nom || '')) === n) || (S.data.eleves || []).filter(x => keyOf(x.prenom) === n).length === 1 && (S.data.eleves || []).find(x => keyOf(x.prenom) === n);
+  return e ? e.email : '';
+}
+function vPerfEdit(email, key) {
+  const back = '<a class="back" href="#/classement">' + esc(lbl('nav_classement')) + '</a>', e = (S.data.eleves || []).find(x => x.email === email) || (email === S.data.me.email ? S.data.me : null);
+  if (!e) return back + '<div class="empty">Introuvable.</div>';
+  if (!S.viewing || S.viewing.email !== email) {
+    S.viewing = { email, loading: true, results: [] };
+    api('resultatsEleve', { email }).then(r => { if (S.viewing && S.viewing.email === email) { S.viewing.results = r.results; S.viewing.loading = false; render(); } })
+      .catch(err => { toast(err.message); S.viewing = null; });
+  }
+  if (S.viewing.loading) return back + '<div class="loader"><i></i></div>';
+  return vProgresDetail(S.viewing.results, key, '#/classement', true, esc(lbl('nav_classement')), ((e.prenom || '') + ' ' + (e.nom || '')).trim());
+}
 function vClassement(key) {
   const noAbs = k => keyOf(k) !== 'abdominaux';
   const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key) && (c.rows || []).some(r => num(r.poids) > 0) && c.type !== 'temps');
@@ -3123,7 +3140,8 @@ function vClassement(key) {
     const lest = g.type === 'reps' && num(r.poids) > 0;
     const main = g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : lest ? fmtKg(num(r.poids)) + ' kg' : num(r.reps) + ' reps';
     const small = g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : lest ? `× ${num(r.reps)} reps` : g.type === 'reps' ? 'Sans lest' : '';
-    return `<div class="rank rkc ${r.moi ? 'me' : ''}"><div class="pos">${i + 1}</div><div class="who">${esc(r.prenom)}</div>${small ? `<small>${esc(small)}</small>` : ''}<div class="rmv">${esc(main)}</div></div>`;
+    const em = isCoach() ? perfEmail(r) : '';
+    return `<div class="rank rkc ${r.moi ? 'me' : ''}" ${em ? `data-act="perfEdit" data-e="${esc(em)}" data-k="${esc(g.key)}" style="cursor:pointer"` : ''}><div class="pos">${i + 1}</div><div class="who">${esc(r.prenom)}</div>${small ? `<small>${esc(small)}</small>` : ''}<div class="rmv">${esc(main)}</div></div>`;
   }).join('');
   const lab = g.type === 'charge' ? '1RM estimé' : lestG ? 'Lest le plus lourd' : '';
   return h + chips + (lab ? `<div class="rkhead">${lab}</div>` : '') + rows;
@@ -3691,6 +3709,7 @@ const ACT = {
   exForm: el => exForm(el.dataset.i),
   exDelQ: el => exDelete(num(el.dataset.i)),
   setForm: el => setForm(el.dataset.id),
+  perfEdit: el => { location.hash = '#/perf/' + encodeURIComponent(el.dataset.e) + '/' + encodeURIComponent(el.dataset.k); },
   delSetQuick: el => { haptic(); delSetNow(el.dataset.id); },
   presetForm: el => presetForm(el.dataset.i),
   presetDel: el => { TC.presets.splice(num(el.dataset.i), 1); saveTC(); render(); },
@@ -3890,7 +3909,7 @@ function demoClassement(tous, eleves, monEmail) {
   });
   return Object.values(G).map(g => {
     const best = {};
-    g.l.forEach(r => { if (r.type !== g.type) return; const s = scoreOf(r, g.type); if (s <= 0) return; if (!best[r.email] || s > best[r.email].score) best[r.email] = { prenom: actifs[r.email], moi: r.email === monEmail, score: Math.round(s * 10) / 10, poids: r.poids, reps: r.reps, duree: r.duree, date: r.date }; });
+    g.l.forEach(r => { if (r.type !== g.type) return; const s = scoreOf(r, g.type); if (s <= 0) return; if (!best[r.email] || s > best[r.email].score) best[r.email] = { email: r.email, prenom: actifs[r.email], moi: r.email === monEmail, score: Math.round(s * 10) / 10, poids: r.poids, reps: r.reps, duree: r.duree, date: r.date }; });
     return { key: g.key, nom: g.nom, type: g.type, rows: Object.values(best).sort((a, b) => b.score - a.score) };
   }).filter(g => g.rows.length).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 }

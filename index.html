@@ -17,10 +17,9 @@
 :root{
   --bg:#0c0e11;--card:#161a1f;--card2:#1f242b;--line:#2a3038;--txt:#f2f4f7;--mute:#8b95a3;
   --acc:#ffd21f;--acc-d:#e6b800;--on-acc:#141414;--ok:#2fd27a;--blue:#3d9bff;--gold:#f5c542;--silver:#c9d1db;--bronze:#d08a52;--red:#ff4d5e;
-  --r:16px;--vgap:0px;--sb:max(0px, calc(env(safe-area-inset-bottom) - var(--vgap)));--st:env(safe-area-inset-top);
+  --r:16px;--vgap:0px;--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:rgb(18,21,26)}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 body{min-height:100vh;min-height:100dvh;overscroll-behavior-y:none;background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -92,7 +91,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .rres{height:76px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:24px;font-weight:900;color:var(--acc);line-height:1.15;letter-spacing:-.3px;padding:0 8px}
 .rres.on{animation:rpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes rpop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 .tcfoot .rsub{display:flex;gap:10px}.tcfoot .rsub .btn{flex:1}
-.rctitle{font-size:24px;font-weight:900;color:var(--acc);line-height:1.15;margin:4px 0 14px}.rchead .btn.rcback{flex:none;width:auto;margin:0;padding:10px 16px;font-size:15px;border-radius:12px}
+.rchead{display:flex;align-items:center;gap:10px;margin:4px 0 14px}.rctitle{flex:1;font-size:24px;font-weight:900;color:var(--acc);line-height:1.15}.redit2{flex:none;width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--mute);display:grid;place-items:center;cursor:pointer}.rchead .btn.rcback{flex:none;width:auto;margin:0;padding:10px 16px;font-size:15px;border-radius:12px}
 .rdur{margin-bottom:12px}.rdur button{font-size:13px;padding:10px 2px}
 .rgen{padding:2px 18px}.rgcombo{font-size:13px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.06em;padding:12px 0 2px}
 .rgrow .rgn{width:20px;color:var(--mute);font-weight:800;font-size:15px;flex:none}.rgrow b{font-size:16px}
@@ -458,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-161';
+const APP_V = '2026-12-10-163';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -482,16 +481,12 @@ if (!DEMO && 'serviceWorker' in navigator && /^https:/.test(location.protocol)) 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); else applyUpdate(); });
 /* iOS : au lancement de l'appli installée, la zone d'affichage est parfois trop courte : on force un recalcul */
 const fixVH = () => { const d = document.documentElement; d.style.height = '100.1%'; void d.offsetHeight; requestAnimationFrame(() => { d.style.height = ''; window.scrollBy(0, 1); window.scrollBy(0, -1); measureGap(); }); };
-/* Si iOS laisse un vide sous la zone d'affichage (bas des éléments fixes plus haut que le bas de l'écran), on décale ces éléments d'autant */
-let GAPP = null;
+/* iOS (appli installée) : quand le contenu d'une page est plus court que l'écran, iOS raccourcit la zone d'affichage
+   et la barre du bas remonte. On garde donc toujours la page au moins aussi haute que l'écran. */
 function measureGap() {
   try {
     const sa = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches), portrait = innerHeight > innerWidth;
-    if (!GAPP) { GAPP = document.createElement('div'); GAPP.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;pointer-events:none;visibility:hidden'; document.body.appendChild(GAPP); }
-    const bot = GAPP.getBoundingClientRect().bottom, g0 = sa && portrait ? Math.round(screen.height - bot) : 0, g = g0 > 4 && g0 < 140 ? g0 : 0;
-    document.documentElement.style.setProperty('--vgap', g + 'px');
-    if (g && (measureGap.n = (measureGap.n || 0) + 1) <= 3) { const m = document.querySelector('meta[name=viewport]'), base = 'width=device-width, initial-scale=1, viewport-fit=cover';
-      if (m) { m.setAttribute('content', base + ', maximum-scale=1'); setTimeout(() => { m.setAttribute('content', base); window.scrollTo(0, window.scrollY); setTimeout(measureGap, 300); }, 60); } }
+    document.body.style.minHeight = sa && portrait ? screen.height + 'px' : '';
   } catch (e) {}
 }
 window.addEventListener('resize', () => setTimeout(measureGap, 50));
@@ -2502,7 +2497,7 @@ const tcCirc = () => ({ mode: 'temps', tours: TC.cs, work: TC.cw, rest: TC.cr, t
 const tcCircExos = () => Array.from({ length: Math.max(1, num(TC.cn)) }, (_, i) => ({ nom: 'Exo ' + (i + 1) }));
 if (!(num(TC.cycle) > 0)) TC.cycle = 150;
 if (num(TC.rw_dur) > 1800) TC.rw_dur = 1800; if (num(TC.b_dur) > 1800) TC.b_dur = 1800;
-[['rw_dur', 1200], ['rw_cw', 45], ['rw_cr', 15], ['rw_cn', 5], ['rw_cs', 4], ['b_dur', 1200], ['b_n', 4], ['b_w', 150], ['b_r', 60], ['b_s', 15], ['fx_w', 120], ['fx_r', 30], ['fx_k', 3]].forEach(([k, d]) => { if (TC[k] == null || TC[k] === '') TC[k] = d; });
+[['cy_w', 150], ['cy_n', 4], ['rw_dur', 1200], ['rw_cw', 45], ['rw_cr', 15], ['rw_cn', 5], ['rw_cs', 4], ['b_dur', 1200], ['b_n', 4], ['b_w', 150], ['b_r', 60], ['b_s', 15], ['fx_w', 120], ['fx_r', 30], ['fx_k', 3]].forEach(([k, d]) => { if (TC[k] == null || TC[k] === '') TC[k] = d; });
 if (TC.inf_cycle == null) TC.inf_cycle = !(num(TC.cycles) > 0); if (!(num(TC.cycles) > 0)) TC.cycles = 4;
 const tcInf = () => !!TC['inf_' + TC.kind];
 if (!Array.isArray(TC.cyc)) TC.cyc = [60, 90, 120, 150, 180];
@@ -2643,12 +2638,22 @@ function vTimer() {
     <div class="tcfoot"><div class="ttot"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div><button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div></div>`;
 }
 /* ---------------- Roue ---------------- */
-const ROUE_DEF = [{ id: 'r1', nom: 'Circuit training MMA', type: 'circ_mma', poids: 3 }, { id: 'r2', nom: 'Circuit training Crossfit', type: 'circ_cf', poids: 1 }, { id: 'r3', nom: 'Binôme chacun son tour', type: 'balt', poids: 1 },
-  { id: 'r4', nom: 'Esquive bâton', type: 'fixe', poids: 1, w: 120, r: 30, k: 3 }, { id: 'r5', nom: 'Lutin sprawl', type: 'fixe', poids: 1, w: 120, r: 60, k: 3 }, { id: 'r6', nom: 'Luc Léger', type: 'fixe', poids: 1, w: 720, r: 0, k: 1 }];
-const RTYPES = () => ['circ_mma', 'circ_cf', 'balt', 'fixe', 'duree'].map(k => [k, lbl('rt_' + k)]);
+const ROUE_DEF = [{ id: 'r1', nom: 'Circuit training MMA', mode: 'circuit', src: 'mma', poids: 3 }, { id: 'r2', nom: 'Circuit training Crossfit', mode: 'circuit', src: 'cf', poids: 1 }, { id: 'r3', nom: 'Binôme chacun son tour', mode: 'binome', poids: 1 },
+  { id: 'r4', nom: 'Esquive bâton', mode: 'rounds', poids: 1, w: 120, r: 30, k: 3 }, { id: 'r5', nom: 'Lutin sprawl', mode: 'rounds', poids: 1, w: 120, r: 60, k: 3 }, { id: 'r6', nom: 'Luc Léger', mode: 'unique', poids: 1, w: 720 }];
+const RMODES = () => [['unique', 'Temps unique'], ['rounds', 'Rounds'], ['cycle', 'Cycle'], ['circuit', 'Circuit'], ['binome', 'Binôme chacun son tour']];
+const RMODE_LBL = m => (RMODES().find(x => x[0] === m) || [0, ''])[1];
+const RSRC = () => { const C = biblio().cats, nm = (id, d) => (C.find(c => c.id === id) || {}).nom || d; return [['mma', nm('combat', 'MMA')], ['cf', nm('crossfit', 'Crossfit')], ['', 'Aucun']]; };
+function roueNorm(x) {
+  const o = Object.assign({}, x);
+  if (!o.mode) { const t = o.type; o.mode = t === 'circ_mma' || t === 'circ_cf' ? 'circuit' : t === 'balt' ? 'binome' : t === 'duree' ? 'unique' : 'rounds'; if (t === 'circ_mma') o.src = 'mma'; if (t === 'circ_cf') o.src = 'cf'; }
+  delete o.type;
+  const D = { unique: { w: 1200 }, rounds: { w: 120, r: 30, k: 3 }, cycle: { cy: 150, cyn: 4 }, circuit: { src: 'mma', dur: 1200, cw: 45, cr: 15, cn: 5 }, binome: { dur: 1200, bw: 120, br: 60, brOn: false, bs: 15, bsOn: false } }[o.mode] || {};
+  Object.keys(D).forEach(k => { if (o[k] == null || o[k] === '') o[k] = D[k]; });
+  return o;
+}
 const RCOL = ['#ffd21f', '#3d9bff', '#ff4d5e', '#2fd27a', '#b072ff', '#ff8a3d', '#22c7c7', '#f05fa8', '#8bd450', '#c9d1db'], RDARK = new Set(['#ffd21f', '#2fd27a', '#ff8a3d', '#22c7c7', '#8bd450', '#c9d1db']);
 const ROUE = { step: 'wheel', rot: 0, spin: false, res: null, act: null, gen: null };
-const roueList = () => { const u = uiCfg(); return Array.isArray(u.roue) ? u.roue : ROUE_DEF; };
+const roueList = () => { const u = uiCfg(); return (Array.isArray(u.roue) ? u.roue : ROUE_DEF).map(roueNorm); };
 const roueCol = (L, i) => L[i].col || RCOL[i % RCOL.length];
 const rW = x => Math.max(1, Math.round(num(x.poids)) || 1);
 function roueSegs(L) {
@@ -2697,11 +2702,10 @@ const rShuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.
 const fmtOfE = e => e.fmt && e.fmt.length ? e.fmt : ['solo'], mitOfE = e => e.mit && e.mit.length ? e.mit : ['sans'];
 function rouePool() {
   const a = ROUE.act, E = biblio().exercices, g = ROUE.gen || {};
-  if (a.type === 'circ_cf') return E.filter(e => catsOf(e).includes('crossfit')).map(e => e.nom);
-  const M = E.filter(e => catsOf(e).includes('combat'));
-  if (a.type === 'balt') return M.filter(e => fmtOfE(e).includes('balt')).map(e => e.nom);
-  if (!g.combo) return [];
-  return M.filter(e => fmtOfE(e).includes(g.combo.f) && mitOfE(e).includes(g.combo.m)).map(e => e.nom);
+  if (a.mode === 'binome') return E.filter(e => catsOf(e).includes('combat') && fmtOfE(e).includes('balt')).map(e => e.nom);
+  if (a.src === 'cf') return E.filter(e => catsOf(e).includes('crossfit')).map(e => e.nom);
+  if (a.src !== 'mma' || !g.combo) return [];
+  return E.filter(e => catsOf(e).includes('combat') && fmtOfE(e).includes(g.combo.f) && mitOfE(e).includes(g.combo.m)).map(e => e.nom);
 }
 function roueCombos() {
   const M = biblio().exercices.filter(e => catsOf(e).includes('combat')), C = [];
@@ -2715,10 +2719,10 @@ function rouePick(pool, n, keep) {
   return out;
 }
 function roueGen(keep) {
-  const a = ROUE.act; if (!a || a.type === 'fixe' || a.type === 'duree') { ROUE.gen = { exos: [] }; return; }
-  const n = a.type === 'balt' ? TC.b_n : Math.max(1, num(TC.rw_cn) || 5);
-  if (a.type === 'circ_mma' && !keep) { const C = roueCombos(), ok = C.filter(c => c.n >= n), F = ok.length ? ok : C.sort((x, y) => y.n - x.n).slice(0, 1); ROUE.gen = { combo: F.length ? F[Math.floor(Math.random() * F.length)] : null, exos: [] }; }
-  if (!ROUE.gen) ROUE.gen = { exos: [] };
+  const a = ROUE.act; if (!a || !(a.mode === 'binome' || (a.mode === 'circuit' && a.src))) { ROUE.gen = { exos: [] }; return; }
+  const n = a.mode === 'binome' ? TC.b_n : Math.max(1, num(TC.rw_cn) || 5);
+  if (a.mode === 'circuit' && a.src === 'mma' && !keep) { const C = roueCombos(), ok = C.filter(c => c.n >= n), F = ok.length ? ok : C.sort((x, y) => y.n - x.n).slice(0, 1); ROUE.gen = { combo: F.length ? F[Math.floor(Math.random() * F.length)] : null, exos: [] }; }
+  if (!ROUE.gen || (!keep && a.src !== 'mma')) ROUE.gen = { exos: (ROUE.gen && keep) ? ROUE.gen.exos : [] };
   ROUE.gen.exos = rouePick(rouePool(), n, keep ? ROUE.gen.exos : []);
 }
 function baltCalc(k) {
@@ -2734,18 +2738,21 @@ function circCalc(k) {
 const baltTot = () => TC.b_n * (2 * TC.b_w + (TC.b_sOn ? TC.b_s : 0)) + (TC.b_n - 1) * (TC.b_rOn ? TC.b_r : 0);
 function roueTotal() {
   const a = ROUE.act; if (!a) return 0;
-  if (a.type === 'duree') return TC.fx_w;
-  if (a.type === 'fixe') return TC.fx_k * TC.fx_w + Math.max(0, TC.fx_k - 1) * TC.fx_r;
-  if (a.type === 'balt') return baltTot();
+  if (a.mode === 'unique') return TC.fx_w;
+  if (a.mode === 'rounds') return TC.fx_k * TC.fx_w + Math.max(0, TC.fx_k - 1) * TC.fx_r;
+  if (a.mode === 'cycle') return TC.cy_w * TC.cy_n;
+  if (a.mode === 'binome') return baltTot();
   return circDur({ mode: 'temps', tours: TC.rw_cs, work: TC.rw_cw, rest: TC.rw_cr, prep: 0 }, TC.rw_cn);
 }
+const ROUE_KEYS = { unique: ['fx_w'], rounds: ['fx_w', 'fx_r', 'fx_k'], cycle: ['cy_w', 'cy_n'], circuit: ['rw_dur', 'rw_cw', 'rw_cr', 'rw_cn', 'rw_cs'], binome: ['b_dur', 'b_n', 'b_w', 'b_r', 'b_rOn', 'b_s', 'b_sOn'] };
+function roueRemember() { const a = ROUE.act; if (!a) return; const m = LS.get('roueLast', {}) || {}; m[a.id] = { mode: a.mode, v: {} }; (ROUE_KEYS[a.mode] || []).forEach(k => { m[a.id].v[k] = TC[k]; }); LS.set('roueLast', m); }
 const roueListHtml = () => { const L = (ROUE.gen || {}).exos || []; return L.length ? L.map((n, i) => `<div class="trw rgrow"><span class="rgn">${i + 1}</span><b>${esc(n)}</b><button class="rswap" data-act="roueSwap" data-i="${i}" aria-label="Changer">↻</button></div>`).join('') : '<div class="trw"><b style="color:var(--mute)">Aucun exercice disponible</b></div>'; };
 function roueChanged() {
   const a = ROUE.act, k = TC._k; if (!a || ROUE.step !== 'cfg') return;
-  if (a.type === 'balt' && ['b_w', 'b_n', 'b_r', 'b_s'].includes(k)) { baltCalc(k); if (k !== 'b_w') setT('tc', 'b_w', TC.b_w); const ni = $('[data-tc=b_n]'); if (ni && document.activeElement !== ni) ni.value = TC.b_n; }
-  if (a.type !== 'balt' && a.type !== 'fixe' && a.type !== 'duree' && ['rw_cn', 'rw_cs', 'rw_cw', 'rw_cr'].includes(k)) { circCalc(k); ['rw_cn', 'rw_cs'].forEach(q => { const el = $(`[data-tc=${q}]`); if (el && document.activeElement !== el) el.value = TC[q]; }); }
-  if ((a.type === 'balt' && ['b_w', 'b_n', 'b_r', 'b_s'].includes(k)) || ['rw_cn', 'rw_cs', 'rw_cw', 'rw_cr'].includes(k)) { const n = a.type === 'balt' ? TC.b_n : TC.rw_cn; if (ROUE.gen && ROUE.gen.exos.length !== n) { ROUE.gen.exos = rouePick(rouePool(), n, ROUE.gen.exos); const l = $('#rgen-list'); if (l) l.innerHTML = roueListHtml(); } }
-  saveTC(); const t = $('#tc-total'); if (t) t.textContent = fmtTime(roueTotal());
+  if (a.mode === 'binome' && ['b_w', 'b_n', 'b_r', 'b_s'].includes(k)) { baltCalc(k); if (k !== 'b_w') setT('tc', 'b_w', TC.b_w); const ni = $('[data-tc=b_n]'); if (ni && document.activeElement !== ni) ni.value = TC.b_n; }
+  if (a.mode === 'circuit' && ['rw_cn', 'rw_cs', 'rw_cw', 'rw_cr'].includes(k)) { circCalc(k); ['rw_cn', 'rw_cs'].forEach(q => { const el = $(`[data-tc=${q}]`); if (el && document.activeElement !== el) el.value = TC[q]; }); }
+  if ((a.mode === 'binome' && ['b_w', 'b_n', 'b_r', 'b_s'].includes(k)) || (a.mode === 'circuit' && ['rw_cn', 'rw_cs', 'rw_cw', 'rw_cr'].includes(k))) { const n = a.mode === 'binome' ? TC.b_n : TC.rw_cn; if (ROUE.gen && ROUE.gen.exos.length !== n) { ROUE.gen.exos = rouePick(rouePool(), n, ROUE.gen.exos); const l = $('#rgen-list'); if (l) l.innerHTML = roueListHtml(); } }
+  saveTC(); roueRemember(); const t = $('#tc-total'); if (t) t.textContent = fmtTime(roueTotal());
 }
 function vRoueWheel() {
   const L = roueList(), resX = !ROUE.spin && ROUE.res && L.find(x => x.id === ROUE.res);
@@ -2763,13 +2770,14 @@ function vRoueCfg(tf, row) {
   const totRow = `<div class="trw"><b>Durée totale</b><span class="rtot" id="tc-total">${fmtTime(roueTotal())}</span></div>`;
   const list = `<div class="card tmain rgen">${g.combo ? `<div class="rgcombo">${esc(g.combo.lab)}</div>` : ''}<div id="rgen-list">${roueListHtml()}</div></div><button class="btn ghost rregen" data-act="roueRegen">Nouveau tirage</button>`;
   let body;
-  if (a.type === 'fixe') body = `<div class="card tmain">${row('Travail', tf('fx_w', TC.fx_w))}${row('Repos', tf('fx_r', TC.fx_r))}${row('Rounds', nbr('fx_k'))}${totRow}</div>`;
-  else if (a.type === 'duree') body = `<div class="card tmain">${row('Durée', tf('fx_w', TC.fx_w))}</div>`;
-  else if (a.type === 'balt') body = `<div class="card tmain">${pills('Durée', durs('b_dur', 'roueDur'))}${totRow}</div>${list}
+  if (a.mode === 'unique') body = `<div class="card tmain">${row('Durée', tf('fx_w', TC.fx_w))}</div>`;
+  else if (a.mode === 'rounds') body = `<div class="card tmain">${row('Travail', tf('fx_w', TC.fx_w))}${row('Repos', tf('fx_r', TC.fx_r))}${row('Rounds', nbr('fx_k'))}${totRow}</div>`;
+  else if (a.mode === 'cycle') body = `<div class="card tmain">${row('Cycle', tf('cy_w', TC.cy_w))}${row('Nombre de cycles', nbr('cy_n'))}${totRow}</div>`;
+  else if (a.mode === 'binome') body = `<div class="card tmain">${pills('Durée', durs('b_dur', 'roueDur'))}${totRow}</div>${list}
     <div class="card tmain">${row('Exercices', nbr('b_n'))}${row('Travail par binôme', tf('b_w', TC.b_w))}${tgr('Repos entre exos', 'b_r', 'b_rOn')}${tgr('Changement de rôle', 'b_s', 'b_sOn')}</div>`;
-  else body = `<div class="card tmain">${pills('Durée', durs('rw_dur', 'roueCDur'))}${pills('Rythme', [[45, 15], [40, 20], [30, 30]].map(([w, r]) => `<button class="pill ${num(TC.rw_cw) === w && num(TC.rw_cr) === r ? 'on' : ''}" data-act="rouePre" data-w="${w}" data-r="${r}">${w}/${r}</button>`))}${totRow}</div>${list}
+  else body = `<div class="card tmain">${pills('Durée', durs('rw_dur', 'roueCDur'))}${pills('Rythme', [[45, 15], [40, 20], [30, 30]].map(([w, r]) => `<button class="pill ${num(TC.rw_cw) === w && num(TC.rw_cr) === r ? 'on' : ''}" data-act="rouePre" data-w="${w}" data-r="${r}">${w}/${r}</button>`))}${totRow}</div>${a.src ? list : ''}
     <div class="card tmain">${row('Travail', tf('rw_cw', TC.rw_cw))}${row('Repos', tf('rw_cr', TC.rw_cr))}${row('Exos par boucle', nbr('rw_cn'))}${row('Circuits', nbr('rw_cs'))}</div>`;
-  return `<a class="back" href="#/timer/roue">Retour</a><div class="rctitle">${esc(a.nom)}</div>${body}
+  return `<a class="back" href="#/timer/roue">Retour</a><div class="rchead"><div class="rctitle">${esc(a.nom)}</div>${isCoach() ? `<button class="redit2" data-act="roueForm" data-id="${esc(a.id)}" aria-label="Modifier l’activité"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ''}</div>${body}
     <div class="tcfoot"><button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div>`;
 }
 function baltPhases() {
@@ -2785,35 +2793,53 @@ function baltPhases() {
   return ph;
 }
 function roueStart() {
-  const a = ROUE.act; if (!a) return;
-  if (a.type === 'duree') return startRounds({ kind: 'circuit', phases: [{ k: 'work', d: Math.max(5, TC.fx_w), r: 1, n: 1, lab: a.nom, nxt: 'Fin à 0:00' }], rounds: 1 });
-  if (a.type === 'fixe') return startRounds({ kind: 'rounds', boxe: true, work: TC.fx_w, rest: TC.fx_r, rounds: TC.fx_k, prep: TC.prep, prepSec: TC.prepSec });
-  if (a.type === 'balt') return startRounds({ kind: 'circuit', phases: baltPhases(), rounds: TC.b_n });
+  const a = ROUE.act; if (!a) return; roueRemember();
+  if (a.mode === 'unique') return startRounds({ kind: 'circuit', phases: (TC.prep && TC.prepSec > 0 ? [{ k: 'prep', d: TC.prepSec, lab: 'Mets-toi en place', nxt: 'Ensuite : ' + a.nom }] : []).concat([{ k: 'work', d: Math.max(5, TC.fx_w), r: 1, n: 1, lab: a.nom, nxt: 'Fin à 0:00' }]), rounds: 1 });
+  if (a.mode === 'rounds') return startRounds({ kind: 'rounds', boxe: true, work: TC.fx_w, rest: TC.fx_r, rounds: TC.fx_k, prep: TC.prep, prepSec: TC.prepSec });
+  if (a.mode === 'cycle') return startRounds({ kind: 'cycle', work: TC.cy_w, rest: 0, rounds: TC.cy_n, prep: TC.prep, prepSec: TC.prepSec });
+  if (a.mode === 'binome') return startRounds({ kind: 'circuit', phases: baltPhases(), rounds: TC.b_n });
   const ex = (ROUE.gen || {}).exos || [], its = Array.from({ length: TC.rw_cn }, (_, i) => ({ nom: ex[i] || 'Exo ' + (i + 1) }));
   startRounds({ kind: 'circuit', phases: circPhases({ mode: 'temps', tours: TC.rw_cs, work: TC.rw_cw, rest: TC.rw_cr, word: 'Circuit', prep: TC.prep ? TC.prepSec : 0 }, its), rounds: TC.rw_cs });
 }
 function vRoueEdit() {
   const L = roueList();
   return `<a class="back" href="#/timer">Retour</a><div class="h1row"><h1 class="h1">Roue</h1><button class="plus" data-act="roueForm" aria-label="Nouvelle activité">+</button></div>`
-    + (L.length ? L.map((x, i) => swipe(`<button class="card scard rerow" data-act="roueForm" data-id="${esc(x.id)}" data-lpe="roueLP"><span class="rdot" style="background:${roueCol(L, i)}"></span><span class="title grow">${esc(x.nom)}</span><span class="meta">${esc(lbl('rt_' + x.type))}</span><span class="badge">×${rW(x)}</span></button>`, 'roueSwipe', `data-id="${esc(x.id)}"`)).join('') : '<div class="empty">Aucune activité.</div>')
-    + `<h3>Types</h3><div class="card tccard" style="padding:4px 16px">${RTYPES().map(([k, l]) => `<button class="lrow rerow" data-act="lblEdit" data-k2="rt_${k}" style="background:none;border:0"><span class="t grow" style="font-size:15px">${esc(l)}</span><span class="chev">›</span></button>`).join('')}</div>`;
+    + (L.length ? L.map((x, i) => swipe(`<button class="card scard rerow" data-act="roueForm" data-id="${esc(x.id)}" data-lpe="roueLP"><span class="rdot" style="background:${roueCol(L, i)}"></span><span class="title grow">${esc(x.nom)}</span><span class="meta">${esc(RMODE_LBL(x.mode))}</span><span class="badge">×${rW(x)}</span></button>`, 'roueSwipe', `data-id="${esc(x.id)}"`)).join('') : '<div class="empty">Aucune activité.</div>');
 }
 function roueSave(L) { saveUI({ roue: L }); render(); }
 function roueForm(id) {
   const L0 = roueList(), L = L0.map((x, i) => Object.assign({ col: roueCol(L0, i) }, x)), x = id && L.find(a => a.id === id), isNew = !x;
   const usedC = L.map(a => a.col), freeC = RCOL.find(c => !usedC.includes(c)) || RCOL[L.length % RCOL.length];
-  openForm({ title: isNew ? 'Nouvelle activité' : x.nom, vals: { nom: x ? x.nom : '', type: x ? x.type : 'fixe', poids: String(x ? rW(x) : 1), col: x ? x.col : freeC, w: x ? num(x.w) || 120 : 120, r: x ? num(x.r) : 60, k: String(x ? num(x.k) || 3 : 3) },
-    fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Esquive bâton', autofocus: isNew }, { k: 'type', type: 'chips', label: 'Type', opts: RTYPES() },
+  const base = x || roueNorm({ mode: 'rounds' }), all = {}; ['unique', 'rounds', 'cycle', 'circuit', 'binome'].forEach(m => Object.assign(all, roueNorm({ mode: m })));
+  const v0 = Object.assign({}, all, base, { nom: x ? x.nom : '', poids: String(x ? rW(x) : 1), col: x ? x.col : freeC, k: String(base.k || 3), cyn: String(base.cyn || 4), cn: String(base.cn || 5), dur: String(base.dur || 1200), src: base.src == null ? 'mma' : base.src });
+  const M = m => v => v.mode === m, DURS = [['900', '15 min'], ['1200', '20 min'], ['1500', '25 min'], ['1800', '30 min']];
+  openForm({ title: isNew ? 'Nouvelle activité' : x.nom, vals: v0,
+    fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Esquive bâton', autofocus: isNew },
+      { k: 'mode', type: 'chips', label: 'Chrono', opts: RMODES() },
+      { k: 'w', type: 'tpill', label: v => v.mode === 'unique' ? 'Durée' : 'Travail', when: v => v.mode === 'unique' || v.mode === 'rounds' },
+      { k: 'r', type: 'tpill', label: 'Repos', when: M('rounds') }, { k: 'k', type: 'npill', label: 'Rounds', when: M('rounds') },
+      { k: 'cy', type: 'tpill', label: 'Cycle', when: M('cycle') }, { k: 'cyn', type: 'npill', label: 'Nombre de cycles', when: M('cycle') },
+      { k: 'src', type: 'chips', label: 'Exercices tirés au hasard', opts: RSRC(), when: M('circuit') },
+      { k: 'dur', type: 'chips', label: 'Durée', opts: DURS, when: v => v.mode === 'circuit' || v.mode === 'binome' },
+      { k: 'cw', type: 'tpill', label: 'Travail', when: M('circuit') }, { k: 'cr', type: 'tpill', label: 'Repos', when: M('circuit') }, { k: 'cn', type: 'npill', label: 'Exos par boucle', when: M('circuit') },
+      { k: 'bw', type: 'tpill', label: 'Travail par binôme', when: M('binome') },
+      { k: 'bsOn', type: 'toggle', label: 'Changement de rôle', when: M('binome') }, { k: 'bs', type: 'tpill', label: 'Temps du changement', when: v => v.mode === 'binome' && v.bsOn },
+      { k: 'brOn', type: 'toggle', label: 'Repos entre exos', when: M('binome') }, { k: 'br', type: 'tpill', label: 'Temps de repos', when: v => v.mode === 'binome' && v.brOn },
       { k: 'poids', type: 'chips', label: 'Chances', opts: [['1', '×1'], ['2', '×2'], ['3', '×3'], ['4', '×4'], ['5', '×5']] },
-      { k: 'col', type: 'colors', label: 'Couleur', opts: RCOL, taken: L.filter(a => a !== x).map(a => a.col) },
-      { k: 'w', type: 'tpill', label: v => v.type === 'duree' ? 'Durée' : 'Travail', when: v => v.type === 'fixe' || v.type === 'duree' }, { k: 'r', type: 'tpill', label: 'Repos', when: v => v.type === 'fixe' }, { k: 'k', type: 'npill', label: 'Rounds', when: v => v.type === 'fixe' }],
+      { k: 'col', type: 'colors', label: 'Couleur', opts: RCOL, taken: L.filter(a => a !== x).map(a => a.col) }],
     onSave: v => {
       const nom = String(v.nom || '').trim(); if (!nom) { toast('Donne un nom'); return false; }
-      const o = Object.assign(x || { id: uid() }, { nom, type: v.type, poids: Math.max(1, Math.min(5, num(v.poids) || 1)), col: v.col || freeC });
-      if (v.type === 'fixe') Object.assign(o, { w: Math.max(5, num(v.w)), r: Math.max(0, num(v.r)), k: Math.max(1, Math.round(num(v.k)) || 1) });
-      else if (v.type === 'duree') { Object.assign(o, { w: Math.max(5, num(v.w)) }); delete o.r; delete o.k; } else { delete o.w; delete o.r; delete o.k; }
-      const other = L.find(a => a !== o && a.col === o.col); if (other) { const used = L.map(a => a.col); other.col = RCOL.find(c => !used.includes(c)) || RCOL.find(c => c !== o.col); }
-      if (isNew) L.push(o); saveUI({ roue: L }); haptic(); render();
+      const o = { id: x ? x.id : uid(), nom, mode: v.mode, poids: Math.max(1, Math.min(5, num(v.poids) || 1)), col: v.col || freeC }, t5 = q => Math.max(5, num(q));
+      if (v.mode === 'unique') o.w = t5(v.w);
+      if (v.mode === 'rounds') Object.assign(o, { w: t5(v.w), r: Math.max(0, num(v.r)), k: Math.max(1, Math.round(num(v.k)) || 1) });
+      if (v.mode === 'cycle') Object.assign(o, { cy: t5(v.cy), cyn: Math.max(1, Math.round(num(v.cyn)) || 1) });
+      if (v.mode === 'circuit') Object.assign(o, { src: v.src || '', dur: num(v.dur) || 1200, cw: t5(v.cw), cr: Math.max(0, num(v.cr)), cn: Math.max(1, Math.round(num(v.cn)) || 1) });
+      if (v.mode === 'binome') Object.assign(o, { dur: num(v.dur) || 1200, bw: t5(v.bw), bsOn: !!v.bsOn, bs: Math.max(0, num(v.bs)), brOn: !!v.brOn, br: Math.max(0, num(v.br)) });
+      const L2 = isNew ? L.concat([o]) : L.map(a => a.id === o.id ? o : a);
+      const other = L2.find(a => a !== o && a.col === o.col); if (other) { const used = L2.map(a => a.col); other.col = RCOL.find(c => !used.includes(c)) || RCOL.find(c => c !== o.col); }
+      const m = LS.get('roueLast', {}) || {}; delete m[o.id]; LS.set('roueLast', m);
+      saveUI({ roue: L2 }); haptic();
+      if (ROUE.step === 'cfg' && ROUE.act && ROUE.act.id === o.id) { ROUE.res = o.id; ACT.roueGo(); } else render();
     },
     onDelete: isNew ? null : () => { saveUI({ roue: L.filter(a => a !== x) }); render(); }, delLabel: 'Supprimer l’activité' });
 }
@@ -3440,15 +3466,22 @@ const ACT = {
   tcKind: el => { TC.kind = el.dataset.k; saveTC(); render(); },
   tcCycle: el => { TC.cycle = num(el.dataset.d); saveTC(); render(); haptic(); },
   roueSpin: () => roueSpin(),
-  roueGo: () => { const x = roueList().find(a => a.id === ROUE.res); if (!x) return; ROUE.act = Object.assign({}, x); ROUE.step = 'cfg'; ROUE.gen = null;
-    if (x.type === 'fixe' || x.type === 'duree') Object.assign(TC, { fx_w: num(x.w) || 120, fx_r: x.type === 'duree' ? 0 : num(x.r), fx_k: x.type === 'duree' ? 1 : num(x.k) || 1 });
-    if (x.type === 'balt') baltCalc('b_n'); else if (x.type !== 'fixe' && x.type !== 'duree') circCalc('rw_dur'); roueGen(false); saveTC(); window.scrollTo(0, 0); render(); },
+  roueGo: () => { const x = roueList().find(a => a.id === ROUE.res); if (!x) return; ROUE.act = x; ROUE.step = 'cfg'; ROUE.gen = null;
+    const last = (LS.get('roueLast', {}) || {})[x.id];
+    if (x.mode === 'unique') TC.fx_w = num(x.w) || 1200;
+    if (x.mode === 'rounds') Object.assign(TC, { fx_w: num(x.w) || 120, fx_r: num(x.r), fx_k: num(x.k) || 1 });
+    if (x.mode === 'cycle') Object.assign(TC, { cy_w: num(x.cy) || 150, cy_n: num(x.cyn) || 4 });
+    if (x.mode === 'circuit') Object.assign(TC, { rw_dur: Math.min(1800, num(x.dur) || 1200), rw_cw: num(x.cw) || 45, rw_cr: num(x.cr), rw_cn: num(x.cn) || 5 });
+    if (x.mode === 'binome') Object.assign(TC, { b_dur: Math.min(1800, num(x.dur) || 1200), b_w: num(x.bw) || 120, b_r: num(x.br) || 60, b_rOn: !!x.brOn, b_s: num(x.bs) || 15, b_sOn: !!x.bsOn });
+    if (last && last.mode === x.mode) Object.assign(TC, last.v);
+    if (x.mode === 'binome') baltCalc('b_w'); else if (x.mode === 'circuit') circCalc(last ? 'rw_cs' : 'rw_dur');
+    roueGen(false); saveTC(); window.scrollTo(0, 0); render(); },
   roueBack: () => { ROUE.step = 'wheel'; render(); },
   roueRegen: () => { roueGen(false); render(); haptic(); },
   roueSwap: el => { const i = num(el.dataset.i), g = ROUE.gen; if (!g) return; const P = rouePool(), C = P.filter(n => !g.exos.includes(n)), Q = C.length ? C : P.filter(n => n !== g.exos[i]); if (!Q.length) return; g.exos[i] = Q[Math.floor(Math.random() * Q.length)]; const l = $('#rgen-list'); if (l) l.innerHTML = roueListHtml(); haptic(); },
-  roueDur: el => { TC.b_dur = num(el.dataset.v); baltCalc('b_n'); roueGen(true); saveTC(); render(); },
-  rouePre: el => { TC.rw_cw = num(el.dataset.w); TC.rw_cr = num(el.dataset.r); circCalc('rw_cw'); roueGen(true); saveTC(); render(); },
-  roueCDur: el => { TC.rw_dur = num(el.dataset.v); circCalc('rw_dur'); roueGen(true); saveTC(); render(); },
+  roueDur: el => { TC.b_dur = num(el.dataset.v); baltCalc('b_w'); roueGen(true); saveTC(); roueRemember(); render(); },
+  rouePre: el => { TC.rw_cw = num(el.dataset.w); TC.rw_cr = num(el.dataset.r); circCalc('rw_cw'); roueGen(true); saveTC(); roueRemember(); render(); },
+  roueCDur: el => { TC.rw_dur = num(el.dataset.v); circCalc('rw_dur'); roueGen(true); saveTC(); roueRemember(); render(); },
   roueForm: el => roueForm(el && el.dataset ? el.dataset.id : null),
   fcol: el => { FORM.vals[el.dataset.k] = el.dataset.v; drawForm(); },
   roueSwipe: el => { const L = roueList().map(x => Object.assign({}, x)), x = L.find(a => a.id === el.dataset.id); if (!x) return; const before = roueList().map(a => Object.assign({}, a)); haptic(); roueSave(L.filter(a => a !== x)); toastUndo('« ' + x.nom + ' » supprimée', () => roueSave(before)); },
@@ -3459,7 +3492,7 @@ const ACT = {
     openChoice(e.nom, [{ label: 'Renommer', fn: () => setTimeout(() => openForm({ title: 'Renommer', vals: { nom: e.nom }, fields: [{ k: 'nom', type: 'text', label: 'Nom', autofocus: true }], onSave: v => { const n = String(v.nom || '').trim(); if (!n) return false; if (biblio().exercices.some(x => x !== e && keyOf(x.nom) === keyOf(n))) { toast('Cet exercice existe déjà'); return false; } const old = { nom: e.nom, muscles: (e.muscles || []).join(','), materiel: matOf(e), type: e.type }; e.nom = n; propagateExo(old, e); saveBiblio('exercices'); render(); } }), 0) },
       { label: 'Modifier', fn: () => setTimeout(() => libExoForm(id), 0) }, { label: 'Supprimer', fn: () => ACT.libExoSwipe({ dataset: { id } }) }]); },
   tcInf: () => { const k = 'inf_' + TC.kind; TC[k] = !TC[k]; saveTC(); render(); haptic(); },
-  tcTog: el => { TC[el.dataset.k] = !TC[el.dataset.k]; if (TC.kind === 'roue' && ROUE.act && ROUE.act.type === 'balt' && /^b_/.test(el.dataset.k)) { baltCalc('b_n'); roueGen(true); } saveTC(); if (el.dataset.k === 'loud') { LS.set('loud', !!TC.loud); setAudType(); unlockAudio(); toast(TC.loud ? 'Le son passe même en silencieux, mais il coupe la musique' : 'Le son laisse passer ta musique, mais se tait en silencieux', 3500); } render(); },
+  tcTog: el => { TC[el.dataset.k] = !TC[el.dataset.k]; if (TC.kind === 'roue' && ROUE.act && ROUE.act.mode === 'binome' && /^b_/.test(el.dataset.k)) { baltCalc('b_n'); roueGen(true); roueRemember(); } saveTC(); if (el.dataset.k === 'loud') { LS.set('loud', !!TC.loud); setAudType(); unlockAudio(); toast(TC.loud ? 'Le son passe même en silencieux, mais il coupe la musique' : 'Le son laisse passer ta musique, mais se tait en silencieux', 3500); } render(); },
   intPreset: el => { const p = TC.presets[num(el.dataset.i)]; TC.work = p.w; TC.rest = p.r; TC.rounds = p.k; saveTC(); render(); haptic(); },
   exoCycle: () => { if (RD.run) { location.hash = '#/timer'; return; } const s = findSeance(W.sid), x = findExo(s, W.eid); const N = num(x.series), done = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).length;
     startRounds({ kind: 'cycle', work: num(x.cycle), rest: 0, rounds: Math.max(1, N), prep: TC.prep, prepSec: TC.prepSec }, null, false); },

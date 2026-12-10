@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-203';
+const APP_V = '2026-12-10-204';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1718,7 +1718,7 @@ const SCROLLS = {}; let lastHash = location.hash;
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#nav a, a.back, #hback'); if (a && a.getAttribute('href') === location.hash) window.scrollTo(0, 0); }, true);
 window.addEventListener('hashchange', () => {
   if ((location.hash || '').startsWith('#/classement') && !/^#\/(classement|perf\/|progres)/.test(lastHash || '')) LS.set('clKey', '_gen');
-  if ((location.hash || '').startsWith('#/timer') && !(lastHash || '').startsWith('#/timer') && !timerRunning() && TC.kind !== 'cycle') { TC.kind = 'cycle'; saveTC(); }
+  if ((location.hash || '').startsWith('#/timer') && !(lastHash || '').startsWith('#/timer') && !timerRunning() && TC.kind !== 'rounds') { TC.kind = 'rounds'; saveTC(); }
   SCROLLS[lastHash] = window.scrollY; lastHash = location.hash;
   LS.set('tipSeen', LS.get('tipSeen', 0) + 0.25);
   stopInline(true);
@@ -2611,7 +2611,7 @@ if (!Array.isArray(TC.presets) || TC.mode) TC.presets = [{ n: 'Circuit 40/20', w
 delete TC.mode; delete TC.durs; delete TC.dur;
 if (!TC.presetsV) { if (TC.presets.some(p => p.n === 'Boxe') && TC.presets.some(p => p.n === 'MMA')) TC.presets = [{ n: 'Circuit 40/20', w: 40, r: 20, k: 10 }, { n: 'Gainage 45/15', w: 45, r: 15, k: 6 }, { n: 'Tabata', w: 20, r: 10, k: 8 }]; TC.presetsV = 1; }
 const saveTC = () => LS.set('timercfg', TC);
-if (!TC.kind) TC.kind = 'cycle';
+if (!TC.kind) TC.kind = 'rounds';
 if (!(num(TC.cw) > 0)) TC.cw = 45; if (TC.cr == null) TC.cr = 15; if (!(num(TC.cn) > 0)) TC.cn = 3; if (!(num(TC.cs) > 0)) TC.cs = 6;
 if (!(num(TC.lr) > 0)) TC.lr = 60;
 const tcCirc = () => ({ mode: 'temps', tours: TC.cs, work: TC.cw, rest: TC.cr, trest: TC.cr, lr: TC.lrOn ? TC.lr : 0, word: 'Circuit', inf: !!TC.inf_circuit, prep: TC.prep ? TC.prepSec : 0 });
@@ -2741,7 +2741,7 @@ function vTimer() {
     ? `<button class="chip jig" data-act="presetForm" data-i="${i}">${xdel('presetDel', `data-i="${i}"`)}${esc(p.n)}</button>`
     : `<button class="chip" data-act="intPreset" data-i="${i}" data-lpe="presetForm">${esc(p.n)} <span style="color:var(--mute);font-weight:600">${fmtTime(p.w)}${p.r ? '/' + fmtTime(p.r) : ''} ×${p.k}</span></button>`).join('');
   const sb = k => `<button class="${TC.kind === k ? 'on' : ''}" data-act="tcKind" data-k="${k}" data-lpe="lblEdit" data-k2="tm_${k}">${esc(lbl('tm_' + k))}</button>`;
-  const seg = `<div class="seg">${sb('cycle')}${sb('circuit')}${sb('rounds')}${sb('roue')}</div>`;
+  const seg = `<div class="seg">${sb('rounds')}${sb('cycle')}${sb('circuit')}${sb('roue')}</div>`;
   const tf = (k, sec) => { sec = Math.max(0, Math.round(num(sec))); return `<span class="tfield tpill"><input class="tin" data-scope="tc" data-t="${k}" data-p="m" inputmode="numeric" value="${Math.floor(sec / 60)}"><i>:</i><input class="tin" data-scope="tc" data-t="${k}" data-p="s" inputmode="numeric" value="${pad(sec % 60)}"></span>`; };
   const row = (l, v) => `<div class="trw"><b>${l}</b>${v}</div>`;
   const nb = k => { if (k === 'cn') return `<input class="tin tpill tnb" data-tc="cn" inputmode="numeric" value="${TC.cn || ''}">`; const inf = tcInf(); return `<input class="tin tpill tnb" data-tc="${k}" inputmode="numeric" value="${TC[k] || ''}" style="${inf ? 'opacity:.3;pointer-events:none' : ''}"><button class="tinf ${inf ? 'on' : ''}" data-act="tcInf">∞</button>`; };

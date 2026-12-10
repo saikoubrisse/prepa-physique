@@ -83,7 +83,8 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .tpage .tnb{text-align:center;font-size:20px;padding:0;width:64px}
 .tpage .tcprep{margin-right:4px}.tpage .tcprep .tpill{height:38px;width:84px}.tpage .tcprep .tpill .tin,.tpage .tcprep .tpill i{font-size:17px}
 .tcfoot{position:fixed;left:0;right:0;bottom:calc(71px + var(--sb));z-index:15;padding:10px 16px 12px;background:linear-gradient(to top,var(--bg,#0c0e11) 75%,rgba(12,14,17,0));max-width:640px;margin:0 auto}
-.tcfoot .rtotal{margin:0 0 8px}.tcfoot .btn{margin:0}.tcspace{height:110px}
+.tcfoot .rtotal{margin:0 0 8px}.ttot{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-top:10px;height:24px}.ttot span{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.ttot b{font-size:22px;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1}
+.tpage .seg{margin-top:2px}.tcfoot .btn{margin:0}.tcspace{height:110px}
 [data-act=fstep],[data-act=step],[data-act=tcStep]{display:none !important}
 .stepper .ctl{justify-content:center}.stepper .val{flex:none;justify-content:center}
 .stepper input,.stepper.small input{flex:none;width:130px;max-width:130px;font-size:28px;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
@@ -427,7 +428,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-148';
+const APP_V = '2026-12-10-149';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2503,18 +2504,18 @@ function vTimer() {
   const seg = `<div class="seg">${sb('cycle')}${sb('circuit')}${sb('rounds')}</div>`;
   const tf = (k, sec) => { sec = Math.max(0, Math.round(num(sec))); return `<span class="tfield tpill"><input class="tin" data-scope="tc" data-t="${k}" data-p="m" inputmode="numeric" value="${Math.floor(sec / 60)}"><i>:</i><input class="tin" data-scope="tc" data-t="${k}" data-p="s" inputmode="numeric" value="${pad(sec % 60)}"></span>`; };
   const row = (l, v) => `<div class="trw"><b>${l}</b>${v}</div>`;
-  const nb = k => { const inf = tcInf(); return `<input class="tin tpill tnb" data-tc="${k}" inputmode="numeric" value="${TC[k] || ''}" style="${inf ? 'opacity:.3;pointer-events:none' : ''}"><button class="tinf ${inf ? 'on' : ''}" data-act="tcInf">∞</button>`; };
+  const nb = k => { if (k === 'cn') return `<input class="tin tpill tnb" data-tc="cn" inputmode="numeric" value="${TC.cn || ''}">`; const inf = tcInf(); return `<input class="tin tpill tnb" data-tc="${k}" inputmode="numeric" value="${TC[k] || ''}" style="${inf ? 'opacity:.3;pointer-events:none' : ''}"><button class="tinf ${inf ? 'on' : ''}" data-act="tcInf">∞</button>`; };
   const tot = tcTotalTxt();
   const rows = TC.kind === 'circuit' ? row('Travail', tf('cw', TC.cw)) + row('Repos', tf('cr', TC.cr)) + row('Exos par boucle', nb('cn')) + row('Circuits', nb('cs')) + `<div class="trw"><b>Repos entre boucles</b><span class="tcprep" style="${TC.lrOn ? '' : 'opacity:.3;pointer-events:none'}">${tf('lr', TC.lr)}</span><button class="tog ${TC.lrOn ? 'on' : ''}" data-act="tcTog" data-k="lrOn"></button></div>`
     : TC.kind === 'cycle' ? row('Cycle', tf('cycle', TC.cycle)) + row('Nombre de cycles', nb('cycles'))
     : row('Travail', tf('work', TC.work)) + row('Repos', tf('rest', TC.rest)) + row('Rounds', nb('rounds'));
-  return `<div class="tpage"><div class="thead"><h1 class="h1">Timer</h1><div class="thero"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div></div>${seg}
+  return `<div class="tpage">${seg}
     <div class="card tmain">${rows}</div>
     <div class="card tsub">
       <div class="trw"><b>Préparation</b><span class="tcprep" style="${TC.prep ? '' : 'opacity:.3;pointer-events:none'}">${tf('prepSec', TC.prepSec)}</span><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
       <div class="trw"><b>Alerte 10s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>
     </div>
-    <div class="tcfoot"><button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div></div>`;
+    <div class="tcfoot"><button class="btn big" data-act="rdGo">Démarrer</button><div class="ttot"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div></div><div class="tcspace"></div></div>`;
 }
 function drawTimer() {
   const c = $('#rd-card'); if (!c) return;

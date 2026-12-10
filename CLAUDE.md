@@ -20,6 +20,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - glisser vers la gauche = supprimer, partout où c'est possible.
 
 **Interface**
+- Aucune faute d'orthographe nulle part dans l'appli (textes, noms d'exercices, étiquettes) : dès qu'on en voit une, la signaler à Saïkou et la corriger.
 - Majuscules correctes. Pas d'emojis. Pas de texte d'explication ou d'aide dans l'appli.
 - Boutons « Démarrer » toujours jaunes ; tout ce qui est sélectionné est jaune. Vert réservé à « Rejoindre la séance », « Consulter mes performances » et aux états validés.
 - La mise en page ne doit jamais sauter (changer d'onglet ou appuyer sur un bouton ne déplace rien).

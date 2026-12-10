@@ -4,6 +4,9 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 
 ## Comment travailler avec Saïkou
 
+- **Publier sans que Saïkou ait à le demander.** Il parle normalement, sans jamais parler de branches ni de GitHub. Quand une modif est terminée et testée, la mettre directement sur `main` (fusionner la branche de travail dans `main` et pousser), pour qu'elle soit en ligne tout de suite. Si c'est impossible depuis la session, le lui dire en une phrase simple et lui indiquer le seul bouton à cliquer.
+- **Apprendre ses règles tout seul.** Quand Saïkou donne une préférence ou une règle qui vaut pour la suite (« toujours… », « jamais… », « à chaque fois… », ou une correction qu'il a déjà dû répéter), l'ajouter aussitôt dans ce CLAUDE.md, dans la bonne section, sans lui demander, et le mentionner en une ligne. Il ne doit jamais avoir à répéter une règle.
+- Il s'adresse à Claude Code comme à un collègue : pas de jargon, pas de questions inutiles, on fait puis on dit ce qui a été fait et ce qui n'a pas pu être vérifié.
 - Débutant en code (5/10, quasi jamais de Terminal). Toujours en français, simple, franc et direct, sans langue de bois. Ne jamais lui mentir : ne pas dire qu'une chose marche sans l'avoir testée, dire ce qui n'a pas été vérifié.
 - Il préfère qu'on prenne le temps de bien faire plutôt que se presser.
 - Il n'utilise que l'appli réelle, jamais la démo : ne pas lui parler de la démo.

@@ -9,6 +9,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Il s'adresse à Claude Code comme à un collègue : pas de jargon, pas de questions inutiles, on fait puis on dit ce qui a été fait et ce qui n'a pas pu être vérifié.
 - Débutant en code (5/10, quasi jamais de Terminal). Toujours en français, simple, franc et direct, sans langue de bois. Ne jamais lui mentir : ne pas dire qu'une chose marche sans l'avoir testée, dire ce qui n'a pas été vérifié.
 - Il préfère qu'on prenne le temps de bien faire plutôt que se presser.
+- Il ne veut pas de réponses proposées : ne pas finir les messages par des questions ou des « dis-moi si… » sauf quand une décision de sa part est vraiment nécessaire. S'il n'a rien à dire, il ne répond pas.
 - Il n'utilise que l'appli réelle, jamais la démo : ne pas lui parler de la démo.
 - Poids toujours en kg.
 - Objectif de l'appli : la performance en MMA, pas le bodybuilding ni l'entretien. Les conseils dans l'appli visent les positions du MMA.

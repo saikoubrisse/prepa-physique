@@ -1019,7 +1019,7 @@ function migrateLib() {
       ['Takedown en chaîne', 'combat', [RE]], ['Arrachée + Déplacement', 'combat', [RE]], ['Relevé en conservant le Single Leg', 'combat', [RE]], ['Relevé depuis la quadrupédie avec un adversaire dans le dos', 'combat', [RE]],
       ['Déplacement en Single Leg', 'combat', [RE]], ['Abdos lutteur', 'combat', [RE]], ['Monkey turn', 'combat', [RE]], ['Low kick en chaîne', 'combat', [RE]],
       ['Wall climbing', 'crossfit', [SO]], ['Saut depuis la position à genoux', 'crossfit', [SO], ['saut depuis la position genou', 'saut depuis la position genoux']], ['Pompe sautée', 'crossfit', [SO]], ['Squat sauté', 'crossfit', [SO], ['squat sautee']],
-      ['Low plank to high plank', 'crossfit', [SO]], ['Burpees', 'crossfit', [SO]], ['Bridge contre le mur', 'crossfit', [SO]], ['Saute-mouton', 'crossfit', [DU], ['saute mouton']], ['Saut 180', 'crossfit', [SO]], ['Chaise contre le mur', 'crossfit', [SO]], ['Tipping', 'crossfit', [SO]],
+      ['Low plank to high plank', 'crossfit', [SO]], ['Burpees', 'crossfit', [SO]], ['Bridge contre le mur', 'crossfit', [SO]], ['Saute-mouton', 'crossfit', [DU], ['saute mouton']], ['Saut 180', 'crossfit', [SO]], ['Chaise contre le mur', 'crossfit', [SO]], ['Tapping', 'crossfit', [SO], ['tipping']],
       ['Pompe face à face avec claque de main', 'crossfit', [DU], ['pompes face a face avec claque de main']], ['Lutte pour le dos', 'combat', [DU]]];
     X.forEach(([nom, cat, fmt, al]) => {
       const keys = [keyOf(nom)].concat((al || []).map(keyOf)), e = b.exercices.find(x => keys.includes(keyOf(x.nom)));

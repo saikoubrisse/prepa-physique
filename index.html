@@ -370,7 +370,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .hist .d{font-weight:800;margin:0 0 6px;display:flex;justify-content:space-between}
 .hist .d span{font-weight:500;color:var(--mute);font-size:13px}
 .chips.wrap{flex-wrap:wrap;overflow:visible;margin:0 0 14px;padding:0}
-.clgrid.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:18px}.clgrid .chip{margin:0;text-align:center;overflow:hidden;text-overflow:ellipsis;font-size:14px;padding:9px 8px}
+.clgrid .clgen{grid-column:1/-1}.clgrid.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:18px}.clgrid .chip{margin:0;text-align:center;overflow:hidden;text-overflow:ellipsis;font-size:14px;padding:9px 8px}
 .rank{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
 .rank.me{border-color:var(--acc);background:#221e0b}
 .rank .pos{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:var(--card2);flex:none}
@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-178';
+const APP_V = '2026-12-10-179';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3093,7 +3093,7 @@ function vClassement(key) {
   const gen = key === '_gen' && C.length > 1;
   const g = gen ? null : C.find(c => c.key === key) || C[0];
   LS.set('clKey', gen ? '_gen' : g.key);
-  const chips = `<div class="chips wrap clgrid" data-keep="cl">${C.length > 1 ? `<button class="chip ${gen ? 'on' : ''}" data-act="clKey" data-k="_gen">Général</button>` : ''}${C.map(c => `<button class="chip ${!gen && c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
+  const chips = `<div class="chips wrap clgrid" data-keep="cl">${C.length > 1 ? `<button class="chip clgen ${gen ? 'on' : ''}" data-act="clKey" data-k="_gen">Général</button>` : ''}${C.map(c => `<button class="chip ${!gen && c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
   if (gen) {
     // score de chaque personne = moyenne de ses perfs en % du meilleur, exercice par exercice
     const P = {};
@@ -3102,7 +3102,7 @@ function vClassement(key) {
     const nEx = C.length, need = 1;
     const L = Object.values(P).filter(o => o.s.length >= need).map(o => Object.assign(o, { m: o.s.reduce((a, b) => a + b, 0) / o.s.length })).sort((a, b) => b.m - a.m || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
     const rk = L.map(o => L.findIndex(x => Math.round(x.m) === Math.round(o.m)) + 1);
-    return h + chips + `<div class="rkhead">Score moyen</div>` + (L.length ? L.map((o, i) => `<div class="rank rkc ${o.moi ? 'me' : ''}"><div class="pos">${rk[i]}</div><div class="who">${esc(o.prenom)}</div><small>sur ${o.s.length} / ${nEx} exo${nEx > 1 ? 's' : ''}</small><div class="rmv">${Math.round(o.m)} %</div></div>`).join('') : `<div class="empty">Il faut des perfs sur au moins ${need} exercices.</div>`);
+    return h + chips + `<div class="rkhead">Score moyen</div>` + (L.length ? L.map((o, i) => `<div class="rank rkc ${o.moi ? 'me' : ''}"><div class="pos">${rk[i]}</div><div class="who">${esc(o.prenom)}</div><small>moyenne sur ${o.s.length} exo${o.s.length > 1 ? 's' : ''}</small><div class="rmv">${Math.round(o.m)} %</div></div>`).join('') : `<div class="empty">Il faut des perfs sur au moins ${need} exercices.</div>`);
   }
   const val = r => g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.poids) * 1000 + num(r.reps);
   const lestG = g.type === 'reps' && g.rows.some(r => num(r.poids) > 0);

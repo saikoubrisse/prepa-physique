@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-168';
+const APP_V = '2026-12-10-169';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -591,9 +591,14 @@ function newAC() {
   AC = new (window.AudioContext || window.webkitAudioContext)();
   AC.onstatechange = () => { if (AC && AC.state !== 'running' && AC.state !== 'closed' && (AUDRUN || document.visibilityState === 'visible')) { try { AC.resume().catch(() => {}); } catch (e) {} } };
 }
+let AUDSTALE = false;
+/* iOS : après un passage en arrière-plan, un écran verrouillé ou un changement de sortie (enceinte Bluetooth, écouteurs),
+   le contexte audio peut se dire « en marche » tout en restant muet. On le recrée alors au toucher suivant. */
+function freshAudio() { try { setAudType(); newAC(); AUDSTALE = false; const p = AC.resume(); if (p) p.catch(() => {}); const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); src.start(0); loadSounds(); unlockEls(); if (KEEP) { try { KEEP.o.stop(); } catch (e) {} KEEP = null; } if (AUDRUN) keepAudio(true); } catch (e) {} }
 function unlockAudio(g) {
   try {
     setAudType();
+    if (g === true && AUDSTALE) return freshAudio();
     if (!AC || (g === true && (AC.state === 'closed' || AC.state === 'interrupted'))) newAC();
     if (AC.state !== 'running') {
       const p = AC.resume(); if (p) p.catch(() => {});
@@ -605,7 +610,8 @@ function unlockAudio(g) {
   } catch (e) {}
 }
 ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, () => unlockAudio(true), { capture: true, passive: true }));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} } if (AUDRUN) keepAudio(true); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') AUDSTALE = true; if (document.visibilityState === 'visible') { if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} } if (AUDRUN) keepAudio(true); } });
+try { if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { AUDSTALE = true; }); } catch (e) {}
 window.addEventListener('pageshow', () => { if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} } });
 // signal inaudible pendant un chrono (dans le contexte audio, donc mélangé à la musique)
 let KEEP = null;
@@ -634,6 +640,14 @@ function beep(freq, dur, vol) {
   } catch (e) {}
 }
 function beepEnd() { bellEnd(); }
+function uiClick() {
+  if (!AC || AC.state !== 'running') return;
+  try { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.04);
+    g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.08); } catch (e) {}
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, a, [data-act], #rd-card'); if (!b) return;
+  const timerUI = (location.hash || '').startsWith('#/timer') || (typeof RD !== 'undefined' && RD.run) || (typeof RT !== 'undefined' && RT.on) || b.closest('#overlay');
+  if (timerUI) setTimeout(uiClick, 0); }, true);
 function bell(delay, vol) {
   if (!AC) return;
   try {
@@ -2452,7 +2466,7 @@ async function delSetNow(id, silent) {
 /* Chrono intégré (exercices en durée) */
 const IC = { run: false, start: 0, el: 0, target: 0, beeped: false };
 function toggleInline() {
-  unlockAudio(true);
+  if (!IC.run) freshAudio(); else unlockAudio(true);
   const s = findSeance(W.sid), x = findExo(s, W.eid);
   if (!IC.run) { Object.assign(IC, { run: true, start: Date.now(), el: 0, target: num(x.reps), beeped: false }); clap(0); }
   else stopInline(false);
@@ -2480,7 +2494,7 @@ function tickInline() {
 /* ---------------- Timer de repos (plein écran) ---------------- */
 const RT = { on: false, total: 0, end: 0, paused: false, rem: 0, label: '', last: null, fin: false };
 function openRest(sec, label) {
-  unlockAudio(true);
+  freshAudio();
   Object.assign(RT, { on: true, total: Math.max(5, sec), end: Date.now() + Math.max(5, sec) * 1000, paused: false, label: label || 'Repos', last: null, fin: false });
   drawRest(); keepAwake(true);
 }
@@ -2544,7 +2558,7 @@ const isTimerView = () => (location.hash || '').startsWith('#/timer');
 let TFROM = '';
 let TC_LAST = null;
 function startRounds(cfg, link, stay, hint) {
-  unlockAudio(true); TFROM = isTimerView() ? '' : (location.hash || '');
+  freshAudio(); TFROM = isTimerView() ? '' : (location.hash || '');
   if (!cfg) TC_LAST = cfg = TC.kind === 'cycle' ? { kind: 'cycle', work: TC.cycle, rest: 0, rounds: TC.inf_cycle ? 0 : TC.cycles, prep: TC.prep, prepSec: TC.prepSec } : Object.assign({ kind: 'rounds' }, TC, { rounds: TC.inf_rounds ? 0 : TC.rounds });
   const ph = [], inf = !(cfg.rounds > 0) && !cfg.blocks && !cfg.phases;
   if (cfg.prep && cfg.prepSec > 0) ph.push({ k: 'prep', d: cfg.prepSec });

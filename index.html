@@ -76,10 +76,11 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .crow .tfield,.crow .tin.wide{margin-left:auto}
 .crow b{flex:1}
 .homeseg{margin:6px 0 4px}.homeseg a{font-size:14px}
+.scard{padding:14px 18px;margin-bottom:8px}.scard .title{font-size:17px}
 .navrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
 .navt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);color:var(--mute);font-weight:700;font-size:14px;line-height:1.25;text-decoration:none;background:transparent}
 .navt .chev{color:var(--mute);flex:none}
-.dayhead{font-size:14px;font-weight:800;color:var(--mute);margin:18px 2px 8px}.dayhead.today{color:var(--acc)}.dayhead.soon{color:#7fb2ff}
+.dayhead{font-size:14px;font-weight:800;color:var(--mute);margin:14px 2px 6px}.dayhead.today{color:var(--acc)}.dayhead.soon{color:#7fb2ff}
 .pasthead{font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:800;color:var(--mute);margin:28px 2px 0;padding-top:14px;border-top:1px solid var(--line)}
 .card.soon{border-color:rgba(127,178,255,.35);background:linear-gradient(135deg,rgba(127,178,255,.08),var(--card) 60%)}
 @keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}.pop{animation:pop .28s ease-out}
@@ -368,9 +369,9 @@ textarea.inp{min-height:70px;resize:vertical}
 
 /* Nav */
 #nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:rgba(18,21,26,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:var(--sb)}
-#nav a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;color:var(--mute);text-decoration:none;font-size:11px;font-weight:700}
+#nav a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 0 10px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:800}
 #nav a.on{color:var(--acc)}
-#nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#nav svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #nav .dot{position:absolute;top:7px;left:calc(50% + 9px);width:8px;height:8px;border-radius:50%;background:var(--ok)}
 
 /* Toast / sheet */
@@ -400,7 +401,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-09-142';
+const APP_V = '2026-12-10-143';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1591,7 +1592,7 @@ function vSeances() {
   const coach = isCoach(), R = allResults(), ed = EDIT === 'seances' && coach;
   const list = S.data.seances.filter(s => coach || s.exercices.length);
   const libre = '';
-  const h = `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`
+  const h = `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div>`
     + (DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
   const wkLink = homeSeg('semaine');
   const nextLink = '';
@@ -1610,23 +1611,22 @@ function vSeances() {
   let lastDay = '';
   const cardOf = s => {
     const kind = s.date === T ? 'hero' : s.date > T ? 'soon' : '';
-    if (s.virt) return `<a class="card ${kind}" href="#/apercu/${encodeURIComponent(s.id)}/${s.date}"><div class="title">${esc(s.titre)}</div>${s.heure ? `<div class="meta">${esc(s.heure)}</div>` : ''}</a>`;
+    if (s.virt) return `<a class="card scard ${kind}" href="#/apercu/${encodeURIComponent(s.id)}/${s.date}"><div class="row" style="align-items:center;gap:10px"><div class="title grow" style="margin:0">${esc(s.titre)}</div>${s.heure ? `<span class="meta" style="margin:0">${esc(s.heure)}</span>` : ''}</div></a>`;
     const done = new Set(R.filter(r => r.seance_id === s.id).map(r => r.exercice_id));
     const n = s.exercices.length, d = s.exercices.filter(x => done.has(x.id)).length;
     const badges = (isMine(s) ? '<span class="badge">Perso</span>' : s.publiee !== 'oui' ? '<span class="badge">Masquée</span>' : '') + (n && d === n ? '<span class="badge ok">Faite</span>' : '');
     const ce = canEditS(s);
-    const card = `<a class="card ${kind}" ${ce ? `data-lpe="seanceEditL" data-id="${esc(s.id)}"` : ''} href="#/seance/${encodeURIComponent(s.id)}">
-      ${badges ? `<div class="row" style="justify-content:flex-end;margin-bottom:-6px">${badges}</div>` : ''}<div class="title">${esc(s.titre)}</div>
-      ${s.heure ? `<div class="meta">${esc(s.heure)}</div>` : ''}${d ? progressBar(d, n) : ''}</a>`;
+    const card = `<a class="card scard ${kind}" ${ce ? `data-lpe="seanceEditL" data-id="${esc(s.id)}"` : ''} href="#/seance/${encodeURIComponent(s.id)}">
+      <div class="row" style="align-items:center;gap:10px"><div class="title grow" style="margin:0">${esc(s.titre)}</div>${badges}${s.heure ? `<span class="meta" style="margin:0">${esc(s.heure)}</span>` : ''}</div>${d && d < n ? progressBar(d, n) : ''}</a>`;
     return ce ? swipe(card, 'seanceSwipe', `data-id="${esc(s.id)}"`) : card;
   };
   const dayHead = s => { if (s.date === lastDay) return ''; lastDay = s.date; const lab = fmtDate(s.date, true); return `<div class="dayhead ${s.date === T ? 'today' : s.date > T ? 'soon' : ''}">${s.date === T ? 'Aujourd’hui · ' : ''}<span style="text-transform:capitalize">${lab}</span></div>`; };
   return h + wkLink + (fut.length ? fut.map(s => dayHead(s) + cardOf(s)).join('') : '<div class="empty">Aucune séance cette semaine.</div>') + nextLink;
 }
 function homeSeg(cur) {
-  return `<div class="seg homeseg">${[['semaine', 'Cette semaine', '#/seances'], ['avenir', 'À venir', '#/avenir'], ['passees', 'Passées', '#/passees']].map(([k, l, h]) => `<a class="${cur === k ? 'on' : ''}" href="${h}">${l}</a>`).join('')}</div>`;
+  return `<div class="seg homeseg">${[['passees', 'Passées', '#/passees'], ['semaine', 'Cette semaine', '#/seances'], ['avenir', 'À venir', '#/avenir']].map(([k, l, h]) => `<a class="${cur === k ? 'on' : ''}" href="${h}">${l}</a>`).join('')}</div>`;
 }
-const homeH = () => `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div><div class="sub">Salut ${esc(S.data.me.prenom)}</div>`;
+const homeH = () => `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div>`;
 function vAvenir() {
   const T = today(), d7 = new Date(); d7.setDate(d7.getDate() + 7); const end = isoDay(d7), coach = isCoach();
   const real = S.data.seances.filter(s => s.date > T && s.date <= end && (coach || s.exercices.length));
@@ -2472,9 +2472,8 @@ function vTimer() {
   const tim = (k, l, d) => `<div class="crow"><b>${l}</b><button class="mini" data-act="tcStep" data-k="${k}" data-d="-${d}">−</button>${tfield('tc', k, TC[k])}<button class="mini" data-act="tcStep" data-k="${k}" data-d="${d}">+</button></div>`;
   const tgl = '';
   const opts = `<div class="card tcopts" style="padding:4px 16px">
-      <div class="crow"><b style="font-size:15px">Préparation</b>${TC.prep ? `<span class="tcprep">${tfield('tc', 'prepSec', TC.prepSec)}</span>` : ''}<button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
-      <div class="crow"><b style="font-size:15px">Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>
-      <div class="crow"><b style="font-size:15px">Son même en silencieux</b><button class="tog ${TC.loud ? 'on' : ''}" data-act="tcTog" data-k="loud"></button></div></div>`;
+      <div class="crow"><b style="font-size:15px">Préparation</b><span class="tcprep" style="${TC.prep ? '' : 'opacity:.3;pointer-events:none'}">${tfield('tc', 'prepSec', TC.prepSec)}</span><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
+      <div class="crow"><b style="font-size:15px">Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div></div>`;
   if (TC.kind === 'circuit') return `<h1 class="h1">Timer</h1>${seg}${opts}
     <div class="card tccard" style="padding:4px 16px">
       ${tim('cw', 'Travail', 5)}${tim('cr', 'Repos', 5)}${cnt('cn', 'Nombre d’exos par boucle')}${cnt('cs', 'Séries')}
@@ -2679,7 +2678,7 @@ function vClassement(key) {
   const noAbs = k => keyOf(k) !== 'abdominaux';
   const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key) && (c.rows || []).some(r => num(r.poids) > 0) && c.type !== 'temps');
   const mine = allResults().filter(r => noAbs(r.exercice));
-  let h = '<h1 class="h1">Les mecs solides</h1>';
+  let h = '<h1 class="h1">Perfs</h1>';
   if (!C.length) return h + '<div class="empty">Le classement apparaîtra dès les premiers scores.</div>';
   key = key || LS.get('clKey', '');
   const g = C.find(c => c.key === key) || C[0];

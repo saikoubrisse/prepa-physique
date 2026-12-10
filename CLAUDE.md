@@ -48,6 +48,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Bip de bouton (sinus ~4096 Hz) seulement sur Démarrer et sur les boutons pendant qu'un timer tourne, pas ailleurs.
 - Au retour de l'arrière-plan, le timer rattrape son retard sans rejouer en rafale les sons des rounds passés.
 - Alerte 10 dernières secondes : `sons/clapper.mp3` (claquoir en bois sombre, choisi par lui).
+- Son de fin (`sons/end.mp3`) à chaque fin de travail, quel que soit le timer (round, cycle, circuit, roue), même quand le suivant enchaîne sans repos. Le son reste actif 7 s après la fin pour que la sonnerie joue en entier.
 
 ## Technique
 

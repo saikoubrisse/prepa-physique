@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-206';
+const APP_V = '2026-12-10-207';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -622,7 +622,13 @@ function keepAudio(on) {
     else if (!on && KEEP) { try { KEEP.o.stop(); KEEP.g.disconnect(); } catch (e) {} KEEP = null; }
   } catch (e) {}
 }
-function audioRun(on) { const was = AUDRUN; AUDRUN = !!on; if (on && !was) unlockAudio(); if (on !== was) keepAudio(on); }
+let AUDOFF = null;
+function audioRun(on) {
+  // à l'arrêt, on garde le son actif encore 7 s pour laisser la sonnerie de fin jouer en entier
+  if (!on) { if (AUDRUN && !AUDOFF) AUDOFF = setTimeout(() => { AUDOFF = null; AUDRUN = false; keepAudio(false); }, 7000); return; }
+  if (AUDOFF) { clearTimeout(AUDOFF); AUDOFF = null; }
+  const was = AUDRUN; AUDRUN = true; if (!was) unlockAudio(); keepAudio(true);
+}
 // sons de secours en <audio>, débloqués au premier toucher
 const SEL = {}; let SELU = false;
 const SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
@@ -2675,7 +2681,7 @@ function tickRounds() {
     const nx = RD.phases[RD.idx];
     if (nx.k === 'wait') { bellEnd(); buzz([300, 120, 300]); RD.rem = 0; if (isTimerView()) render(); else { drawMini(); toast('Pause : installe ' + nx.ex + ', puis dans l’en-tête', 4000); } return; }
     RD.end += nx.d * 1000; RD.rem = (RD.end - Date.now()) / 1000;
-    if (nx.k === 'work' && prev.k === 'work') bellStart();
+    if (nx.k === 'work' && prev.k === 'work') { bellEnd(); buzz([200, 100, 200]); }
     else if (nx.k === 'work') { bellStart(); buzz(300); }
     else if (prev.k === 'work') { bellEnd(); buzz([200, 100, 200]); }
   }

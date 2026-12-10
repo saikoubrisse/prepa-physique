@@ -380,7 +380,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .rank .sc{text-align:right;font-weight:900;font-size:18px}
 .rank .sc .rml{display:block;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}.rank .sc .rmv{display:block;font-size:26px;font-weight:900;color:var(--acc);line-height:1.1;letter-spacing:-.5px}
 .rkhead{font-size:13px;font-weight:800;color:var(--mute);text-align:right;margin:0 18px 8px}
-.rank.rkc{gap:10px;padding:14px 18px;border-radius:16px;margin-bottom:8px}
+.rmv .rpdc{display:block;font-size:11px;font-weight:700;color:var(--mute);text-align:right;letter-spacing:0;line-height:1.3}.rank.rkc{gap:10px;padding:14px 18px;border-radius:16px;margin-bottom:8px}
 .rkc .pos{width:auto;min-width:18px;height:auto;background:none;font-size:15px;font-weight:800;color:var(--mute)}
 .rkc.me .pos{color:var(--acc)}
 .rkc .who{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-208';
+const APP_V = '2026-12-10-209';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1424,7 +1424,7 @@ async function refresh0() {
     S.data.seances.forEach(se => fixCycles(se.exercices, se.cycle));
     if (d.me.role === 'coach') { missing.forEach(saveBiblio); migrateLib(); try { ensureWeek(); } catch (e) {} if (!S.data.biblio.ui && (Object.keys(LS.get('labels', {}) || {}).length || LS.get('wtypes', null))) saveUI({}); }
     LS.set('data', S.data); S.online = true;
-    softRender(); setTimeout(askNom, 400);
+    softRender(); setTimeout(askNom, 400); setTimeout(askPdc, 900);
   } catch (e) {
     if (e.offline) S.online = false; else if (S.token) toast(e.message);
     if (!S.data && S.token) render();
@@ -1581,7 +1581,7 @@ function closeForm() { FORM = null; closeSheet(); }
 const fLabel = (x, v) => typeof x.label === 'function' ? x.label(v) : x.label;
 function fieldHtml(x, v) {
   const val = v[x.k];
-  if (x.type === 'text' || x.type === 'date' || x.type === 'time') return `<div class="field"><label>${esc(fLabel(x, v))}</label><input class="inp" data-ff="${x.k}" ${x.type === 'date' ? 'type="date"' : x.type === 'time' ? 'type="time"' : ''} ${x.list ? 'list="exnames" autocomplete="off"' : ''} ${x.numeric && x.numeric(v) ? 'inputmode="numeric"' : ''} ${x.email ? 'type="email" autocapitalize="off"' : ''} ${x.ro ? 'readonly' : ''} ${x.autofocus ? 'data-autofocus' : ''} placeholder="${esc(x.ph || '')}" value="${esc(val == null ? '' : val)}"></div>`;
+  if (x.type === 'text' || x.type === 'date' || x.type === 'time') return `<div class="field"><label>${esc(fLabel(x, v))}</label><input class="inp" data-ff="${x.k}" ${x.type === 'date' ? 'type="date"' : x.type === 'time' ? 'type="time"' : ''} ${x.list ? 'list="exnames" autocomplete="off"' : ''} ${x.numeric && x.numeric(v) ? 'inputmode="numeric"' : x.decimal ? 'inputmode="decimal"' : ''} ${x.email ? 'type="email" autocapitalize="off"' : ''} ${x.ro ? 'readonly' : ''} ${x.autofocus ? 'data-autofocus' : ''} placeholder="${esc(x.ph || '')}" value="${esc(val == null ? '' : val)}"></div>`;
   if (x.type === 'area') return `<div class="field"><label>${esc(fLabel(x, v))}</label><textarea class="inp" data-ff="${x.k}" placeholder="${esc(x.ph || '')}">${esc(val || '')}</textarea></div>`;
   if (x.type === 'step' && x.time) return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="trow"><button class="mini" data-act="fstep" data-k="${x.k}" data-d="${-x.step}">−</button>${tfield('form', x.k, val)}<button class="mini" data-act="fstep" data-k="${x.k}" data-d="${x.step}">+</button></div></div>`;
   if (x.type === 'calc' && x.row) return `<div class="switch fpill"><b>${esc(fLabel(x, v))}</b><span class="rtot" data-calc="${x.k}">${esc(x.fn(v) || '')}</span></div>`;
@@ -1773,6 +1773,19 @@ async function verCode() {
   L.busy = true; L.err = ''; renderLogin();
   try { const r = await api('verifierCode', { email: L.email, code, prenom: L.prenom, nom: L.nom || '' }); await afterLogin(r.token); }
   catch (e) { L.err = e.message; L.busy = false; renderLogin(); }
+}
+const moisCour = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const pdcNum = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; };
+let PDCASK = false;
+function askPdc(tries) {
+  const me = S.data && S.data.me;
+  if (PDCASK || !me || !('pdc_le' in me) || (pdcNum(me.pdc) && me.pdc_le === moisCour())) return;
+  if (!$('#sheet').classList.contains('hidden') || FORM) { if ((tries || 0) < 20) setTimeout(() => askPdc((tries || 0) + 1), 3000); return; }
+  PDCASK = true;
+  openForm({ title: 'Ton poids de corps', saveLabel: 'Enregistrer', vals: { pdc: pdcNum(me.pdc) ? String(me.pdc).replace('.', ',') : '' }, fields: [{ k: 'pdc', type: 'text', label: 'Poids de corps (kg)', ph: 'kg', decimal: true, autofocus: true }],
+    onSave: async v => { const p = pdcNum(v.pdc); if (p < 30 || p > 300) { toast('Indique ton poids en kg'); return false; }
+      try { const r = await api('monPoids', { pdc: p }); me.pdc = r.pdc; me.pdc_le = r.pdc_le; } catch (e) { toast(e.offline ? 'Pas de connexion' : e.message); return false; }
+      LS.set('data', S.data); toast('Enregistré'); refresh(); } });
 }
 let NOMASK = false;
 function askNom() {
@@ -3191,19 +3204,24 @@ function vClassement(key) {
   let h = '';
   if (!C.length) return h + '<div class="empty">Le classement apparaîtra dès les premiers scores.</div>';
   key = key || LS.get('clKey', '');
-  const gen = key === '_gen' && C.length > 1;
-  const g = gen ? null : C.find(c => c.key === key) || C[0];
-  LS.set('clKey', gen ? '_gen' : g.key);
-  const chips = `<div class="chips wrap clgrid" data-keep="cl">${C.length > 1 ? `<button class="chip clgen ${gen ? 'on' : ''}" data-act="clKey" data-k="_gen">Général</button>` : ''}${C.map(c => `<button class="chip ${!gen && c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
-  if (gen) {
+  const hasPdc = C.some(c => c.rows.some(r => num(r.pdc) > 0));
+  // rapport au poids de corps : charge soulevée ÷ poids de corps (lest : poids de corps + lest)
+  const rat = (c, r) => { const p = num(r.pdc); if (!p) return 0; if (isFarm(c)) return num(r.poids) / p; if (c.type === 'charge') return num(r.score) / p; if (c.type === 'reps' && num(r.poids) > 0) return (p + num(r.poids)) / p; return 0; };
+  const pdcV = key === '_pdc' && hasPdc;
+  const gen = !pdcV && key === '_gen' && C.length > 1;
+  const g = gen || pdcV ? null : C.find(c => c.key === key) || C[0];
+  LS.set('clKey', gen ? '_gen' : pdcV ? '_pdc' : g.key);
+  const half = hasPdc && C.length > 1;
+  const chips = `<div class="chips wrap clgrid" data-keep="cl">${C.length > 1 ? `<button class="chip ${half ? '' : 'clgen'} ${gen ? 'on' : ''}" data-act="clKey" data-k="_gen">Général</button>` : ''}${hasPdc ? `<button class="chip ${half ? '' : 'clgen'} ${pdcV ? 'on' : ''}" data-act="clKey" data-k="_pdc">Poids de corps</button>` : ''}${C.map(c => `<button class="chip ${g && c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
+  if (gen || pdcV) {
     // score de chaque personne = moyenne de ses perfs en % du meilleur, exercice par exercice
     const P = {};
-    C.forEach(c => { const lest = c.type === 'reps', v = r => c.type === 'charge' && !isFarm(c) ? num(r.score) : num(r.poids), rows = c.rows.filter(r => v(r) > 0), best = Math.max(0, ...rows.map(v)); if (!best) return;
+    C.forEach(c => { const v = pdcV ? r => rat(c, r) : r => c.type === 'charge' && !isFarm(c) ? num(r.score) : num(r.poids), rows = c.rows.filter(r => v(r) > 0), best = Math.max(0, ...rows.map(v)); if (!best) return;
       rows.forEach(r => { const o = P[r.prenom] || (P[r.prenom] = { prenom: r.prenom, moi: r.moi, s: [] }); if (r.moi) o.moi = true; o.s.push(v(r) / best * 100); }); });
     const nEx = C.length, need = 1;
     const L = Object.values(P).filter(o => o.s.length >= need).map(o => Object.assign(o, { m: o.s.reduce((a, b) => a + b, 0) / o.s.length })).sort((a, b) => b.m - a.m || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
     const rk = L.map(o => L.findIndex(x => Math.round(x.m) === Math.round(o.m)) + 1);
-    return h + chips + `<div class="rkhead">Score moyen</div>` + (L.length ? L.map((o, i) => `<div class="rank rkc ${o.moi ? 'me' : ''}"><div class="pos">${rk[i]}</div><div class="who">${esc(o.prenom)}</div><small>moyenne sur ${o.s.length} exo${o.s.length > 1 ? 's' : ''}</small><div class="rmv">${Math.round(o.m)} %</div></div>`).join('') : `<div class="empty">Il faut des perfs sur au moins ${need} exercices.</div>`);
+    return h + chips + `<div class="rkhead">Score moyen</div>` + (L.length ? L.map((o, i) => `<div class="rank rkc ${o.moi ? 'me' : ''}"><div class="pos">${rk[i]}</div><div class="who">${esc(o.prenom)}</div><small>moyenne sur ${o.s.length} exo${o.s.length > 1 ? 's' : ''}</small><div class="rmv">${Math.round(o.m)} %${hasPdc ? '<small class="rpdc" style="visibility:hidden">0</small>' : ''}</div></div>`).join('') : `<div class="empty">Il faut des perfs sur au moins ${need} exercices.</div>`);
   }
   const farm = isFarm(g), val = r => farm ? num(r.poids) * 1000 + num(r.reps) : g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.poids) * 1000 + num(r.reps);
   const lestG = g.type === 'reps' && g.rows.some(r => num(r.poids) > 0);
@@ -3211,10 +3229,11 @@ function vClassement(key) {
   const rk = sorted.map((r, i) => sorted.findIndex(o => Math.abs(val(o) - val(r)) < 1e-9) + 1);
   const rows = sorted.map((r, i0) => { const i = rk[i0] - 1;
     const lest = g.type === 'reps' && num(r.poids) > 0;
+    const rr = hasPdc ? rat(g, r) : 0, rtag = hasPdc && (g.type === 'charge' || lestG || farm) ? `<small class="rpdc" style="${rr ? '' : 'visibility:hidden'}">${rr ? rr.toFixed(2).replace('.', ',') : '0'} × PDC</small>` : '';
     const main = farm ? fmtKg(num(r.poids)) + ' kg' : g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : lest ? fmtKg(num(r.poids)) + ' kg' : num(r.reps) + ' reps';
     const small = farm ? `× ${num(r.reps)}` : g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : lest ? `× ${num(r.reps)} reps` : g.type === 'reps' ? 'Sans lest' : '';
     const em = isCoach() ? perfEmail(r) : '';
-    return `<div class="rank rkc ${r.moi ? 'me' : ''}" ${em ? `data-act="perfEdit" data-e="${esc(em)}" data-k="${esc(g.key)}" style="cursor:pointer"` : ''}><div class="pos">${i + 1}</div><div class="who">${esc(r.prenom)}</div>${small ? `<small>${esc(small)}</small>` : ''}<div class="rmv">${esc(main)}</div></div>`;
+    return `<div class="rank rkc ${r.moi ? 'me' : ''}" ${em ? `data-act="perfEdit" data-e="${esc(em)}" data-k="${esc(g.key)}" style="cursor:pointer"` : ''}><div class="pos">${i + 1}</div><div class="who">${esc(r.prenom)}</div>${small ? `<small>${esc(small)}</small>` : ''}<div class="rmv">${esc(main)}${rtag}</div></div>`;
   }).join('');
   const lab = farm ? 'Charge la plus lourde' : g.type === 'charge' ? '1RM estimé' : lestG ? 'Lest le plus lourd' : '';
   return h + chips + (lab ? `<div class="rkhead">${lab}</div>` : '') + rows;
@@ -3463,7 +3482,7 @@ function vEleves() {
   S.viewing = null;
   const ed = EDIT === 'eleves';
   const E = (S.data.eleves || []).slice().sort((a, b) => (a.role === 'coach' ? -1 : b.role === 'coach' ? 1 : 0) || (a.actif === b.actif ? 0 : a.actif === 'oui' ? -1 : 1) || a.prenom.localeCompare(b.prenom, 'fr'));
-  const row = e => `<div class="erow"><div class="grow"><div class="t">${esc((e.prenom + ' ' + (e.nom || '')).trim())} ${e.role === 'coach' ? '<span class="badge acc">Coach</span>' : e.actif !== 'oui' ? '<span class="badge">Désactivé</span>' : ''}</div><div class="m">${esc(e.email)} · ${e.nb || 0} séries</div></div>${ed ? '' : '<div class="chev">›</div>'}</div>`;
+  const row = e => `<div class="erow"><div class="grow"><div class="t">${esc((e.prenom + ' ' + (e.nom || '')).trim())} ${e.role === 'coach' ? '<span class="badge acc">Coach</span>' : e.actif !== 'oui' ? '<span class="badge">Désactivé</span>' : ''}</div><div class="m">${esc(e.email)} · ${e.nb || 0} séries${pdcNum(e.pdc) ? ' · ' + fmtKg(pdcNum(e.pdc)) + ' kg' : ''}</div></div>${ed ? '' : '<div class="chev">›</div>'}</div>`;
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('eleves'))}</h1><button class="plus" data-act="eleveForm" aria-label="Ajouter un élève">+</button></div>
     <div class="sub">${E.filter(e => e.actif === 'oui').length} actifs</div>
     ${E.map(e => ed
@@ -3488,18 +3507,19 @@ function eleveForm(email) {
         LS.set('data', S.data); render(); toast(prenom + ' ajouté'); haptic();
       } });
   }
-  const fields = [{ k: 'prenom', type: 'text', label: 'Prénom' }, { k: 'nom', type: 'text', label: 'Nom' }, { k: 'email', type: 'text', label: 'Email', ro: true }];
+  const fields = [{ k: 'prenom', type: 'text', label: 'Prénom' }, { k: 'nom', type: 'text', label: 'Nom' }].concat('pdc' in e ? [{ k: 'pdc', type: 'text', label: 'Poids de corps (kg)', ph: 'kg', decimal: true }] : []).concat([{ k: 'email', type: 'text', label: 'Email', ro: true }]);
   if (e.role !== 'coach') fields.push({ k: 'actif', type: 'toggle', label: 'Peut se connecter' });
-  openForm({ title: e.prenom, vals: { prenom: e.prenom, nom: e.nom || '', email: e.email, actif: e.actif === 'oui' }, fields,
+  openForm({ title: e.prenom, vals: { prenom: e.prenom, nom: e.nom || '', pdc: pdcNum(e.pdc) ? String(e.pdc).replace('.', ',') : '', email: e.email, actif: e.actif === 'oui' }, fields,
     onSave: async v => {
       const data = { email: e.email };
       if (String(v.prenom || '').trim() && v.prenom.trim() !== e.prenom) data.prenom = v.prenom.trim();
       if (String(v.nom || '').trim() !== (e.nom || '')) data.nom = String(v.nom || '').trim();
+      if ('pdc' in e && pdcNum(v.pdc) !== pdcNum(e.pdc)) { const p = pdcNum(v.pdc); if (p && (p < 30 || p > 300)) { toast('Poids de corps en kg'); return false; } data.pdc = p || ''; }
       if (e.role !== 'coach' && v.actif !== (e.actif === 'oui')) data.actif = v.actif;
       if (Object.keys(data).length === 1) return;
       try { await api('modifierEleve', data); }
       catch (err) { toast(err.offline ? 'Pas de connexion' : err.message); return false; }
-      if (data.prenom) e.prenom = data.prenom; if (data.nom !== undefined) e.nom = data.nom; if (data.actif !== undefined) e.actif = data.actif ? 'oui' : 'non';
+      if (data.prenom) e.prenom = data.prenom; if (data.nom !== undefined) e.nom = data.nom; if (data.pdc !== undefined) { e.pdc = data.pdc ? String(Math.round(data.pdc * 10) / 10) : ''; if (S.data.me && S.data.me.email === e.email) S.data.me.pdc = e.pdc; } if (data.actif !== undefined) e.actif = data.actif ? 'oui' : 'non';
       LS.set('data', S.data); render(); scheduleRefresh();
     },
     extra: [{ label: 'Voir ses progrès', fn: () => { closeForm(); EDIT = null; location.hash = '#/eleve/' + encodeURIComponent(e.email); } }] });
@@ -3899,7 +3919,7 @@ const Demo = {
     const email = String(token || '').replace(/^demo:/, '');
     const e = db.eleves.find(x => x.email === email && x.actif === 'oui');
     if (!e) throw this.err('Session expirée, reconnecte-toi.', 'AUTH');
-    return { email, prenom: e.prenom, role: e.role === 'coach' ? 'coach' : 'eleve' };
+    return { email, prenom: e.prenom, role: e.role === 'coach' ? 'coach' : 'eleve', pdc: e.pdc || '', pdc_le: e.pdc_le || '' };
   },
   route({ action, data, token }) {
     const db = this.db();
@@ -3972,10 +3992,11 @@ const Demo = {
       }
       case 'modifierEleve': {
         need(); const ex = db.eleves.find(e => e.email === data.email); if (!ex) throw this.err('Élève introuvable.');
-        if (data.prenom) ex.prenom = data.prenom; if (data.nom !== undefined) ex.nom = data.nom;
+        if (data.prenom) ex.prenom = data.prenom; if (data.nom !== undefined) ex.nom = data.nom; if (data.pdc !== undefined) ex.pdc = data.pdc ? String(Math.round(num(data.pdc) * 10) / 10) : '';
         if (data.actif !== undefined) { if (ex.email === me.email) throw this.err('Tu ne peux pas te désactiver toi-même.'); ex.actif = data.actif ? 'oui' : 'non'; }
         this.save(db); return {};
       }
+      case 'monPoids': { const ex = db.eleves.find(e => e.email === me.email), p = String(Math.round(num(data.pdc) * 10) / 10), le = moisCour(); if (ex) { ex.pdc = p; ex.pdc_le = le; } this.save(db); return { pdc: p, pdc_le: le }; }
       case 'monNom': { const ex = db.eleves.find(e => e.email === me.email); if (ex) ex.nom = data.nom; this.save(db); return { nom: data.nom }; }
       case 'resultatsEleve': need(); return { results: db.resultats.filter(r => r.email === data.email) };
     }
@@ -3983,7 +4004,7 @@ const Demo = {
   }
 };
 function demoClassement(tous, eleves, monEmail) {
-  const actifs = {}; eleves.forEach(e => { if (e.actif === 'oui') actifs[e.email] = e.prenom; });
+  const actifs = {}, pdcs = {}; eleves.forEach(e => { if (e.actif === 'oui') { actifs[e.email] = e.prenom; pdcs[e.email] = num(e.pdc); } });
   const G = {};
   tous.forEach(r => {
     if (!(r.email in actifs)) return; const k = keyOf(r.exercice); if (!k) return;
@@ -3992,17 +4013,17 @@ function demoClassement(tous, eleves, monEmail) {
   });
   return Object.values(G).map(g => {
     const best = {};
-    g.l.forEach(r => { if (r.type !== g.type) return; const s = scoreOf(r, g.type); if (s <= 0) return; if (!best[r.email] || s > best[r.email].score) best[r.email] = { email: r.email, prenom: actifs[r.email], moi: r.email === monEmail, score: Math.round(s * 10) / 10, poids: r.poids, reps: r.reps, duree: r.duree, date: r.date }; });
+    g.l.forEach(r => { if (r.type !== g.type) return; const s = scoreOf(r, g.type); if (s <= 0) return; if (!best[r.email] || s > best[r.email].score) best[r.email] = { email: r.email, pdc: pdcs[r.email] || 0, prenom: actifs[r.email], moi: r.email === monEmail, score: Math.round(s * 10) / 10, poids: r.poids, reps: r.reps, duree: r.duree, date: r.date }; });
     return { key: g.key, nom: g.nom, type: g.type, rows: Object.values(best).sort((a, b) => b.score - a.score) };
   }).filter(g => g.rows.length).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 }
 function demoSeed() {
   const eleves = [
-    { email: 'coach@demo.fr', prenom: 'Saïkou', role: 'coach', actif: 'oui' },
-    { email: 'yanis@demo.fr', prenom: 'Yanis', role: 'eleve', actif: 'oui' },
-    { email: 'ines@demo.fr', prenom: 'Inès', role: 'eleve', actif: 'oui' },
-    { email: 'moussa@demo.fr', prenom: 'Moussa', role: 'eleve', actif: 'oui' },
-    { email: 'leo@demo.fr', prenom: 'Léo', role: 'eleve', actif: 'oui' }
+    { email: 'coach@demo.fr', prenom: 'Saïkou', role: 'coach', actif: 'oui', pdc: '84', pdc_le: '' },
+    { email: 'yanis@demo.fr', prenom: 'Yanis', role: 'eleve', actif: 'oui', pdc: '66', pdc_le: '' },
+    { email: 'ines@demo.fr', prenom: 'Inès', role: 'eleve', actif: 'oui', pdc: '58', pdc_le: '' },
+    { email: 'moussa@demo.fr', prenom: 'Moussa', role: 'eleve', actif: 'oui', pdc: '102', pdc_le: '' },
+    { email: 'leo@demo.fr', prenom: 'Léo', role: 'eleve', actif: 'oui', pdc: '', pdc_le: '' }
   ];
   const base = { 'coach@demo.fr': [85, 110, 12, 90], 'yanis@demo.fr': [70, 95, 9, 70], 'ines@demo.fr': [40, 60, 5, 80], 'moussa@demo.fr': [80, 105, 11, 75], 'leo@demo.fr': [60, 80, 7, 55] };
   const T = [['Développé couché', 'charge', 4, '6', '', 120, 'Omoplates serrées, pieds ancrés'], ['Squat', 'charge', 4, '5', '', 150, ''], ['Tractions', 'reps', 3, 'max', '', 90, 'Amplitude complète'], ['Gainage', 'temps', 3, '60', '', 60, '']];

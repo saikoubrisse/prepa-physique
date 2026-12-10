@@ -21,7 +21,7 @@ const DUREE_CONNEXION_JOURS = 180; // un élève reste connecté 6 mois
 const DUREE_CODE_MIN = 15;         // un code email est valable 15 minutes
 
 const TABLES = {
-  Eleves:     ['email', 'prenom', 'role', 'actif', 'ajoute_le', 'nom'],
+  Eleves:     ['email', 'prenom', 'role', 'actif', 'ajoute_le', 'nom', 'pdc', 'pdc_le'],
   Seances:    ['id', 'date', 'titre', 'notes', 'publiee', 'maj_le', 'modele_id', 'cycle', 'heure', 'auteur'],
   Exercices:  ['id', 'seance_id', 'ordre', 'nom', 'type', 'series', 'reps', 'charge', 'repos', 'notes', 'muscles', 'cycle', 'materiel', 'circuit', 'alts'],
   Bibliotheque: ['cle', 'valeur'],
@@ -104,6 +104,7 @@ function router(req) {
     case 'modifierEleve':     exigerCoach(moi); return modifierEleve(moi, d);
     case 'rejoindre':         return rejoindre(moi, d.seance_id);
     case 'monNom':            return monNom(moi, d.nom);
+    case 'monPoids':          return monPoids(moi, d.pdc);
     case 'retirerParticipant': exigerCoach(moi); return retirerParticipant(d.seance_id, d.email);
     case 'enregistrerBiblio': exigerCoach(moi); return enregistrerBiblio(d.cle, d.valeur);
     case 'proposerExo':       return proposerExo(moi, d.exo);
@@ -166,6 +167,15 @@ function monNom(moi, nom) {
   finally { lock.releaseLock(); }
 }
 
+function poidsCorps(v) { const n = nombre(v, 0, 300); return n >= 30 ? String(Math.round(n * 10) / 10) : ''; }
+function monPoids(moi, pdc) {
+  const p = poidsCorps(pdc); if (!p) throw new Error('Indique ton poids de corps en kg.');
+  const le = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM');
+  const lock = verrou();
+  try { const ex = lire('Eleves').find(function (r) { return r.email === moi.email; }); if (ex) { ex.pdc = p; ex.pdc_le = le; majLigne('Eleves', ex._ligne, ex); } return { pdc: p, pdc_le: le }; }
+  finally { lock.releaseLock(); }
+}
+
 function verifierCode(email, code, prenom, nom) {
   email = norm(email);
   code = String(code || '').replace(/\D/g, '');
@@ -206,7 +216,7 @@ function utilisateur(token) {
   }
   const el = lire('Eleves').find(function (r) { return r.email === email; });
   if (!el || el.actif !== 'oui') throw erreurAuth('Ton accès a été désactivé.');
-  return { email: email, prenom: el.prenom, nom: el.nom || '', role: el.role === 'coach' ? 'coach' : 'eleve' };
+  return { email: email, prenom: el.prenom, nom: el.nom || '', role: el.role === 'coach' ? 'coach' : 'eleve', pdc: el.pdc || '', pdc_le: el.pdc_le || '' };
 }
 
 function deconnexion(token) {
@@ -350,7 +360,7 @@ function charger(moi) {
   if (coach) {
     const compte = {};
     tous.forEach(function (r) { compte[r.email] = (compte[r.email] || 0) + 1; });
-    res.eleves = eleves.map(function (e) { return { email: e.email, prenom: e.prenom, nom: e.nom || '', role: e.role, actif: e.actif, nb: compte[e.email] || 0 }; });
+    res.eleves = eleves.map(function (e) { return { email: e.email, prenom: e.prenom, nom: e.nom || '', role: e.role, actif: e.actif, nb: compte[e.email] || 0, pdc: e.pdc || '', pdc_le: e.pdc_le || '' }; });
   }
   return res;
 }
@@ -363,8 +373,8 @@ function score(r, type) {
 }
 
 function classement(tous, eleves, monEmail, estCoach) {
-  const actifs = {};
-  eleves.forEach(function (e) { if (e.actif === 'oui') actifs[e.email] = nomComplet(e); });
+  const actifs = {}, pdcs = {};
+  eleves.forEach(function (e) { if (e.actif === 'oui') { actifs[e.email] = nomComplet(e); pdcs[e.email] = Number(e.pdc) || 0; } });
   const groupes = {};
   tous.forEach(function (r) {
     if (!(r.email in actifs)) return;
@@ -381,7 +391,7 @@ function classement(tous, eleves, monEmail, estCoach) {
       const s = score(r, g.type);
       if (s <= 0) return;
       if (!best[r.email] || s > best[r.email].score) {
-        best[r.email] = { prenom: actifs[r.email], moi: r.email === monEmail, score: Math.round(s * 10) / 10, poids: r.poids, reps: r.reps, duree: r.duree, date: r.date };
+        best[r.email] = { prenom: actifs[r.email], moi: r.email === monEmail, score: Math.round(s * 10) / 10, poids: r.poids, reps: r.reps, duree: r.duree, date: r.date, pdc: pdcs[r.email] || 0 };
         if (estCoach) best[r.email].email = r.email;
       }
     });
@@ -521,6 +531,7 @@ function modifierEleve(moi, d) {
     if (!ex) throw new Error('Élève introuvable.');
     if (d.prenom !== undefined && txt(d.prenom, 40)) ex.prenom = txt(d.prenom, 40);
     if (d.nom !== undefined) ex.nom = txt(d.nom, 40);
+    if (d.pdc !== undefined) ex.pdc = poidsCorps(d.pdc);
     if (d.actif !== undefined) {
       if (email === moi.email) throw new Error('Tu ne peux pas te désactiver toi-même.');
       ex.actif = d.actif ? 'oui' : 'non';

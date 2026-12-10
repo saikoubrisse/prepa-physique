@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-179';
+const APP_V = '2026-12-10-180';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -627,7 +627,7 @@ function audioRun(on) { const was = AUDRUN; AUDRUN = !!on; if (on && !was) unloc
 const SEL = {}; let SELU = false;
 function unlockEls() {
   if (SELU) return; SELU = true;
-  ['bell', 'end', 'clapper'].forEach(k => { try { const a = new Audio('sons/' + k + '.mp3'); a.preload = 'auto'; a.setAttribute('playsinline', ''); a.muted = true; const p = a.play(); if (p) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); else a.muted = false; SEL[k] = a; } catch (e) {} });
+  ['bell', 'end', 'clapper'].forEach(k => { try { const a = new Audio('sons/' + k + '.mp3?v=' + APP_V); a.preload = 'auto'; a.setAttribute('playsinline', ''); a.muted = true; const p = a.play(); if (p) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); else a.muted = false; SEL[k] = a; } catch (e) {} });
 }
 function playEl(k) { const a = SEL[k]; if (!a) return false; try { a.muted = false; a.currentTime = 0; const p = a.play(); if (p) p.catch(() => {}); return true; } catch (e) { return false; } }
 function beep(freq, dur, vol) {
@@ -669,7 +669,7 @@ function bell(delay, vol) {
 const SND = {}; let SNDL = false;
 function loadSounds() {
   if (SNDL || !AC) return; SNDL = true;
-  ['bell', 'end', 'clapper'].forEach(k => fetch('sons/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { SND[k] = buf; }).catch(() => { SNDL = false; }));
+  ['bell', 'end', 'clapper'].forEach(k => fetch('sons/' + k + '.mp3?v=' + APP_V).then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { SND[k] = buf; }).catch(() => { SNDL = false; }));
 }
 function playSnd(k, vol) {
   if (AC && AC.state !== 'running' && AC.state !== 'closed') { try { AC.resume().catch(() => {}); } catch (e) {} }

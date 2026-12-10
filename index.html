@@ -90,7 +90,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .rhub{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--bg);border:4px solid #f2f4f7;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .rres{height:76px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:24px;font-weight:900;color:var(--acc);line-height:1.15;letter-spacing:-.3px;padding:0 8px}
 .rres.on{animation:rpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes rpop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
-.tcfoot .rsub{display:flex;gap:10px}.tcfoot .rsub .btn{flex:1}
+.tcfoot .rsub{display:flex;gap:10px}.tcfoot .rsub .btn{flex:1}.tcfoot .rsub .btn.big{white-space:nowrap;padding-left:8px;padding-right:8px;font-size:20px;line-height:32.2px}
 .rchead{display:flex;align-items:center;gap:10px;margin:4px 0 14px}.rctitle{flex:1;font-size:24px;font-weight:900;color:var(--acc);line-height:1.15}.redit2{flex:none;width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--mute);display:grid;place-items:center;cursor:pointer}.rchead .btn.rcback{flex:none;width:auto;margin:0;padding:10px 16px;font-size:15px;border-radius:12px}
 .rdur{margin-bottom:12px}.rdur button{font-size:13px;padding:10px 2px}
 .rgen{padding:2px 18px}.rgcombo{font-size:13px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.06em;padding:12px 0 2px}
@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-201';
+const APP_V = '2026-12-10-202';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2877,7 +2877,7 @@ function vRoueWheel() {
   return `<div class="rstage"><div class="rwrap" ${ROUE.spin ? '' : 'data-act="roueSpin"'}>${wheelSvg(roueSegs(L), resX ? ROUE.win : null)}<div class="rptr"></div><div class="rhub"></div></div>
     ${isCoach() ? '<a class="redit" href="#/roue" aria-label="Modifier la roue"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>' : ''}</div>
     <div class="rres ${resX ? 'on' : ''}">${resX ? `<span>${esc(resX.nom)}</span>` : ''}</div>
-    <div class="tcfoot"><div class="rsub">${resX ? `<button class="btn ghost big" data-act="roueSpin">Relancer</button>${resX.mode === 'libre' ? '' : '<button class="btn big" data-act="roueGo">Continuer</button>'}` : `<button class="btn big" data-act="roueSpin" ${ROUE.spin ? 'disabled style="opacity:.5"' : ''}>Lancer la roue</button>`}</div></div><div class="tcspace"></div>`;
+    <div class="tcfoot"><div class="rsub">${resX ? `<button class="btn ghost big" data-act="roueSpin">Relancer</button>${resX.mode === 'libre' ? '' : '<button class="btn big" data-act="roueGo">Continuer</button>'}` : `<button class="btn ghost big" data-act="roueChoose" ${ROUE.spin ? 'disabled style="opacity:.5"' : ''}>Choisir</button><button class="btn big" data-act="roueSpin" ${ROUE.spin ? 'disabled style="opacity:.5"' : ''}>Lancer la roue</button>`}</div></div><div class="tcspace"></div>`;
 }
 function vRoueCfg(tf, row) {
   const a = ROUE.act, g = ROUE.gen || { exos: [] };
@@ -3624,6 +3624,11 @@ const ACT = {
   tcKind: el => { TC.kind = el.dataset.k; saveTC(); render(); },
   tcCycle: el => { TC.cycle = num(el.dataset.d); saveTC(); render(); haptic(); },
   roueSpin: () => roueSpin(),
+  roueChoose: () => { if (ROUE.spin) return; const L = roueList(); if (!L.length) return;
+    openChoice('Choisir', L.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(x => ({ label: x.nom, fn: () => {
+      const segs = roueSegs(L), pi = segs.findIndex(sg => sg.x.id === x.id); if (pi < 0) return; const sg = segs[pi];
+      ROUE.rot = ((-(sg.a0 + sg.a1) / 2) % 360 + 360) % 360; ROUE.res = x.id; ROUE.win = pi;
+      if (x.mode === 'libre') render(); else ACT.roueGo(); } }))); },
   roueGo: () => { const x = roueList().find(a => a.id === ROUE.res); if (!x || x.mode === 'libre') return; ROUE.act = x; ROUE.step = 'cfg'; ROUE.gen = null;
     const last = (LS.get('roueLast', {}) || {})[x.id];
     if (x.mode === 'unique') TC.fx_w = num(x.w) || 1200;

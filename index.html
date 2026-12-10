@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-191';
+const APP_V = '2026-12-10-192';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1232,11 +1232,10 @@ function itemQuick(it, o) {
       { k: 'poids', type: 'step', label: v => v.materiel === 'lest' || v.materiel === 'harnais' ? 'Lest' : 'Poids total', step: 2.5, unit: 'kg', when: v => v.materiel !== 'aucun' },
       { k: '_pl', type: 'calc', fn: v => plates({ nom: it.nom, materiel: v.materiel }, v.poids), when: v => v.materiel !== 'aucun' },
       { k: 'reps', type: 'step', label: ctT ? 'Répétitions (objectif, facultatif)' : 'Répétitions', step: 1, min: 0, unit: 'reps', when: v => !(v.materiel === 'aucun' && v.mesure === 'temps') },
-      { k: 'duree', type: 'step', label: 'Durée visée (0 = le plus longtemps possible)', step: 5, min: 0, time: true, when: v => v.materiel === 'aucun' && v.mesure === 'temps' && !ctT }
     ]).concat(C || o.noFacon ? [] : o.facon ? FACON_FIELDS.filter(f => f.k !== 'facon') : FACON_FIELDS),
     onSave: v => {
       v.nopoids = v.materiel === 'aucun'; const T = v.nopoids && v.mesure === 'temps';
-      if (T) { it.type = 'temps'; it.reps = num(v.duree) ? String(v.duree) : ''; it.charge = ''; it.materiel = 'aucun'; }
+      if (T) { it.type = 'temps'; it.reps = C && C.mode === 'temps' ? it.reps : ''; it.charge = ''; it.materiel = 'aucun'; }
       else { it.type = v.nopoids ? 'reps' : (v.materiel === 'lest' ? 'reps' : 'charge'); it.charge = v.nopoids ? '' : String(v.poids || ''); it.reps = String(Math.max(0, Math.round(v.reps))); it.materiel = v.nopoids ? 'aucun' : v.materiel; }
       if (o.noFacon) { if (C && C.mode === 'temps' && !T && !num(v.reps)) it.reps = ''; } else if (C) { if (C.mode === 'temps' && !T && !num(v.reps)) it.reps = ''; setCirc([it], C); } else applyFacon(it, v);
       delete it.formatId; haptic(); if (o.onSave) o.onSave(it);
@@ -2202,8 +2201,7 @@ function itemForm(x, o) {
       { k: 'type', type: 'chips', label: 'Type', opts: [['charge', 'Avec charge'], ['reps', 'Poids du corps']] },
       { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => v.type !== 'temps' }
     ].concat(o.libre ? [] : [
-      { k: 'reps', type: 'text', label: 'Répétitions', ph: '5 ou max', when: v => v.type !== 'temps' },
-      { k: 'duree', type: 'step', label: 'Durée par série', step: 15, min: 0, time: true, when: v => v.type === 'temps' }
+      { k: 'reps', type: 'text', label: 'Répétitions', ph: '5 ou max', when: v => v.type !== 'temps' }
     ].concat(FACON_FIELDS)).concat(o.libre ? [] : [
       { k: 'charge', type: 'text', label: v => v.type === 'reps' ? 'Lest conseillé (optionnel)' : 'Charge conseillée (optionnel)', ph: 'ex. 60 ou 70% du max', when: v => v.type !== 'temps' },
       { k: 'notes', type: 'text', label: 'Consigne (optionnel)', ph: 'ex. descente lente 3 s' },
@@ -2212,7 +2210,7 @@ function itemForm(x, o) {
     onSave: v => {
       const nom = String(v.nom || '').trim();
       if (!nom) { toast('Donne un nom à l’exercice'); return false; }
-      Object.assign(x, { nom, type: v.type, reps: v.type === 'temps' ? String(v.duree || '') : String(v.reps || ''), charge: v.type === 'temps' ? '' : (v.charge || ''), notes: v.notes || '', muscles: v.muscles || [], materiel: v.materiel });
+      Object.assign(x, { nom, type: v.type, reps: v.type === 'temps' ? '' : String(v.reps || ''), charge: v.type === 'temps' ? '' : (v.charge || ''), notes: v.notes || '', muscles: v.muscles || [], materiel: v.materiel });
       delete x.formatId;
       if (!o.libre) applyFacon(x, v);
       if (W && W.eid === x.id) W = null;

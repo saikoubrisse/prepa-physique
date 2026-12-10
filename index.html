@@ -1144,7 +1144,7 @@ function openFormatPicker(item, after, extra) {
     .concat(isCoach() ? [{ label: '＋ Nouveau format', fn: () => formatForm(null, f => { applyFormat(item, f); after(); }) }] : [])
     .concat(extra || []));
 }
-const EXFMT = () => ['solo', 'bsim', 'balt'].map(k => [k, lbl('fx_' + k)]), EXMIT = () => ['avec', 'sans'].map(k => [k, lbl('mi_' + k)]), EXQUAL = () => ['force', 'explo'].map(k => [k, lbl('qu_' + k)]);
+const EXFMT = () => ['solo', 'bsim', 'balt'].map(k => [k, lbl('fx_' + k)]), EXQUAL = () => ['force', 'explo'].map(k => [k, lbl('qu_' + k)]);
 const MATS = [['barre', 'Barre'], ['trapbar', 'Trap bar'], ['halteres', 'Haltères'], ['kettlebell', 'Kettlebell'], ['lest', 'Ceinture de lest'], ['harnais', 'Harnais de cou'], ['aucun', 'Rien']];
 const MAT_DEF = { 'extension de cou au harnais': 'harnais', 'flexion de cou au harnais': 'harnais', 'flexion laterale de cou au harnais': 'harnais', 'rotation de cou au harnais': 'harnais', 'isometrie de cou au harnais': 'harnais', 'shrugs avec harnais de cou': 'harnais', 'developpe couche': 'barre', 'squat': 'barre', 'zercher squat': 'barre', 'souleve de terre': 'barre', 'developpe militaire': 'barre', 'rowing barre': 'barre', 'hip thrust': 'barre',
   'power snatch': 'barre', 'deadlift': 'barre', 'bench press': 'barre', 'souleve de terre trap bar': 'trapbar', 'deadlift trap bar': 'trapbar', 'farmer walk (trap bar)': 'trapbar', 'fentes': 'barre', 'fentes bulgares': 'halteres', 'curl biceps': 'halteres', 'kettlebell swing': 'kettlebell', 'extension triceps': 'halteres', 'tractions': 'lest', 'dips': 'lest', 'muscle-up': 'lest' };
@@ -2770,18 +2770,18 @@ function roueSpin() {
   requestAnimationFrame(step);
 }
 const rShuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const fmtOfE = e => e.fmt && e.fmt.length ? e.fmt : ['solo'], mitOfE = e => e.mit && e.mit.length ? e.mit : ['sans'];
+const fmtOfE = e => e.fmt && e.fmt.length ? e.fmt : ['solo'];
 function rouePool() {
   const a = ROUE.act, E = biblio().exercices, g = ROUE.gen || {};
   if (a.src === 'balt') return E.filter(e => catsOf(e).includes('combat') && fmtOfE(e).includes('balt')).map(e => e.nom);
   if (a.src === 'cf') return E.filter(e => catsOf(e).includes('crossfit')).map(e => e.nom);
   if (a.src !== 'mma' || !g.combo) return [];
-  return E.filter(e => catsOf(e).includes('combat') && fmtOfE(e).includes(g.combo.f) && mitOfE(e).includes(g.combo.m)).map(e => e.nom);
+  return E.filter(e => catsOf(e).includes('combat') && fmtOfE(e).includes(g.combo.f)).map(e => e.nom);
 }
 function roueCombos() {
   const M = biblio().exercices.filter(e => catsOf(e).includes('combat')), C = [];
-  [['solo', lbl('fx_solo')], ['bsim', lbl('fx_bsim')]].forEach(f => EXMIT().forEach(m => {
-    const n = M.filter(e => fmtOfE(e).includes(f[0]) && mitOfE(e).includes(m[0])).length; if (n) C.push({ f: f[0], m: m[0], lab: f[1] + ' · ' + m[1], n }); }));
+  [['solo', lbl('fx_solo')], ['bsim', lbl('fx_bsim')]].forEach(f => {
+    const n = M.filter(e => fmtOfE(e).includes(f[0])).length; if (n) C.push({ f: f[0], lab: f[1], n }); });
   return C;
 }
 function rouePick(pool, n, keep) {
@@ -3271,7 +3271,6 @@ function libExoForm(id, after, prop) {
       { k: 'mesure', type: 'chips', label: 'Compté en', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => (v.tops || []).length && effType(v) !== 'charge' },
       { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => (v.tops || []).length && effType(v) === 'charge' },
       { k: 'fmt', type: 'multi', label: 'Format', opts: EXFMT(), when: v => (v.cats || []).includes('combat') },
-      { k: 'mit', type: 'multi', label: 'Mitaines', opts: EXMIT(), when: v => (v.cats || []).includes('combat') },
       { k: 'qual', type: 'multi', label: 'Qualités', opts: EXQUAL(), when: v => (v.tops || []).includes('muscu') },
       { k: 'barre', type: 'toggle', label: 'Besoin d’une barre ou d’anneaux', when: v => (v.tops || []).length && effType(v) !== 'charge' },
       { k: '_bp', type: 'bodyprev', when: v => (v.tops || []).length }, { k: 'muscles', type: 'multi', label: 'Muscles travaillés', opts: MUSCLES, when: v => (v.tops || []).length }, { k: 'full', type: 'toggle', label: 'Corps entier', when: v => (v.tops || []).length }],
@@ -3284,7 +3283,7 @@ function libExoForm(id, after, prop) {
       const cs0 = T.flatMap(t => { const subs = catSubs(t).map(c => c.id), sel = (v.cats || []).filter(c => subs.includes(c)); return subs.length ? (sel.length ? sel : [ty !== 'charge' && subs.includes('sanspoids') ? 'sanspoids' : ty === 'charge' && subs.includes('avecpoids') ? 'avecpoids' : subs[0]]) : [t]; });
       const cs = cs0.length ? cs0 : ['avecpoids'];
       const o = Object.assign(e || { id: prop ? prop.exo.id || uid() : uid() }, { nom, type: ty, cats: cs, cat: cs[0], full: !!v.full, muscles: v.muscles || [], formatId: '', materiel: ET === 'charge' ? v.materiel : 'aucun' });
-      if (cs.includes('combat')) { o.fmt = (v.fmt || []).length ? v.fmt.slice() : ['solo']; o.mit = (v.mit || []).length ? v.mit.slice() : ['sans']; } else { delete o.fmt; delete o.mit; }
+      if (cs.includes('combat')) { o.fmt = (v.fmt || []).length ? v.fmt.slice() : ['solo']; } else delete o.fmt; delete o.mit;
       if ((v.qual || []).length) o.qual = v.qual.slice(); else delete o.qual;
       if (ty !== 'charge' && v.barre) o.barre = true; else delete o.barre;
       if (!coach) { const pr = { id: uid(), par: S.data.me.email, prenom: S.data.me.prenom, le: new Date().toISOString(), exo: o }; b.propositions = (b.propositions || []).concat([pr]); LS.set('data', S.data); sendOut('proposerExo', { exo: JSON.stringify(o) }, 'p:' + pr.id); haptic(); toast('Envoyé au coach'); render(); return; }
@@ -3316,7 +3315,7 @@ function vCats() {
     `;
 }
 function tagLabelsHtml() {
-  const G = [['Format', ['fx_solo', 'fx_bsim', 'fx_balt']], ['Mitaines', ['mi_avec', 'mi_sans']], ['Qualités', ['qu_force', 'qu_explo']]];
+  const G = [['Format', ['fx_solo', 'fx_bsim', 'fx_balt']], ['Qualités', ['qu_force', 'qu_explo']]];
   return '<h3>Étiquettes</h3>' + G.map(([t, ks]) => `<div class="card tccard" style="padding:4px 16px;margin-bottom:10px"><div class="m" style="padding:10px 0 2px;font-weight:800">${t}</div>${ks.map(k => `<button class="lrow rerow" data-act="lblEdit" data-k2="${k}" style="background:none;border:0"><span class="t grow" style="font-size:15px">${esc(lbl(k))}</span><span class="chev">›</span></button>`).join('')}</div>`).join('');
 }
 function vLibFormats() {

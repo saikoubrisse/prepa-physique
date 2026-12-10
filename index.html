@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-196';
+const APP_V = '2026-12-10-197';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -942,7 +942,8 @@ function fixCycles(list, gc) {
   let ch = false; (list || []).forEach(x => { if (num(x.cycle)) return; const c = num(gc) || (num(x.repos) === 150 ? 150 : 0); if (c) { x.cycle = String(c); x.repos = '0'; ch = true; } }); return ch;
 }
 function migrateLib() {
-  const b = biblio(), sv = num(uiCfg().libV), v = Math.max(sv, LS.get('libV', 1));
+  // la mise à jour 18 (roue cardio) ne se fie qu'au serveur : si une ancienne copie des données l'a écrasée, elle se refait
+  const b = biblio(), sv = num(uiCfg().libV), v = Math.max(sv, Math.min(LS.get('libV', 1), 17));
   if (v >= LIB_V) { if (sv < LIB_V) saveUI({ libV: LIB_V }); LS.set('libV', LIB_V); return; }
   let ch = { exercices: false, cats: false };
   if (v < 8) {
@@ -1393,8 +1394,12 @@ setInterval(() => { if (S.out.length) drainOut(); else if (!S.online && S.token 
 window.addEventListener('online', () => drainOut());
 let lastVis = 0;
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || DEMO || !S.token) return; if (S.out.length) drainOut(); if (S.pending.length) flush(); if (Date.now() - lastVis > 8000) { lastVis = Date.now(); refresh(); } });
+let REFRESHING = false;
 async function refresh() {
-  if (!S.token) return;
+  if (!S.token || REFRESHING) return; REFRESHING = true;
+  try { await refresh0(); } finally { REFRESHING = false; }
+}
+async function refresh0() {
   if (S.out.length && !DEMO) { await drainOut(); if (S.out.length) { updateSync(); return; } }
   try {
     const d = await api('charger');

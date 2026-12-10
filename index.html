@@ -17,7 +17,7 @@
 :root{
   --bg:#0c0e11;--card:#161a1f;--card2:#1f242b;--line:#2a3038;--txt:#f2f4f7;--mute:#8b95a3;
   --acc:#ffd21f;--acc-d:#e6b800;--on-acc:#141414;--ok:#2fd27a;--blue:#3d9bff;--gold:#f5c542;--silver:#c9d1db;--bronze:#d08a52;--red:#ff4d5e;
-  --r:16px;--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top);
+  --r:16px;--vgap:0px;--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:rgb(18,21,26)}
@@ -100,7 +100,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .rerow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}.rerow .title{margin:0}.rerow .meta{margin:0;white-space:nowrap}
 .rdot{width:14px;height:14px;border-radius:50%;flex:none}
 .fpill{gap:10px}.fpill .tfield{margin-left:auto}.fpill .tin.wide{margin-left:auto}
-.tcfoot{position:fixed;left:0;right:0;bottom:calc(71px + var(--sb));z-index:15;padding:10px 16px 30px;background:linear-gradient(to top,var(--bg,#0c0e11) 75%,rgba(12,14,17,0));max-width:640px;margin:0 auto}
+.tcfoot{position:fixed;left:0;right:0;bottom:calc(71px + var(--sb) - var(--vgap));z-index:15;padding:10px 16px 30px;background:linear-gradient(to top,var(--bg,#0c0e11) 75%,rgba(12,14,17,0));max-width:640px;margin:0 auto}
 .tcfoot .rtotal{margin:0 0 8px}.tcfoot .btn.big{padding:28px 20px;font-size:23px;border-radius:20px}.ttot{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-bottom:10px;height:24px}.ttot span{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.ttot b{font-size:22px;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1}
 .tpage .seg{margin-top:2px}.tcfoot .btn{margin:0}.tcspace{height:150px}
 [data-act=fstep],[data-act=step],[data-act=tcStep]{display:none !important}
@@ -228,7 +228,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .grip{width:46px;align-self:stretch;display:grid;place-items:center;color:var(--mute);font-size:22px;touch-action:none;cursor:grab;margin:-16px -12px -16px 0}
 .addtile{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:2px dashed #3a414b;background:transparent;color:var(--mute);border-radius:var(--r);padding:16px;font-weight:800;font-size:16px;margin-bottom:12px;cursor:pointer}
 .chip.addtile{width:auto;padding:8px 16px;border-radius:99px;margin:0;font-size:14px;border-width:1.5px}
-#donebtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 78px);z-index:30;border:0;background:var(--acc);color:var(--on-acc);font-weight:900;font-size:16px;padding:14px 38px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.55);cursor:pointer}
+#donebtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 78px - var(--vgap));z-index:30;border:0;background:var(--acc);color:var(--on-acc);font-weight:900;font-size:16px;padding:14px 38px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.55);cursor:pointer}
 .h1row{display:flex;align-items:center;gap:10px}
 .segrow{display:flex;align-items:center;gap:10px;margin-bottom:16px}.segrow .seg{flex:1;margin:0}.segrow .plus{width:48px;height:48px}.segrow .seg a{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px}.segrow .seg a.on{flex:1.25}
 .h1row .h1{flex:1}
@@ -317,7 +317,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .screw i{font-style:normal;color:var(--mute);font-weight:700}
 .tin.big{width:96px;font-size:28px;padding:10px 6px}
 /* Overlay (repos) */
-#overlay{position:fixed;inset:0;z-index:50;background:rgba(8,10,12,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--st) + 20px) 24px calc(var(--sb) + 24px)}
+#overlay{position:fixed;inset:0 0 calc(0px - var(--vgap)) 0;z-index:50;background:rgba(8,10,12,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--st) + 20px) 24px calc(var(--sb) + 24px)}
 #overlay .lbl{color:var(--mute);font-size:15px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
 #overlay .ring{position:relative;width:min(78vw,320px);height:min(78vw,320px);margin:24px 0}
 #overlay .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -421,7 +421,7 @@ textarea.inp{min-height:70px;resize:vertical}
 .link{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:14px;margin-top:16px;cursor:pointer}
 
 /* Nav */
-#nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:rgba(18,21,26,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+#nav{position:fixed;bottom:calc(0px - var(--vgap));left:0;right:0;z-index:20;display:flex;background:rgba(18,21,26,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:var(--sb)}
 #nav::after{content:'';position:absolute;left:0;right:0;top:100%;height:200px;background:rgb(18,21,26)}
 #nav a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 0 10px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:800}
 #nav a.on{color:var(--acc)}
@@ -429,10 +429,10 @@ textarea.inp{min-height:70px;resize:vertical}
 #nav .dot{position:absolute;top:7px;left:calc(50% + 9px);width:8px;height:8px;border-radius:50%;background:var(--ok)}
 
 /* Toast / sheet */
-#toast{position:fixed;left:50%;bottom:calc(var(--sb) + 86px);transform:translateX(-50%) translateY(20px);background:#262c34;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:15px;opacity:0;pointer-events:none;transition:all .25s;z-index:60;max-width:90vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#toast{position:fixed;left:50%;bottom:calc(var(--sb) + 86px - var(--vgap));transform:translateX(-50%) translateY(20px);background:#262c34;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:15px;opacity:0;pointer-events:none;transition:all .25s;z-index:60;max-width:90vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 body.editing #toast{bottom:calc(var(--sb) + 146px)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-#sheet{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
+#sheet{position:fixed;inset:0 0 calc(0px - var(--vgap)) 0;z-index:55;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
 #sheet .in{width:100%;background:var(--card);border-radius:22px 22px 0 0;padding:22px 20px calc(var(--sb) + 20px);border-top:1px solid var(--line);max-width:640px;margin:0 auto}
 .loader{display:flex;justify-content:center;padding:60px}
 .loader i{width:30px;height:30px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
@@ -455,7 +455,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-158';
+const APP_V = '2026-12-10-159';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -478,8 +478,19 @@ setTimeout(async () => { await checkUpdate(); if (NEWV && !TOUCHED && Date.now()
 if (!DEMO && 'serviceWorker' in navigator && /^https:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); else applyUpdate(); });
 /* iOS : au lancement de l'appli installée, la zone d'affichage est parfois trop courte : on force un recalcul */
-const fixVH = () => { const d = document.documentElement; d.style.height = '100.1%'; void d.offsetHeight; requestAnimationFrame(() => { d.style.height = ''; window.scrollBy(0, 1); window.scrollBy(0, -1); }); };
-[0, 250, 800, 2000].forEach(t => setTimeout(fixVH, t));
+const fixVH = () => { const d = document.documentElement; d.style.height = '100.1%'; void d.offsetHeight; requestAnimationFrame(() => { d.style.height = ''; window.scrollBy(0, 1); window.scrollBy(0, -1); measureGap(); }); };
+/* Si iOS laisse un vide sous la zone d'affichage (bas des éléments fixes plus haut que le bas de l'écran), on décale ces éléments d'autant */
+let GAPP = null;
+function measureGap() {
+  try {
+    const sa = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches), portrait = innerHeight > innerWidth;
+    if (!GAPP) { GAPP = document.createElement('div'); GAPP.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;pointer-events:none;visibility:hidden'; document.body.appendChild(GAPP); }
+    const bot = GAPP.getBoundingClientRect().bottom, g = sa && portrait ? Math.round(screen.height - bot) : 0;
+    document.documentElement.style.setProperty('--vgap', (g > 4 && g < 140 ? g : 0) + 'px');
+  } catch (e) {}
+}
+window.addEventListener('resize', () => setTimeout(measureGap, 50));
+[0, 250, 800, 2000, 4000].forEach(t => setTimeout(fixVH, t));
 window.addEventListener('pageshow', fixVH); window.addEventListener('orientationchange', () => setTimeout(fixVH, 300));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(fixVH, 200); });
 const P = DEMO ? 'ppdemo_' : 'pp_';

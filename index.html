@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-207';
+const APP_V = '2026-12-10-208';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -697,7 +697,7 @@ function clap(delay) {
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
     const src = AC.createBufferSource(); src.buffer = buf;
     const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 1.2;
-    const g = AC.createGain(); g.gain.value = 1.4;
+    const g = AC.createGain(); g.gain.value = 3;
     src.connect(bp); bp.connect(g); g.connect(AC.destination); src.start(t);
   } catch (e) {}
 }

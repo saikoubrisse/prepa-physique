@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-165';
+const APP_V = '2026-12-10-167';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -579,22 +579,54 @@ function toast(msg, ms) {
 
 /* ---------------- Son, vibration, écran allumé ---------------- */
 let AC = null;
-function audType() { try { return TC.loud ? 'playback' : 'ambient'; } catch (e) { return LS.get('loud', false) ? 'playback' : 'ambient'; } }
-function setAudType() { try { if (navigator.audioSession && navigator.audioSession.type !== audType()) navigator.audioSession.type = audType(); } catch (e) {} }
+/* Le son doit passer à chaque fois : session audio « lecture » (ignore le bouton silencieux de l'iPhone),
+   contexte audio recréé s'il est bloqué, son silencieux en boucle pendant les chronos pour garder la session active,
+   et sons de secours en <audio> si le contexte ne répond pas. */
+function setAudType() { try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {} }
 setAudType();
-function unlockAudio() {
+let AUDRUN = false;
+function newAC() {
+  try { if (AC) AC.close().catch(() => {}); } catch (e) {}
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  AC.onstatechange = () => { if (AC && AC.state !== 'running' && AC.state !== 'closed' && (AUDRUN || document.visibilityState === 'visible')) { try { AC.resume().catch(() => {}); } catch (e) {} } };
+}
+function unlockAudio(g) {
   try {
     setAudType();
-    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (!AC || (g === true && (AC.state === 'closed' || AC.state === 'interrupted'))) newAC();
     if (AC.state !== 'running') {
-      AC.resume().catch(() => {});
+      const p = AC.resume(); if (p) p.catch(() => {});
       const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); src.start(0);
+      if (g === true) setTimeout(() => { if (AC && AC.state !== 'running' && AC.state !== 'closed') { newAC(); try { AC.resume().catch(() => {}); } catch (e) {} } }, 400);
     }
-    loadSounds();
+    loadSounds(); unlockEls();
+    if (AUDRUN) keepAudio(true);
   } catch (e) {}
 }
-['pointerdown', 'pointerup', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, () => unlockAudio(), { capture: true, passive: true }));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && AC && AC.state !== 'running') AC.resume().catch(() => {}); });
+['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, () => unlockAudio(true), { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} } if (AUDRUN) keepAudio(true); } });
+window.addEventListener('pageshow', () => { if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} } });
+// son silencieux en boucle pendant un chrono
+let KEEP = null;
+function silentWav() {
+  const sr = 8000, n = sr, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function keepAudio(on) {
+  try {
+    if (on) { if (!KEEP) { KEEP = new Audio(silentWav()); KEEP.loop = true; KEEP.setAttribute('playsinline', ''); KEEP.preload = 'auto'; } if (KEEP.paused) { const p = KEEP.play(); if (p) p.catch(() => {}); } }
+    else if (KEEP && !KEEP.paused) KEEP.pause();
+  } catch (e) {}
+}
+function audioRun(on) { const was = AUDRUN; AUDRUN = !!on; if (on && !was) unlockAudio(); if (on !== was) keepAudio(on); }
+// sons de secours en <audio>, débloqués au premier toucher
+const SEL = {}; let SELU = false;
+function unlockEls() {
+  if (SELU) return; SELU = true;
+  ['bell', 'end', 'clapper'].forEach(k => { try { const a = new Audio('sons/' + k + '.mp3'); a.preload = 'auto'; a.setAttribute('playsinline', ''); a.muted = true; const p = a.play(); if (p) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); else a.muted = false; SEL[k] = a; } catch (e) {} });
+}
+function playEl(k) { const a = SEL[k]; if (!a) return false; try { a.muted = false; a.currentTime = 0; const p = a.play(); if (p) p.catch(() => {}); return true; } catch (e) { return false; } }
 function beep(freq, dur, vol) {
   if (!AC) return;
   try {
@@ -622,12 +654,13 @@ function bell(delay, vol) {
 const SND = {}; let SNDL = false;
 function loadSounds() {
   if (SNDL || !AC) return; SNDL = true;
-  ['bell', 'end', 'clapper'].forEach(k => fetch('sons/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { SND[k] = buf; }).catch(() => {}));
+  ['bell', 'end', 'clapper'].forEach(k => fetch('sons/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { SND[k] = buf; }).catch(() => { SNDL = false; }));
 }
 function playSnd(k, vol) {
-  if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} }
-  if (!AC || !SND[k]) return false;
-  try { const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = SND[k]; g.gain.value = vol || 1; src.connect(g); g.connect(AC.destination); src.start(); return true; } catch (e) { return false; }
+  if (AC && AC.state !== 'running' && AC.state !== 'closed') { try { AC.resume().catch(() => {}); } catch (e) {} }
+  if (!AC || AC.state !== 'running') return playEl(k) || false;
+  if (!SND[k]) return false;
+  try { const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = SND[k]; g.gain.value = vol || 1; src.connect(g); g.connect(AC.destination); src.start(); return true; } catch (e) { return playEl(k); }
 }
 function bellStart() { if (!playSnd('bell')) bell(0); }
 function bellEnd() { if (!playSnd('end')) { bell(0); bell(0.32); bell(0.64); } }
@@ -647,6 +680,7 @@ function clapWarn() { if (!playSnd('clapper')) { clap(0); clap(0.16); } }
 function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 let WL = null;
 async function keepAwake(on) {
+  audioRun(on);
   try {
     if (on && !WL && navigator.wakeLock && document.visibilityState === 'visible') {
       WL = await navigator.wakeLock.request('screen');
@@ -654,7 +688,7 @@ async function keepAwake(on) {
     } else if (!on && WL) { await WL.release(); WL = null; }
   } catch (e) {}
 }
-document.addEventListener('pointerdown', unlockAudio, { passive: true });
+
 
 /* ---------------- État ---------------- */
 const S = {
@@ -2421,7 +2455,7 @@ async function delSetNow(id, silent) {
 /* Chrono intégré (exercices en durée) */
 const IC = { run: false, start: 0, el: 0, target: 0, beeped: false };
 function toggleInline() {
-  unlockAudio();
+  unlockAudio(true);
   const s = findSeance(W.sid), x = findExo(s, W.eid);
   if (!IC.run) { Object.assign(IC, { run: true, start: Date.now(), el: 0, target: num(x.reps), beeped: false }); clap(0); }
   else stopInline(false);
@@ -2449,7 +2483,7 @@ function tickInline() {
 /* ---------------- Timer de repos (plein écran) ---------------- */
 const RT = { on: false, total: 0, end: 0, paused: false, rem: 0, label: '', last: null, fin: false };
 function openRest(sec, label) {
-  unlockAudio();
+  unlockAudio(true);
   Object.assign(RT, { on: true, total: Math.max(5, sec), end: Date.now() + Math.max(5, sec) * 1000, paused: false, label: label || 'Repos', last: null, fin: false });
   drawRest(); keepAwake(true);
 }
@@ -2513,7 +2547,7 @@ const isTimerView = () => (location.hash || '').startsWith('#/timer');
 let TFROM = '';
 let TC_LAST = null;
 function startRounds(cfg, link, stay, hint) {
-  unlockAudio(); TFROM = isTimerView() ? '' : (location.hash || '');
+  unlockAudio(true); TFROM = isTimerView() ? '' : (location.hash || '');
   if (!cfg) TC_LAST = cfg = TC.kind === 'cycle' ? { kind: 'cycle', work: TC.cycle, rest: 0, rounds: TC.inf_cycle ? 0 : TC.cycles, prep: TC.prep, prepSec: TC.prepSec } : Object.assign({ kind: 'rounds' }, TC, { rounds: TC.inf_rounds ? 0 : TC.rounds });
   const ph = [], inf = !(cfg.rounds > 0) && !cfg.blocks && !cfg.phases;
   if (cfg.prep && cfg.prepSec > 0) ph.push({ k: 'prep', d: cfg.prepSec });
@@ -2557,7 +2591,7 @@ function tickRounds() {
 function miniHtml() { return ''; }
 function resumeRounds() {
   const cur = RD.phases[RD.idx]; if (!RD.run || !cur || cur.k !== 'wait') return;
-  unlockAudio(); RD.idx++; const nx = RD.phases[RD.idx];
+  unlockAudio(true); RD.idx++; const nx = RD.phases[RD.idx];
   RD.end = Date.now() + nx.d * 1000; RD.rem = nx.d; RD.warned = -1; bellStart(); haptic(); render();
 }
 function drawMini() {
@@ -2685,7 +2719,7 @@ function roueTick() {
   try { if (navigator.vibrate) navigator.vibrate(4); else if (HAP) HAP.click(); } catch (e) {}
 }
 function roueSpin() {
-  if (ROUE.spin) return; const L = roueList(); if (!L.length) return; unlockAudio();
+  if (ROUE.spin) return; const L = roueList(); if (!L.length) return; unlockAudio(true);
   const segs = roueSegs(L), pi = Math.floor(Math.random() * segs.length), pick = segs[pi];
   const th = pick.a0 + (pick.a1 - pick.a0) * (0.15 + 0.7 * Math.random()), start = ROUE.rot, base = start + 360 * (5 + Math.floor(Math.random() * 2)), end = base + (((-th - base) % 360) + 360) % 360;
   ROUE.spin = true; ROUE.res = null; ROUE.win = null; render();
@@ -3496,7 +3530,7 @@ const ACT = {
     openChoice(e.nom, [{ label: 'Renommer', fn: () => setTimeout(() => openForm({ title: 'Renommer', vals: { nom: e.nom }, fields: [{ k: 'nom', type: 'text', label: 'Nom', autofocus: true }], onSave: v => { const n = String(v.nom || '').trim(); if (!n) return false; if (biblio().exercices.some(x => x !== e && keyOf(x.nom) === keyOf(n))) { toast('Cet exercice existe déjà'); return false; } const old = { nom: e.nom, muscles: (e.muscles || []).join(','), materiel: matOf(e), type: e.type }; e.nom = n; propagateExo(old, e); saveBiblio('exercices'); render(); } }), 0) },
       { label: 'Modifier', fn: () => setTimeout(() => libExoForm(id), 0) }, { label: 'Supprimer', fn: () => ACT.libExoSwipe({ dataset: { id } }) }]); },
   tcInf: () => { const k = 'inf_' + TC.kind; TC[k] = !TC[k]; saveTC(); render(); haptic(); },
-  tcTog: el => { TC[el.dataset.k] = !TC[el.dataset.k]; if (TC.kind === 'roue' && ROUE.act && ROUE.act.mode === 'binome' && /^b_/.test(el.dataset.k)) { baltCalc('b_n'); roueGen(true); roueRemember(); } saveTC(); if (el.dataset.k === 'loud') { LS.set('loud', !!TC.loud); setAudType(); unlockAudio(); toast(TC.loud ? 'Le son passe même en silencieux, mais il coupe la musique' : 'Le son laisse passer ta musique, mais se tait en silencieux', 3500); } render(); },
+  tcTog: el => { TC[el.dataset.k] = !TC[el.dataset.k]; if (TC.kind === 'roue' && ROUE.act && ROUE.act.mode === 'binome' && /^b_/.test(el.dataset.k)) { baltCalc('b_n'); roueGen(true); roueRemember(); } saveTC(); render(); },
   intPreset: el => { const p = TC.presets[num(el.dataset.i)]; TC.work = p.w; TC.rest = p.r; TC.rounds = p.k; saveTC(); render(); haptic(); },
   exoCycle: () => { if (RD.run) { location.hash = '#/timer'; return; } const s = findSeance(W.sid), x = findExo(s, W.eid); const N = num(x.series), done = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).length;
     startRounds({ kind: 'cycle', work: num(x.cycle), rest: 0, rounds: Math.max(1, N), prep: TC.prep, prepSec: TC.prepSec }, null, false); },

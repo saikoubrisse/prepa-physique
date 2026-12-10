@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-198';
+const APP_V = '2026-12-10-199';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -935,7 +935,7 @@ const EXSPEC = {
   'extension de cou au harnais': ['', 'cou,trapezes'], 'flexion de cou au harnais': ['', 'cou'], 'flexion laterale de cou au harnais': ['', 'cou,trapezes'], 'rotation de cou au harnais': ['', 'cou'],
   'isometrie de cou au harnais': ['', 'cou,trapezes'], 'shrugs avec harnais de cou': ['', 'trapezes,cou,avant_bras'] };
 DEFAULT_LIB.forEach(d => { const x = EXSPEC[keyOf(d[0])]; if (x) d[2] = x[1]; });
-const LIB_V = 18;
+const LIB_V = 19;
 const NEW_V9 = ['extension de cou au harnais', 'flexion de cou au harnais', 'flexion laterale de cou au harnais', 'rotation de cou au harnais', 'isometrie de cou au harnais', 'shrugs avec harnais de cou'];
 const DEFAULT_CIRCUITS = [{ nom: 'Circuit training', mode: 'circuit', cmode: 'temps', series: 6, travail: 45, repos: 15, trest: 15, cycle: 180 }, { nom: 'Tabata', mode: 'circuit', cmode: 'temps', series: 8, travail: 20, repos: 10, trest: 10, cycle: 180 }, { nom: 'Enchaînement', mode: 'circuit', cmode: 'reps', series: 4, travail: 45, repos: 0, trest: 0, cycle: 180 }];
 function fixCycles(list, gc) {
@@ -1045,6 +1045,13 @@ function migrateLib() {
     R.forEach((o, i) => { if (!o.col || R.some((p, j) => j < i && p.col === o.col)) { const used = R.map(p => p.col); o.col = RCOL.find(c => !used.includes(c)); } });
     const m = LS.get('roueLast', {}) || {}; R.forEach(o => delete m[o.id]); LS.set('roueLast', m);
     saveUI({ labels: lb, roue: R });
+  }
+  if (v < 19) {
+    const MU = {'Sprawl + Double middle': ['abdos,fessiers,quadriceps,ischios,epaules,lombaires', true], 'Sprawl + Attaque de jambe': ['quadriceps,fessiers,ischios,abdos,epaules,dos', true], 'Sprawl + Jab cross': ['abdos,fessiers,quadriceps,epaules,pectoraux,triceps', true], 'Chute + Relevé en base': ['quadriceps,fessiers,abdos,epaules,triceps', true], 'Front kick contre le mur': ['quadriceps,fessiers,ischios,mollets,abdos', false], 'En haut en bas': ['epaules,triceps,quadriceps,fessiers,mollets,abdos', true], 'Ground and pound': ['epaules,pectoraux,triceps,dos,abdos', false], 'Attaque de jambe en chaîne': ['quadriceps,fessiers,ischios,dos,abdos,mollets', true], 'Touché de main': ['epaules,pectoraux,triceps,abdos', false], 'Touché de genou': ['quadriceps,fessiers,mollets,abdos,epaules', true], 'Esgrime': ['dos,epaules,biceps,avant_bras,trapezes,abdos', false], 'Déséquilibre à cloche-pied': ['quadriceps,fessiers,mollets,abdos', false], 'Lutte en 50-50': ['dos,epaules,biceps,avant_bras,abdos,quadriceps,fessiers', true], 'Lutte libre': ['dos,epaules,biceps,avant_bras,abdos,quadriceps,fessiers,ischios', true], 'Sumo': ['quadriceps,fessiers,mollets,pectoraux,epaules,abdos', true], 'Échange de kicks encaisse': ['quadriceps,fessiers,ischios,mollets,abdos', false], 'Échange de poings encaisse': ['epaules,pectoraux,triceps,abdos,cou', false], 'Lutte pour le dos': ['dos,epaules,biceps,avant_bras,abdos,quadriceps,fessiers', true], 'Saute-mouton': ['quadriceps,fessiers,mollets,abdos,epaules', false], 'Pompe face à face avec claque de main': ['pectoraux,triceps,epaules,abdos', false], 'Takedown en chaîne': ['quadriceps,fessiers,ischios,dos,biceps,abdos,lombaires', true], 'Arrachée + Déplacement': ['dos,trapezes,biceps,avant_bras,fessiers,quadriceps,ischios,lombaires,abdos', true], 'Relevé en conservant le Single Leg': ['quadriceps,fessiers,ischios,dos,biceps,avant_bras,abdos', true], 'Relevé depuis la quadrupédie avec un adversaire dans le dos': ['quadriceps,fessiers,lombaires,dos,epaules,abdos', true], 'Déplacement en Single Leg': ['quadriceps,fessiers,mollets,dos,biceps,avant_bras,abdos', true], 'Abdos lutteur': ['abdos,lombaires', false], 'Monkey turn': ['dos,biceps,avant_bras,abdos,quadriceps,fessiers,epaules', true], 'Low kick en chaîne': ['quadriceps,fessiers,ischios,mollets,abdos', false], 'Wall walk': ['epaules,triceps,pectoraux,trapezes,abdos', false], 'Saut depuis la position à genoux': ['quadriceps,fessiers,ischios,mollets,abdos', false], 'Pompe sautée': ['pectoraux,triceps,epaules,abdos', false], 'Low plank to high plank': ['triceps,epaules,pectoraux,abdos', false], 'Pont contre le mur': ['lombaires,abdos,fessiers,quadriceps,epaules', true], 'Saut 180': ['quadriceps,fessiers,mollets,abdos', false], 'Chaise contre le mur': ['quadriceps,fessiers', false], 'Tapping': ['mollets,quadriceps', false]};
+    const MK = {}; Object.keys(MU).forEach(n => { MK[keyOf(n)] = MU[n]; });
+    b.exercices.forEach(e => { const d = MK[keyOf(e.nom)]; if (!d) return;
+      if (!Array.isArray(e.muscles) || !e.muscles.length) { e.muscles = d[0].split(','); if (d[1]) e.full = true; ch.exercices = true; }
+      if (keyOf(e.nom) === 'chaise contre le mur' && e.type === 'reps') { e.type = 'temps'; ch.exercices = true; } });
   }
   Object.keys(ch).forEach(k => { if (ch[k]) saveBiblio(k); });
   saveUI({ libV: LIB_V }); LS.set('libV', LIB_V);

@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-187';
+const APP_V = '2026-12-10-188';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3253,30 +3253,33 @@ function vLibExos() {
     <div class="exlib">${byZone(L, G => `<div class="exlist">${G.map(e => { const c = `<div class="exi ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed || !isCoach() ? '' : 'data-lpe="exLP"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}<span class="grow">${esc(e.nom)}</span><span class="chev">›</span></div>`; return ed || !isCoach() ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join('')}</div>`)}</div>
     ${ed ? '<button class="addtile" data-act="libExoForm">＋ Nouvel exercice</button>' : ''}`;
 }
+// « Avec charges » ou « Sans charges » choisi en catégorie : le type en découle, pas besoin de le redemander
+function catType(v) { if (v._free) return ''; const c = v.cats || [], a = c.includes('avecpoids'), s = c.includes('sanspoids'); return a && !s ? 'charge' : s && !a ? 'reps' : ''; }
+const effType = v => catType(v) || v.type;
 function libExoForm(id, after, prop) {
   const b = biblio(), coach = isCoach(), e0 = !prop && id && b.exercices.find(x => x.id === id), e = coach ? e0 : null, src = prop ? prop.exo : e0, isNew = !e;
   if (!coach && e0) return;
-  openForm({ title: prop ? 'Proposé par ' + (prop.prenom || 'un élève') : isNew ? (coach ? 'Nouvel exercice' : 'Proposer un exercice') : e.nom, saveLabel: prop ? 'Valider' : coach ? null : 'Proposer', vals: (e => ({ materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', tops: e ? [...new Set(catsOf(e).map(c => { const k = biblio().cats.find(z => z.id === c); return k && k.parent ? k.parent : c; }))] : [], cats: e ? catsOf(e).slice() : [], full: e ? zoneOf(e) === 'entier' : false, muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '', fmt: e && e.fmt ? e.fmt.slice() : ['solo'], mit: e && e.mit ? e.mit.slice() : ['sans'], qual: e && e.qual ? e.qual.slice() : [], barre: !!(e && e.barre) }))(src),
+  openForm({ title: prop ? 'Proposé par ' + (prop.prenom || 'un élève') : isNew ? (coach ? 'Nouvel exercice' : 'Proposer un exercice') : e.nom, saveLabel: prop ? 'Valider' : coach ? null : 'Proposer', vals: (o => { const ct = catType(o); if (src && ct && ct !== o.type) o._free = 1; return o; })((e => ({ materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', tops: e ? [...new Set(catsOf(e).map(c => { const k = biblio().cats.find(z => z.id === c); return k && k.parent ? k.parent : c; }))] : [], cats: e ? catsOf(e).slice() : [], full: e ? zoneOf(e) === 'entier' : false, muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '', fmt: e && e.fmt ? e.fmt.slice() : ['solo'], mit: e && e.mit ? e.mit.slice() : ['sans'], qual: e && e.qual ? e.qual.slice() : [], barre: !!(e && e.barre) }))(src)),
     fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew && !prop },
       { k: 'tops', type: 'multi', label: 'Exercice de', opts: catTops().map(t => [t.id, t.nom]) },
       { k: 'cats', type: 'multi', label: 'Catégorie', opts: v => (v.tops || []).flatMap(t => catSubs(t).map(c => [c.id, c.nom])), when: v => (v.tops || []).some(t => catSubs(t).length) },
-      { k: 'type', type: 'chips', label: 'Type', opts: [['charge', 'Avec charge'], ['reps', 'Poids du corps']], when: v => (v.tops || []).length },
-      { k: 'mesure', type: 'chips', label: 'Mesure', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => (v.tops || []).length && v.type !== 'charge' },
-      { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => (v.tops || []).length && v.type === 'charge' },
+      { k: 'type', type: 'chips', label: 'Type', opts: [['charge', 'Avec charge'], ['reps', 'Poids du corps']], when: v => (v.tops || []).length && !catType(v) },
+      { k: 'mesure', type: 'chips', label: 'Mesure', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => (v.tops || []).length && effType(v) !== 'charge' },
+      { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => (v.tops || []).length && effType(v) === 'charge' },
       { k: 'fmt', type: 'multi', label: 'Format', opts: EXFMT(), when: v => (v.cats || []).includes('combat') },
       { k: 'mit', type: 'multi', label: 'Mitaines', opts: EXMIT(), when: v => (v.cats || []).includes('combat') },
       { k: 'qual', type: 'multi', label: 'Qualités', opts: EXQUAL(), when: v => (v.tops || []).includes('muscu') },
-      { k: 'barre', type: 'toggle', label: 'Besoin d’une barre ou d’anneaux', when: v => (v.tops || []).length && v.type !== 'charge' },
+      { k: 'barre', type: 'toggle', label: 'Besoin d’une barre ou d’anneaux', when: v => (v.tops || []).length && effType(v) !== 'charge' },
       { k: '_bp', type: 'bodyprev', when: v => (v.tops || []).length }, { k: 'muscles', type: 'multi', label: 'Muscles travaillés', opts: MUSCLES, when: v => (v.tops || []).length }, { k: 'full', type: 'toggle', label: 'Corps entier', when: v => (v.tops || []).length }],
     onSave: v => {
       const nom = String(v.nom || '').trim(); if (!nom) { toast('Donne un nom'); return false; }
       if (b.exercices.some(x => x !== e && keyOf(x.nom) === keyOf(nom))) { toast('Cet exercice existe déjà'); return false; }
       const old = e ? { nom: e.nom, muscles: (e.muscles || []).join(','), materiel: matOf(e), type: e.type } : null;
-      const ty = v.type === 'charge' ? 'charge' : v.mesure === 'temps' ? 'temps' : 'reps';
+      const ET = effType(v), ty = ET === 'charge' ? 'charge' : v.mesure === 'temps' ? 'temps' : 'reps';
       const T = v.tops || []; if (!T.length) { toast('Choisis Musculation ou Cardio'); return false; }
-      const cs0 = T.flatMap(t => { const subs = catSubs(t).map(c => c.id), sel = (v.cats || []).filter(c => subs.includes(c)); return subs.length ? (sel.length ? sel : [subs[0]]) : [t]; });
+      const cs0 = T.flatMap(t => { const subs = catSubs(t).map(c => c.id), sel = (v.cats || []).filter(c => subs.includes(c)); return subs.length ? (sel.length ? sel : [ty !== 'charge' && subs.includes('sanspoids') ? 'sanspoids' : ty === 'charge' && subs.includes('avecpoids') ? 'avecpoids' : subs[0]]) : [t]; });
       const cs = cs0.length ? cs0 : ['avecpoids'];
-      const o = Object.assign(e || { id: prop ? prop.exo.id || uid() : uid() }, { nom, type: ty, cats: cs, cat: cs[0], full: !!v.full, muscles: v.muscles || [], formatId: '', materiel: v.type === 'charge' ? v.materiel : 'aucun' });
+      const o = Object.assign(e || { id: prop ? prop.exo.id || uid() : uid() }, { nom, type: ty, cats: cs, cat: cs[0], full: !!v.full, muscles: v.muscles || [], formatId: '', materiel: ET === 'charge' ? v.materiel : 'aucun' });
       if (cs.includes('combat')) { o.fmt = (v.fmt || []).length ? v.fmt.slice() : ['solo']; o.mit = (v.mit || []).length ? v.mit.slice() : ['sans']; } else { delete o.fmt; delete o.mit; }
       if ((v.qual || []).length) o.qual = v.qual.slice(); else delete o.qual;
       if (ty !== 'charge' && v.barre) o.barre = true; else delete o.barre;

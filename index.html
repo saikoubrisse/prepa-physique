@@ -1015,11 +1015,11 @@ function migrateLib() {
       ['Front kick contre le mur', 'combat', [SO]], ['En haut en bas', 'combat', [SO]], ['Ground and pound', 'combat', [SO]], ['Attaque de jambe en chaîne', 'combat', [SO, DU], ['attaque de jambes en chaine']],
       ['Touché de main', 'combat', [DU]], ['Touché de genou', 'combat', [DU]], ['Esgrime', 'combat', [DU], ['escrime']],
       ['Déséquilibre à cloche-pied', 'combat', [DU], ['desequilibre a cloche pied']], ['Lutte en 50-50', 'combat', [DU]], ['Lutte libre', 'combat', [DU]], ['Sumo', 'combat', [DU]],
-      ['Kick en simultané encaisse', 'combat', [DU], ['kick en simultanne encaisse']], ['Poing en simultané encaisse', 'combat', [DU], ['poing en simultanne encaisse']],
+      ['Échange de kicks encaisse', 'combat', [DU], ['kick en simultane encaisse', 'kick en simultanne encaisse']], ['Échange de poings encaisse', 'combat', [DU], ['poing en simultane encaisse', 'poing en simultanne encaisse', 'points simultanes encaisse']],
       ['Takedown en chaîne', 'combat', [RE]], ['Arrachée + Déplacement', 'combat', [RE]], ['Relevé en conservant le Single Leg', 'combat', [RE]], ['Relevé depuis la quadrupédie avec un adversaire dans le dos', 'combat', [RE]],
       ['Déplacement en Single Leg', 'combat', [RE]], ['Abdos lutteur', 'combat', [RE]], ['Monkey turn', 'combat', [RE]], ['Low kick en chaîne', 'combat', [RE]],
-      ['Wall climbing', 'crossfit', [SO]], ['Saut depuis la position à genoux', 'crossfit', [SO], ['saut depuis la position genou', 'saut depuis la position genoux']], ['Pompe sautée', 'crossfit', [SO]], ['Squat sauté', 'crossfit', [SO], ['squat sautee']],
-      ['Low plank to high plank', 'crossfit', [SO]], ['Burpees', 'crossfit', [SO]], ['Bridge contre le mur', 'crossfit', [SO]], ['Saute-mouton', 'crossfit', [DU], ['saute mouton']], ['Saut 180', 'crossfit', [SO]], ['Chaise contre le mur', 'crossfit', [SO]], ['Tapping', 'crossfit', [SO], ['tipping']],
+      ['Wall walk', 'crossfit', [SO], ['wall climbing']], ['Saut depuis la position à genoux', 'crossfit', [SO], ['saut depuis la position genou', 'saut depuis la position genoux']], ['Pompe sautée', 'crossfit', [SO]], ['Squat sauté', 'crossfit', [SO], ['squat sautee']],
+      ['Low plank to high plank', 'crossfit', [SO]], ['Burpees', 'crossfit', [SO]], ['Pont contre le mur', 'crossfit', [SO], ['bridge contre le mur']], ['Saute-mouton', 'crossfit', [DU], ['saute mouton']], ['Saut 180', 'crossfit', [SO]], ['Chaise contre le mur', 'crossfit', [SO]], ['Tapping', 'crossfit', [SO], ['tipping']],
       ['Pompe face à face avec claque de main', 'crossfit', [DU], ['pompes face a face avec claque de main']], ['Lutte pour le dos', 'combat', [DU]]];
     X.forEach(([nom, cat, fmt, al]) => {
       const keys = [keyOf(nom)].concat((al || []).map(keyOf)), e = b.exercices.find(x => keys.includes(keyOf(x.nom)));

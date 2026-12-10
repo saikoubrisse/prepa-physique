@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-210';
+const APP_V = '2026-12-10-211';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -725,7 +725,7 @@ const S = {
   out: LS.get('out', []),
   online: true, flushing: false, viewing: null
 };
-LS.set('clKey', '_gen');
+LS.set('clKey', '_pdc');
 const isCoach = () => S.data && S.data.me && S.data.me.role === 'coach';
 function allResults() {
   const ids = new Set(S.data.results.map(r => r.id));
@@ -1724,7 +1724,7 @@ const needAwake = () => timerRunning() || RT.on || (location.hash || '').startsW
 const SCROLLS = {}; let lastHash = location.hash;
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#nav a, a.back, #hback'); if (a && a.getAttribute('href') === location.hash) window.scrollTo(0, 0); }, true);
 window.addEventListener('hashchange', () => {
-  if ((location.hash || '').startsWith('#/classement') && !/^#\/(classement|perf\/|progres)/.test(lastHash || '')) LS.set('clKey', '_gen');
+  if ((location.hash || '').startsWith('#/classement') && !/^#\/(classement|perf\/|progres)/.test(lastHash || '')) LS.set('clKey', '_pdc');
   if ((location.hash || '').startsWith('#/timer') && !(lastHash || '').startsWith('#/timer') && !timerRunning()) { TC.kind = 'rounds'; TC.bipOn = false; saveTC(); }
   SCROLLS[lastHash] = window.scrollY; lastHash = location.hash;
   LS.set('tipSeen', LS.get('tipSeen', 0) + 0.25);
@@ -3208,11 +3208,11 @@ function vClassement(key) {
   // rapport au poids de corps : charge soulevée ÷ poids de corps (lest : poids de corps + lest)
   const rat = (c, r) => { const p = num(r.pdc); if (!p) return 0; if (isFarm(c)) return num(r.poids) / p; if (c.type === 'charge') return num(r.score) / p; if (c.type === 'reps' && num(r.poids) > 0) return (p + num(r.poids)) / p; return 0; };
   const pdcV = key === '_pdc' && hasPdc;
-  const gen = !pdcV && key === '_gen' && C.length > 1;
+  const gen = !pdcV && (key === '_gen' || key === '_pdc') && C.length > 1;
   const g = gen || pdcV ? null : C.find(c => c.key === key) || C[0];
   LS.set('clKey', gen ? '_gen' : pdcV ? '_pdc' : g.key);
   const half = hasPdc && C.length > 1;
-  const chips = `<div class="chips wrap clgrid" data-keep="cl">${C.length > 1 ? `<button class="chip ${half ? '' : 'clgen'} ${gen ? 'on' : ''}" data-act="clKey" data-k="_gen">Général</button>` : ''}${hasPdc ? `<button class="chip ${half ? '' : 'clgen'} ${pdcV ? 'on' : ''}" data-act="clKey" data-k="_pdc" data-lpe="lblEdit" data-k2="cl_pdc">${esc(lbl('cl_pdc'))}</button>` : ''}${C.map(c => `<button class="chip ${g && c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
+  const chips = `<div class="chips wrap clgrid" data-keep="cl">${hasPdc ? `<button class="chip ${half ? '' : 'clgen'} ${pdcV ? 'on' : ''}" data-act="clKey" data-k="_pdc" data-lpe="lblEdit" data-k2="cl_pdc">${esc(lbl('cl_pdc'))}</button>` : ''}${C.length > 1 ? `<button class="chip ${half ? '' : 'clgen'} ${gen ? 'on' : ''}" data-act="clKey" data-k="_gen">Général</button>` : ''}${C.map(c => `<button class="chip ${g && c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
   if (gen || pdcV) {
     // score de chaque personne = moyenne de ses perfs en % du meilleur, exercice par exercice
     const P = {};

@@ -39,7 +39,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 **Données et classements**
 - Garder ses noms d'exercices (HSPU, Hanging, Esgrime, Touché de main, Touché de genou…) : ce sont ses termes, pas des fautes ; et ne jamais remettre un exercice qu'il a supprimé.
 - Toute liste de perfs est classée du meilleur au moins bon ; ex aequo au même rang (1, 1, 3).
-- L'onglet Perfs s'ouvre toujours sur « Général ».
+- L'onglet Perfs s'ouvre toujours sur « Pound for pound » (1er bouton, à gauche), puis « Général » à droite ; sur « Général » tant qu'aucun poids de corps n'est connu.
 - Poids de corps : chaque élève rentre le sien, redemandé chaque mois (dès le 1er, à l'ouverture de l'appli tant qu'il ne l'a pas mis à jour) ; le coach peut le corriger quand il veut (Réglages > Élèves). Titre de la demande : « Ton poids de corps au 1er [mois] ». Perfs a un classement « Pound for pound » : charge ÷ poids de corps (lest : poids de corps + lest) ; dans chaque exercice, « 1,38 × son poids » sous la charge.
 - Un seul terme pour le full body : « Corps entier ».
 

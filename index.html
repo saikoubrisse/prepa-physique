@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-180';
+const APP_V = '2026-12-10-181';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1522,6 +1522,7 @@ function fieldHtml(x, v) {
   if (x.type === 'text' || x.type === 'date' || x.type === 'time') return `<div class="field"><label>${esc(fLabel(x, v))}</label><input class="inp" data-ff="${x.k}" ${x.type === 'date' ? 'type="date"' : x.type === 'time' ? 'type="time"' : ''} ${x.list ? 'list="exnames" autocomplete="off"' : ''} ${x.numeric && x.numeric(v) ? 'inputmode="numeric"' : ''} ${x.email ? 'type="email" autocapitalize="off"' : ''} ${x.ro ? 'readonly' : ''} ${x.autofocus ? 'data-autofocus' : ''} placeholder="${esc(x.ph || '')}" value="${esc(val == null ? '' : val)}"></div>`;
   if (x.type === 'area') return `<div class="field"><label>${esc(fLabel(x, v))}</label><textarea class="inp" data-ff="${x.k}" placeholder="${esc(x.ph || '')}">${esc(val || '')}</textarea></div>`;
   if (x.type === 'step' && x.time) return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="trow"><button class="mini" data-act="fstep" data-k="${x.k}" data-d="${-x.step}">−</button>${tfield('form', x.k, val)}<button class="mini" data-act="fstep" data-k="${x.k}" data-d="${x.step}">+</button></div></div>`;
+  if (x.type === 'calc' && x.row) return `<div class="switch fpill"><b>${esc(fLabel(x, v))}</b><span class="rtot" data-calc="${x.k}">${esc(x.fn(v) || '')}</span></div>`;
   if (x.type === 'calc') return `<div class="plates" data-calc="${x.k}" style="margin:-4px 0 14px">${esc(x.fn(v) ? (x.pre != null ? x.pre : '= ') + x.fn(v) : '')}</div>`;
   if (x.type === 'note') return `<div class="card" style="white-space:pre-line;font-weight:700;line-height:1.7">${esc(x.label)}</div>`;
   if (x.type === 'presets') return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="wrapchips" style="margin:0">${x.opts.map(f => `<button class="chip" data-act="fpreset" data-id="${esc(f.id)}">${esc(f.nom || (f.mode === 'circuit' ? circShort(f) : f.mode === 'cycle' ? f.series + ' × ' + f.reps + ' ⟳ ' + fmtTime(f.travail) : formatLabel(f).split(' · ')[0]))}</button>`).join('')}</div></div>`;
@@ -1545,7 +1546,7 @@ function tfield(scope, key, sec) {
 }
 function readT(el) { const b = el.closest('.tfield'); return Math.max(0, Math.round(num(b.querySelector('[data-p=m]').value) * 60 + num(b.querySelector('[data-p=s]').value))); }
 function setT(scope, key, sec) { document.querySelectorAll(`.tin[data-scope="${scope}"][data-t="${key}"]`).forEach(i => { if (document.activeElement !== i) i.value = i.dataset.p === 'm' ? Math.floor(sec / 60) : pad(sec % 60); }); }
-function refreshCalc() { if (!FORM) return; FORM.fields.filter(f => f.type === 'calc').forEach(f => { const el = document.querySelector(`#sheet [data-calc="${f.k}"]`); if (el) { const t = f.fn(FORM.vals); el.textContent = t ? (f.pre != null ? f.pre : '= ') + t : ''; } }); }
+function refreshCalc() { if (!FORM) return; FORM.fields.filter(f => f.type === 'calc').forEach(f => { const el = document.querySelector(`#sheet [data-calc="${f.k}"]`); if (el) { const t = f.fn(FORM.vals); el.textContent = f.row ? t || '' : t ? (f.pre != null ? f.pre : '= ') + t : ''; } }); }
 function drawForm() {
   const f = FORM, v = f.vals, sh = $('#sheet'), oi = sh.querySelector('.in'), ks = sh.scrollTop, ki = oi ? oi.scrollTop : 0, same = drawForm.last === f;
   drawForm.last = f;
@@ -2701,7 +2702,7 @@ function vTimer() {
 /* ---------------- Roue ---------------- */
 const ROUE_DEF = [{ id: 'r1', nom: 'Circuit training MMA', mode: 'circuit', src: 'mma', poids: 3 }, { id: 'r2', nom: 'Circuit training Crossfit', mode: 'circuit', src: 'cf', poids: 1 }, { id: 'r3', nom: 'Travail en binôme', mode: 'rounds', src: 'balt', w: 120, r: 0, k: 5, per: 2, poids: 1 },
   { id: 'r4', nom: 'Esquive bâton', mode: 'rounds', poids: 1, w: 120, r: 30, k: 3 }, { id: 'r5', nom: 'Lutin sprawl', mode: 'rounds', poids: 1, w: 120, r: 60, k: 3 }, { id: 'r6', nom: 'Luc Léger', mode: 'unique', poids: 1, w: 720 }];
-const RMODES = () => [['unique', 'Temps unique'], ['rounds', 'Rounds'], ['cycle', 'Cycle'], ['circuit', 'Circuit']];
+const RMODES = () => [['unique', 'Durée'], ['rounds', 'Rounds'], ['cycle', 'Cycle'], ['circuit', 'Circuit']].sort((x, y) => x[1].localeCompare(y[1], 'fr'));
 const RMODE_LBL = m => (RMODES().find(x => x[0] === m) || [0, ''])[1];
 const RSRC = () => { const C = biblio().cats, nm = (id, d) => (C.find(c => c.id === id) || {}).nom || d; return [['', 'Aucun'], ['mma', nm('combat', 'MMA')], ['cf', nm('crossfit', 'Crossfit')], ['balt', lbl('fx_balt')]]; };
 function roueNorm(x) {
@@ -2833,7 +2834,7 @@ function vRoueCfg(tf, row) {
   const totRow = `<div class="trw"><b>Durée totale</b><span class="rtot" id="tc-total">${fmtTime(roueTotal())}</span></div>`;
   const list = `<div class="card tmain rgen">${g.combo ? `<div class="rgcombo">${esc(g.combo.lab)}</div>` : ''}<div id="rgen-list">${roueListHtml()}</div></div><button class="btn ghost rregen" data-act="roueRegen">Nouveau tirage</button>`;
   let body;
-  if (a.mode === 'unique') body = `<div class="card tmain">${row('Durée', tf('fx_w', TC.fx_w))}</div>`;
+  if (a.mode === 'unique') body = `<div class="card tmain">${row('Durée', tf('fx_w', TC.fx_w))}${totRow}</div>`;
   else if (a.mode === 'rounds') body = `${a.src ? list : ''}<div class="card tmain">${row('Travail', tf('fx_w', TC.fx_w))}${row('Repos', tf('fx_r', TC.fx_r))}${row(a.src ? 'Exercices' : 'Rounds', nbr('fx_k'))}${a.src ? row('Rounds par exo', nbr('fx_per')) : ''}${totRow}</div>`;
   else if (a.mode === 'cycle') body = `<div class="card tmain">${row('Cycle', tf('cy_w', TC.cy_w))}${row('Nombre de cycles', nbr('cy_n'))}${totRow}</div>`;
   else if (a.mode === 'binome') body = `<div class="card tmain">${pills('Durée', durs('b_dur', 'roueDur'))}${totRow}</div>${list}
@@ -2875,6 +2876,14 @@ function vRoueEdit() {
     + (L.length ? L.map((x, i) => swipe(`<button class="card scard rerow" data-act="roueForm" data-id="${esc(x.id)}" data-lpe="roueLP"><span class="rdot" style="background:${roueCol(L, i)}"></span><span class="title grow">${esc(x.nom)}</span><span class="meta">${esc(RMODE_LBL(x.mode))}</span><span class="badge">×${rW(x)}</span></button>`, 'roueSwipe', `data-id="${esc(x.id)}"`)).join('') : '<div class="empty">Aucune activité.</div>');
 }
 function roueSave(L) { saveUI({ roue: L }); render(); }
+function roueFormTot(v) {
+  const n1 = q => Math.max(1, Math.round(num(q)) || 1);
+  if (v.mode === 'unique') return fmtTime(num(v.w));
+  if (v.mode === 'rounds') { const K = n1(v.k) * (v.rsrc ? n1(v.per) : 1); return fmtTime(K * num(v.w) + (K - 1) * num(v.r)); }
+  if (v.mode === 'cycle') return fmtTime(num(v.cy) * n1(v.cyn));
+  if (v.mode === 'circuit') { const D = num(v.dur) || 1200, w = Math.max(5, num(v.cw)), r = num(v.cr), n = n1(v.cn), T = Math.max(1, Math.round((D + r) / (n * (w + r)))); return fmtTime(circDur({ mode: 'temps', tours: T, work: w, rest: r, prep: 0 }, n)); }
+  return '';
+}
 function roueForm(id) {
   const L0 = roueList(), L = L0.map((x, i) => Object.assign({ col: roueCol(L0, i) }, x)), x = id && L.find(a => a.id === id), isNew = !x;
   const usedC = L.map(a => a.col), freeC = RCOL.find(c => !usedC.includes(c)) || RCOL[L.length % RCOL.length];
@@ -2891,6 +2900,7 @@ function roueForm(id) {
       { k: 'src', type: 'chips', label: 'Exercices tirés au hasard', opts: RSRC().filter(o => o[0] !== 'balt'), when: M('circuit') },
       { k: 'dur', type: 'chips', label: 'Durée', opts: DURS, when: M('circuit') },
       { k: 'cw', type: 'tpill', label: 'Travail', when: M('circuit') }, { k: 'cr', type: 'tpill', label: 'Repos', when: M('circuit') }, { k: 'cn', type: 'npill', label: 'Exos par boucle', when: M('circuit') },
+      { k: 'tot', type: 'calc', row: true, label: 'Durée totale', fn: roueFormTot },
       { k: 'poids', type: 'chips', label: 'Chances', opts: [['1', '×1'], ['2', '×2'], ['3', '×3'], ['4', '×4'], ['5', '×5']] },
       { k: 'col', type: 'colors', label: 'Couleur', opts: RCOL, taken: L.filter(a => a !== x).map(a => a.col) }],
     onSave: v => {
@@ -3165,7 +3175,7 @@ function lastPerfsHtml(results) {
 /* ---------------- Réglages (coach) ---------------- */
 const LBL_DEF = { modeles: 'Séances types', exercices: 'Exercices', categories: 'Catégories', eleves: 'Élèves', export: 'Exporter mes données', import: 'Importer des données', sauvegarde: 'Sauvegarde', nav_seances: 'Séances', nav_timer: 'Timer', nav_classement: 'Perfs', nav_reglages: 'Réglages', tm_cycle: 'Cycle', tm_circuit: 'Circuit', tm_rounds: 'Round', tm_roue: 'Roue',
   fx_solo: 'Solo', fx_bsim: 'Binôme simultané', fx_balt: 'Binôme chacun son tour', mi_avec: 'Avec mitaines', mi_sans: 'Sans mitaines', qu_force: 'Force', qu_explo: 'Explosivité',
-  rt_circ_mma: 'Circuit MMA', rt_circ_cf: 'Circuit Crossfit', rt_balt: 'Binôme chacun son tour', rt_fixe: 'Activité fixe', rt_duree: 'Temps unique' };
+  rt_circ_mma: 'Circuit MMA', rt_circ_cf: 'Circuit Crossfit', rt_balt: 'Binôme chacun son tour', rt_fixe: 'Activité fixe', rt_duree: 'Durée' };
 function uiCfg() { const b = S.data && S.data.biblio; const u = b && b.ui && typeof b.ui === 'object' && !Array.isArray(b.ui) ? b.ui : null; return u || { labels: LS.get('labels', {}) || {}, wtypes: LS.get('wtypes', null) }; }
 function saveUI(patch) {
   const u = Object.assign({}, uiCfg(), patch);
@@ -3739,7 +3749,7 @@ document.addEventListener('input', ev => {
   }
   else if (t.dataset.t) {
     const v = readT(t), sc = t.dataset.scope;
-    if (sc === 'form' && FORM) FORM.vals[t.dataset.t] = v;
+    if (sc === 'form' && FORM) { FORM.vals[t.dataset.t] = v; refreshCalc(); }
     else if (sc === 'sc' && SC && SC.v[t.dataset.t]) SC.v[t.dataset.t].duree = v;
     else if (sc === 'dr' && DRAFT) DRAFT[t.dataset.t] = Math.max(5, v);
     else if (sc === 'tc') { TC._k = t.dataset.t; TC[t.dataset.t] = t.dataset.t === 'work' ? Math.max(5, v) : v; if (['cw', 'cr'].includes(t.dataset.t)) TC.circT = new Date().toISOString(); saveTC(); tcTotal(); }

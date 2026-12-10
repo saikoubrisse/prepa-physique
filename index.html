@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-209';
+const APP_V = '2026-12-10-210';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1782,7 +1782,7 @@ function askPdc(tries) {
   if (PDCASK || !me || !('pdc_le' in me) || (pdcNum(me.pdc) && me.pdc_le === moisCour())) return;
   if (!$('#sheet').classList.contains('hidden') || FORM) { if ((tries || 0) < 20) setTimeout(() => askPdc((tries || 0) + 1), 3000); return; }
   PDCASK = true;
-  openForm({ title: 'Ton poids de corps', saveLabel: 'Enregistrer', vals: { pdc: pdcNum(me.pdc) ? String(me.pdc).replace('.', ',') : '' }, fields: [{ k: 'pdc', type: 'text', label: 'Poids de corps (kg)', ph: 'kg', decimal: true, autofocus: true }],
+  openForm({ title: 'Ton poids de corps au 1er ' + new Date().toLocaleString('fr-FR', { month: 'long' }), saveLabel: 'Enregistrer', vals: { pdc: pdcNum(me.pdc) ? String(me.pdc).replace('.', ',') : '' }, fields: [{ k: 'pdc', type: 'text', label: 'Poids de corps (kg)', ph: 'kg', decimal: true, autofocus: true }],
     onSave: async v => { const p = pdcNum(v.pdc); if (p < 30 || p > 300) { toast('Indique ton poids en kg'); return false; }
       try { const r = await api('monPoids', { pdc: p }); me.pdc = r.pdc; me.pdc_le = r.pdc_le; } catch (e) { toast(e.offline ? 'Pas de connexion' : e.message); return false; }
       LS.set('data', S.data); toast('Enregistré'); refresh(); } });
@@ -3212,7 +3212,7 @@ function vClassement(key) {
   const g = gen || pdcV ? null : C.find(c => c.key === key) || C[0];
   LS.set('clKey', gen ? '_gen' : pdcV ? '_pdc' : g.key);
   const half = hasPdc && C.length > 1;
-  const chips = `<div class="chips wrap clgrid" data-keep="cl">${C.length > 1 ? `<button class="chip ${half ? '' : 'clgen'} ${gen ? 'on' : ''}" data-act="clKey" data-k="_gen">Général</button>` : ''}${hasPdc ? `<button class="chip ${half ? '' : 'clgen'} ${pdcV ? 'on' : ''}" data-act="clKey" data-k="_pdc">Poids de corps</button>` : ''}${C.map(c => `<button class="chip ${g && c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
+  const chips = `<div class="chips wrap clgrid" data-keep="cl">${C.length > 1 ? `<button class="chip ${half ? '' : 'clgen'} ${gen ? 'on' : ''}" data-act="clKey" data-k="_gen">Général</button>` : ''}${hasPdc ? `<button class="chip ${half ? '' : 'clgen'} ${pdcV ? 'on' : ''}" data-act="clKey" data-k="_pdc" data-lpe="lblEdit" data-k2="cl_pdc">${esc(lbl('cl_pdc'))}</button>` : ''}${C.map(c => `<button class="chip ${g && c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
   if (gen || pdcV) {
     // score de chaque personne = moyenne de ses perfs en % du meilleur, exercice par exercice
     const P = {};
@@ -3229,7 +3229,7 @@ function vClassement(key) {
   const rk = sorted.map((r, i) => sorted.findIndex(o => Math.abs(val(o) - val(r)) < 1e-9) + 1);
   const rows = sorted.map((r, i0) => { const i = rk[i0] - 1;
     const lest = g.type === 'reps' && num(r.poids) > 0;
-    const rr = hasPdc ? rat(g, r) : 0, rtag = hasPdc && (g.type === 'charge' || lestG || farm) ? `<small class="rpdc" style="${rr ? '' : 'visibility:hidden'}">${rr ? rr.toFixed(2).replace('.', ',') : '0'} × PDC</small>` : '';
+    const rr = hasPdc ? rat(g, r) : 0, rtag = hasPdc && (g.type === 'charge' || lestG || farm) ? `<small class="rpdc" style="${rr ? '' : 'visibility:hidden'}">${rr ? rr.toFixed(2).replace('.', ',') : '0'} × son poids</small>` : '';
     const main = farm ? fmtKg(num(r.poids)) + ' kg' : g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : lest ? fmtKg(num(r.poids)) + ' kg' : num(r.reps) + ' reps';
     const small = farm ? `× ${num(r.reps)}` : g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : lest ? `× ${num(r.reps)} reps` : g.type === 'reps' ? 'Sans lest' : '';
     const em = isCoach() ? perfEmail(r) : '';
@@ -3286,7 +3286,7 @@ function lastPerfsHtml(results) {
 /* ---------------- Réglages (coach) ---------------- */
 const LBL_DEF = { modeles: 'Séances types', exercices: 'Exercices', categories: 'Catégories', eleves: 'Élèves', export: 'Exporter mes données', import: 'Importer des données', sauvegarde: 'Sauvegarde', nav_seances: 'Séances', nav_timer: 'Timer', nav_classement: 'Perfs', nav_reglages: 'Réglages', tm_cycle: 'Cycle', tm_circuit: 'Circuit', tm_rounds: 'Round', tm_roue: 'Roue',
   fx_solo: 'Solo', fx_bsim: 'Duo', fx_balt: 'Relais', qu_force: 'Force', qu_explo: 'Explosivité',
-  rt_circ_mma: 'Circuit MMA', rt_circ_cf: 'Circuit Crossfit', rt_balt: 'Relais', rt_fixe: 'Activité fixe', rt_duree: 'Durée' };
+  cl_pdc: 'Pound for pound', rt_circ_mma: 'Circuit MMA', rt_circ_cf: 'Circuit Crossfit', rt_balt: 'Relais', rt_fixe: 'Activité fixe', rt_duree: 'Durée' };
 function uiCfg() { const b = S.data && S.data.biblio; const u = b && b.ui && typeof b.ui === 'object' && !Array.isArray(b.ui) ? b.ui : null; return u || { labels: LS.get('labels', {}) || {}, wtypes: LS.get('wtypes', null) }; }
 function saveUI(patch) {
   const u = Object.assign({}, uiCfg(), patch);

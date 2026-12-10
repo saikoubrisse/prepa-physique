@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-172';
+const APP_V = '2026-12-10-173';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -647,8 +647,9 @@ function uiClick() {
     [[4096, 1], [8192, 0.28], [6144, 0.1], [2048, 0.03]].forEach(([f, a]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = a; o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02); }); } catch (e) {}
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, a, [data-act], #rd-card'); if (!b) return;
-  const timerUI = (location.hash || '').startsWith('#/timer') || (typeof RD !== 'undefined' && RD.run) || (typeof RT !== 'undefined' && RT.on) || b.closest('#overlay');
-  if (timerUI) setTimeout(uiClick, 0); }, true);
+  if (b.closest('#nav') || (b.closest('#top') && !b.closest('#hback'))) return;
+  const running = (typeof RD !== 'undefined' && RD.run && (location.hash || '').startsWith('#/timer') && (b.closest('.rrun') || b.closest('#hback'))) || (typeof RT !== 'undefined' && RT.on && b.closest('#overlay')) || (typeof IC !== 'undefined' && IC.run && b.closest('[data-act=inlineChrono]'));
+  if (running) setTimeout(uiClick, 0); }, true);
 function bell(delay, vol) {
   if (!AC) return;
   try {

@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-194';
+const APP_V = '2026-12-10-195';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1019,7 +1019,8 @@ function migrateLib() {
       ['Takedown en chaîne', 'combat', [RE]], ['Arrachée + Déplacement', 'combat', [RE]], ['Relevé en conservant le Single Leg', 'combat', [RE]], ['Relevé depuis la quadrupédie avec un adversaire dans le dos', 'combat', [RE]],
       ['Déplacement en Single Leg', 'combat', [RE]], ['Abdos lutteur', 'combat', [RE]], ['Monkey turn', 'combat', [RE]], ['Low kick en chaîne', 'combat', [RE]],
       ['Wall climbing', 'crossfit', [SO]], ['Saut depuis la position à genoux', 'crossfit', [SO], ['saut depuis la position genou', 'saut depuis la position genoux']], ['Pompe sautée', 'crossfit', [SO]], ['Squat sauté', 'crossfit', [SO], ['squat sautee']],
-      ['Low plank to high plank', 'crossfit', [SO]], ['Burpees', 'crossfit', [SO]], ['Bridge contre le mur', 'crossfit', [SO]], ['Saute-mouton', 'crossfit', [DU], ['saute mouton']]];
+      ['Low plank to high plank', 'crossfit', [SO]], ['Burpees', 'crossfit', [SO]], ['Bridge contre le mur', 'crossfit', [SO]], ['Saute-mouton', 'crossfit', [DU], ['saute mouton']], ['Saut 180', 'crossfit', [SO]], ['Chaise contre le mur', 'crossfit', [SO]], ['Tipping', 'crossfit', [SO]],
+      ['Pompe face à face avec claque de main', 'crossfit', [DU], ['pompes face a face avec claque de main']], ['Lutte pour le dos', 'combat', [DU]]];
     X.forEach(([nom, cat, fmt, al]) => {
       const keys = [keyOf(nom)].concat((al || []).map(keyOf)), e = b.exercices.find(x => keys.includes(keyOf(x.nom)));
       if (!e) { b.exercices.push({ id: uid(), nom, type: 'reps', muscles: [], formatId: '', cats: [cat], cat, fmt: fmt.slice(), materiel: 'aucun' }); ch.exercices = true; return; }

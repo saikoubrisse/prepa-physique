@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-173';
+const APP_V = '2026-12-10-175';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1977,8 +1977,10 @@ function genSeance(v) {
     if (lvl !== 'poids' && (e.type === 'charge')) return false;
     if (lvl === 'rien' && e.barre) return false;
     if (lvl !== 'poids' && /kettlebell|haltere|trap bar|farmer|medecine|sac de frappe|corde|harnais|disque|barre /.test(keyOf(e.nom))) return false;
+    const neck = m.includes('cou') || matOf(e) === 'harnais' || /\bcou\b|nuque|harnais|neck/.test(keyOf(e.nom));
+    if (neck && !(v.cou || (Z && Z.includes('cou')))) return false;
     if (Z) return m.slice(0, 2).some(x => Z.includes(x));
-    return !m.slice(0, 1).includes('cou'); });
+    return true; });
   const tagged = e => Array.isArray(e.qual) && e.qual.length, k = e => keyOf(e.nom), fam = e => { const x = EXSPEC[k(e)]; return (x && x[0]) || musclesOf(e)[0] || 'autre'; };
   const COMP = new Set(['poussee', 'tirage', 'jambes', 'hanche', 'porte', 'explo']), HARD = /pistol|nordic|muscle-?up|handstand push|hspu|dragon flag|planche|front lever|back lever|human flag|one arm|archer/;
   pool = pool.filter(e => tagged(e) || !(/asian squat|squat profond|suspension|dead hang|skin the cat|mobilit|etirement|handstand$/.test(k(e))) && (Z && Z.includes('cou') || matOf(e) !== 'harnais'));
@@ -2000,8 +2002,15 @@ function genSeance(v) {
     else if (e.type === 'reps') { const hard = HARD.test(k(e)) || e.barre || matOf(e) === 'lest'; it.reps = String(goal === 'endu' ? (hard ? rnd(6, 10) : p.reps) : goal === 'explo' ? rnd(3, 5) : hard ? p.reps : Math.max(p.reps, 8)); }
     else { it.reps = String(p.reps); const rm = genPerf(e.nom); if (rm) it.charge = String(Math.max(2.5, Math.round(rm * p.pct / 2.5) * 2.5)); }
     return it; };
-  const out = [];
-  for (const e of seq) { const it = mk(e), t = dureeSeance(out.concat(it)); if (out.length >= 2 && t > D * 1.08) break; out.push(it); if (t >= D * 0.95) break; }
+  const N = Math.max(1, num(v.nex) || 5);
+  if (seq.length < N) rShuffle(pool.filter(e => !seq.includes(e))).sort((a, b) => (b.type === 'charge') - (a.type === 'charge')).forEach(e => { if (seq.length < N) seq.push(e); });
+  const out = seq.slice(0, N).map(mk);
+  // ajuste séries et repos pour tenir dans la durée choisie
+  const lim = goal === 'force' ? { s: [3, 6], r: [120, 240] } : goal === 'explo' ? { s: [3, 6], r: [90, 180] } : { s: [2, 5], r: [30, 90] };
+  for (let it = 0; it < 40; it++) { const t = dureeSeance(out); let ch = false;
+    if (t > D * 1.04) { for (const x of out) { if (num(x.repos) - 15 >= lim.r[0]) { x.repos = String(num(x.repos) - 15); ch = true; } } if (!ch) for (const x of out) { if (num(x.series) > lim.s[0]) { x.series = String(num(x.series) - 1); ch = true; break; } } }
+    else if (t < D * 0.94) { const x = out.slice().sort((a, b) => num(a.series) - num(b.series))[0]; if (x && num(x.series) < lim.s[1]) { x.series = String(num(x.series) + 1); ch = true; } else for (const y of out) { if (num(y.repos) + 15 <= lim.r[1]) { y.repos = String(num(y.repos) + 15); ch = true; } } }
+    if (!ch) break; }
   const rank = it => { const e = libFind(it.nom) || it; return goal === 'explo' && EXPLO_RE.test(keyOf(it.nom)) ? 0 : it.type === 'charge' ? 1 : it.type === 'reps' ? 2 : 3; };
   out.sort((a, b) => rank(a) - rank(b));
   const zl = zones.length ? BODY.filter(b => zones.includes(b[0])).map(b => b[1].toLowerCase()).join(', ') : 'corps entier';
@@ -2010,12 +2019,14 @@ function genSeance(v) {
 }
 function genForm() {
   const last = LS.get('genLast', {}) || {};
-  openForm({ title: 'Générer une séance', saveLabel: 'Générer', vals: { goal: last.goal || 'surprise', gzones: (last.gzones || []).length ? last.gzones : ['entier'], duree: last.duree || '60', mat: last.mat || 'poids' },
+  openForm({ title: 'Générer une séance', saveLabel: 'Générer', vals: { goal: last.goal || 'surprise', cou: !!last.cou, nex: last.nex || '5', gzones: (last.gzones || []).length ? last.gzones : ['entier'], duree: last.duree || '60', mat: last.mat || 'poids' },
     fields: [{ k: 'goal', type: 'chips', label: 'Objectif', opts: [['surprise', 'Surprise']].concat(GOALS) },
       { k: 'gzones', type: 'multi', label: 'Zones', opts: [['entier', 'Corps entier']].concat(BODY.filter(b => b[0] !== 'tous').map(b => [b[0], b[1]])) },
+      { k: 'cou', type: 'toggle', label: 'J’ai un harnais pour le cou', when: v => (v.gzones || []).includes('entier') || !(v.gzones || []).length },
+      { k: 'nex', type: 'chips', label: 'Exercices', opts: [['4', '4'], ['5', '5']] },
       { k: 'duree', type: 'chips', label: 'Durée', opts: [['30', '30 min'], ['45', '45 min'], ['60', '1h'], ['75', '1h15'], ['90', '1h30']] },
       { k: 'mat', type: 'chips', label: 'Matériel', opts: [['rien', 'Rien'], ['barre', 'Barre ou anneaux'], ['poids', 'Poids']] }],
-    onSave: v => { LS.set('genLast', { goal: v.goal, gzones: v.gzones, duree: v.duree, mat: v.mat }); const D0 = genSeance(v);
+    onSave: v => { LS.set('genLast', { goal: v.goal, gzones: v.gzones, duree: v.duree, mat: v.mat, cou: !!v.cou, nex: v.nex }); const D0 = genSeance(v);
       if (!D0.exercices.length) { toast('Aucun exercice ne correspond'); return false; }
       DRAFT = D0; persistUI(); setTimeout(() => { location.hash = '#/composer'; }, 0); }
   });

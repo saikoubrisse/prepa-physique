@@ -67,11 +67,12 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .card .title{font-size:18px;font-weight:800;margin:4px 0 2px}
 .card .meta{color:var(--mute);font-size:14px}
 .tcopts{margin-bottom:12px}.tcopts .crow{padding:8px 0}.tcprep{margin-right:6px}.tcprep .tin{width:44px;padding:6px 2px;font-size:17px}
-.tpage .tmain{padding:6px 18px 4px;margin-bottom:12px}.tpage .tsub{padding:2px 18px;margin-bottom:12px}
-.thero{display:flex;flex-direction:column;align-items:center;padding:10px 0 12px;border-bottom:1px solid var(--line)}
-.thero span{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.thero b{font-size:46px;font-weight:900;line-height:1.05;color:var(--acc);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.trw{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--line)}
+.tpage .tmain{padding:2px 18px;margin-bottom:12px}.tpage .tsub{padding:2px 18px;margin-bottom:12px}
+.thead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:10px}.thead .h1{margin:0}
+.thero{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+.thero span{font-size:11px;margin-bottom:3px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.thero b{font-size:34px;font-weight:900;line-height:1;color:var(--acc);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.trw{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--line)}
 .trw:last-child{border-bottom:0}.tsub .trw{min-height:52px}
 .trw>b{flex:1;font-size:16px;font-weight:700}
 .tpage .tpill{display:inline-flex;align-items:center;justify-content:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;height:44px;width:96px;box-sizing:border-box}
@@ -79,9 +80,9 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .tpill .tin[data-p=m]{text-align:right}.tpill .tin[data-p=s]{text-align:left}
 .tpage .tpill i{font-style:normal;font-size:20px;font-weight:800;color:var(--mute);margin:0 1px 3px;line-height:1}
 .tpage .tnb{text-align:center;font-size:20px;padding:0;width:64px}
-.tsub .tcprep{margin-right:4px}.tpage .tsub .tpill{height:38px;width:84px}.tpage .tsub .tpill .tin,.tpage .tsub .tpill i{font-size:17px}
+.tpage .tcprep{margin-right:4px}.tpage .tcprep .tpill{height:38px;width:84px}.tpage .tcprep .tpill .tin,.tpage .tcprep .tpill i{font-size:17px}
 .tcfoot{position:fixed;left:0;right:0;bottom:calc(71px + var(--sb));z-index:15;padding:10px 16px 12px;background:linear-gradient(to top,var(--bg,#0c0e11) 75%,rgba(12,14,17,0));max-width:640px;margin:0 auto}
-.tcfoot .rtotal{margin:0 0 8px}.tcfoot .btn{margin:0}.tcspace{height:90px}
+.tcfoot .rtotal{margin:0 0 8px}.tcfoot .btn{margin:0}.tcspace{height:110px}
 [data-act=fstep],[data-act=step],[data-act=tcStep]{display:none !important}
 .stepper .ctl{justify-content:center}.stepper .val{flex:none;justify-content:center}
 .stepper input,.stepper.small input{flex:none;width:130px;max-width:130px;font-size:28px;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
@@ -425,7 +426,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-145';
+const APP_V = '2026-12-10-146';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -930,7 +931,7 @@ function circOf(x) { if (!x || !x.circuit) return null; if (typeof x.circuit ===
 const circTitle = c => (c.nom || (c.mode === 'reps' ? 'Superset' : 'Circuit'));
 function circLabel(c, n) { const T = num(c.tours), of = ''; return (num(c.prep) ? fmtS(c.prep) + ' de préparation · ' : '') + (c.mode === 'reps' ? `${T} cycle${T > 1 ? 's' : ''} de ${fmtTime(num(c.cycle) || 150)}${of}` : `${T} série${T > 1 ? 's' : ''}${of} · ${fmtS(c.work)} travail · ${fmtS(c.rest)} repos`); }
 function circShort(f) { return f.cmode === 'reps' ? `${f.series} séries ⟳ ${fmtTime(num(f.cycle) || 180)}` : `${fmtS(f.travail)} / ${fmtS(f.repos)} × ${f.series}`; }
-function circDur(c, n) { const T = Math.max(1, num(c.tours)), p = num(c.prep); if (c.mode === 'reps') return p + T * (num(c.cycle) || 180); const w = num(c.work), r = num(c.rest), tr = r; return p + T * n * w + T * Math.max(0, n - 1) * r + (T - 1) * tr; }
+function circDur(c, n) { const T = Math.max(1, num(c.tours)), p = num(c.prep); if (c.mode === 'reps') return p + T * (num(c.cycle) || 180); const w = num(c.work), r = num(c.rest), tr = num(c.lr) > 0 ? num(c.lr) : r; return p + T * n * w + T * Math.max(0, n - 1) * r + (T - 1) * tr; }
 function groupItems(list) {
   const out = [];
   list.forEach((x, i) => { const c = circOf(x), last = out[out.length - 1];
@@ -946,11 +947,11 @@ function circPhases(c, its) {
   const T = Math.max(1, num(c.tours)), n = its.length, ph = [];
   if (num(c.prep) > 0) ph.push({ k: 'prep', d: num(c.prep), lab: 'Mets-toi en place', nxt: 'Ensuite : ' + (c.mode === 'reps' ? 'série 1' : its[0].nom) });
   if (c.mode === 'reps') { const names = its.map(x => x.nom).join(' → '); for (let t = 1; t <= T; t++) ph.push({ k: 'work', d: Math.max(15, num(c.cycle) || 180), r: t, n: T, lab: 'Cycle ' + t + ' / ' + T, ex: names, nxt: t < T ? 'Le cycle suivant repart tout seul à 0:00' : 'Fin à 0:00' }); return ph; }
-  const w = Math.max(5, num(c.work)), r = num(c.rest), tr = r;
+  const w = Math.max(5, num(c.work)), r = num(c.rest), tr = num(c.lr) > 0 ? num(c.lr) : r;
   for (let t = 1; t <= T; t++) its.forEach((x, j) => {
     const last = j === n - 1, end = last && t === T, nextName = last ? its[0].nom : its[j + 1].nom, gap = last ? tr : r;
     ph.push({ k: 'work', d: w, r: t, n: T, lab: 'Série ' + t + ' / ' + T, ex: x.nom, nxt: end ? 'Fin à 0:00' : 'Ensuite : ' + (gap ? 'repos ' + fmtS(gap) + ', puis ' : '') + nextName + (last ? ' (série ' + (t + 1) + ')' : '') });
-    if (!end && gap) ph.push({ k: 'rest', d: gap, r: t, lab: n === 1 ? 'Repos' : 'Change d’exo', nxt: 'Ensuite : ' + nextName + (last ? ' (série ' + (t + 1) + ')' : '') });
+    if (!end && gap) ph.push({ k: 'rest', d: gap, r: t, lab: last && num(c.lr) > 0 ? (n === 1 ? 'Repos' : 'Repos entre boucles') : n === 1 ? 'Repos' : 'Change d’exo', nxt: 'Ensuite : ' + nextName + (last ? ' (série ' + (t + 1) + ')' : '') });
   });
   return ph;
 }
@@ -2372,7 +2373,8 @@ if (!TC.presetsV) { if (TC.presets.some(p => p.n === 'Boxe') && TC.presets.some(
 const saveTC = () => LS.set('timercfg', TC);
 if (!TC.kind) TC.kind = 'cycle';
 if (!(num(TC.cw) > 0)) TC.cw = 45; if (TC.cr == null) TC.cr = 15; if (!(num(TC.cn) > 0)) TC.cn = 3; if (!(num(TC.cs) > 0)) TC.cs = 6;
-const tcCirc = () => ({ mode: 'temps', tours: TC.cs, work: TC.cw, rest: TC.cr, trest: TC.cr, prep: TC.prep ? TC.prepSec : 0 });
+if (!(num(TC.lr) > 0)) TC.lr = 60;
+const tcCirc = () => ({ mode: 'temps', tours: TC.cs, work: TC.cw, rest: TC.cr, trest: TC.cr, lr: TC.lrOn ? TC.lr : 0, prep: TC.prep ? TC.prepSec : 0 });
 const tcCircExos = () => Array.from({ length: Math.max(1, num(TC.cn)) }, (_, i) => ({ nom: 'Exo ' + (i + 1) }));
 if (!(num(TC.cycle) > 0)) TC.cycle = 150;
 if (TC.cycles == null) TC.cycles = 0;
@@ -2500,11 +2502,11 @@ function vTimer() {
   const row = (l, v) => `<div class="trw"><b>${l}</b>${v}</div>`;
   const nb = (k, ph) => `<input class="tin tpill tnb" data-tc="${k}" inputmode="numeric" value="${TC[k] || ''}"${ph ? ` placeholder="${ph}"` : ''}>`;
   const tot = tcTotalTxt();
-  const rows = TC.kind === 'circuit' ? row('Travail', tf('cw', TC.cw)) + row('Repos', tf('cr', TC.cr)) + row('Exos par boucle', nb('cn')) + row('Séries', nb('cs'))
+  const rows = TC.kind === 'circuit' ? row('Travail', tf('cw', TC.cw)) + row('Repos', tf('cr', TC.cr)) + row('Exos par boucle', nb('cn')) + row('Séries', nb('cs')) + `<div class="trw"><b>Repos entre boucles</b><span class="tcprep" style="${TC.lrOn ? '' : 'opacity:.3;pointer-events:none'}">${tf('lr', TC.lr)}</span><button class="tog ${TC.lrOn ? 'on' : ''}" data-act="tcTog" data-k="lrOn"></button></div>`
     : TC.kind === 'cycle' ? row('Cycle', tf('cycle', TC.cycle)) + row('Nombre de cycles', nb('cycles', '∞'))
     : row('Travail', tf('work', TC.work)) + row('Repos', tf('rest', TC.rest)) + row('Séries', nb('rounds'));
-  return `<div class="tpage"><h1 class="h1">Timer</h1>${seg}
-    <div class="card tmain"><div class="thero"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div>${rows}</div>
+  return `<div class="tpage"><div class="thead"><h1 class="h1">Timer</h1><div class="thero"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div></div>${seg}
+    <div class="card tmain">${rows}</div>
     <div class="card tsub">
       <div class="trw"><b>Préparation</b><span class="tcprep" style="${TC.prep ? '' : 'opacity:.3;pointer-events:none'}">${tf('prepSec', TC.prepSec)}</span><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
       <div class="trw"><b>Alerte 10s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>

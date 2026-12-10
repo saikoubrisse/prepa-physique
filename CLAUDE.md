@@ -1,0 +1,57 @@
+# Prépa Physique – Les Gaulois MMA
+
+Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élèves, des combattants de haut niveau : séances créées par le coach, saisie des séries (poids, reps, durée), timer (Cycle / Circuit / Round / Roue), classement du groupe (Perfs), générateur de séances de muscu. En-tête : « Prépa physique », sous-titre « Pour les mecs solides ». Les élèves ont exactement la même appli que lui (ses noms et réglages visibles chez eux).
+
+## Comment travailler avec Saïkou
+
+- Débutant en code (5/10, quasi jamais de Terminal). Toujours en français, simple, franc et direct, sans langue de bois. Ne jamais lui mentir : ne pas dire qu'une chose marche sans l'avoir testée, dire ce qui n'a pas été vérifié.
+- Il préfère qu'on prenne le temps de bien faire plutôt que se presser.
+- Il n'utilise que l'appli réelle, jamais la démo : ne pas lui parler de la démo.
+- Poids toujours en kg.
+- Objectif de l'appli : la performance en MMA, pas le bodybuilding ni l'entretien. Les conseils dans l'appli visent les positions du MMA.
+
+## Règles à appliquer d'office (il ne veut pas avoir à les répéter)
+
+**Gérer tout depuis l'appli, sans repasser par Claude.** Chaque donnée, type, étiquette, catégorie, sous-catégorie, activité doit pouvoir être ajoutée, renommée, modifiée et supprimée dans l'appli :
+- appui long = vibration + menu Renommer / Modifier / Supprimer ;
+- glisser vers la gauche = supprimer, partout où c'est possible.
+
+**Interface**
+- Majuscules correctes. Pas d'emojis. Pas de texte d'explication ou d'aide dans l'appli.
+- Boutons « Démarrer » toujours jaunes ; tout ce qui est sélectionné est jaune. Vert réservé à « Rejoindre la séance », « Consulter mes performances » et aux états validés.
+- La mise en page ne doit jamais sauter (changer d'onglet ou appuyer sur un bouton ne déplace rien).
+- Pas de boutons +/− : il tape les chiffres au clavier.
+- Toujours pré-remplir le dernier réglage choisi.
+- Uniformité : un même geste a le même bouton et le même nom partout (ex. « Valider », jamais « Valider le circuit »).
+- Pas de titre de page qui répète le nom de l'onglet du bas. La page Séances (cartes compactes sur une ligne) est le modèle de propreté.
+- Filtres : pas de bouton « Tout/Tous » ; re-toucher un bouton jaune le désélectionne, rien de sélectionné = tout. Exception : Musculation / Cardio, toujours un sélectionné.
+- Plusieurs séances le même jour : le jour une seule fois, les séances dessous.
+- Listes à choix (ex. modes de chrono de la roue) : en ordre alphabétique.
+
+**Données et classements**
+- Garder ses noms d'exercices (HSPU, Hanging…) et ne jamais remettre un exercice qu'il a supprimé.
+- Toute liste de perfs est classée du meilleur au moins bon ; ex aequo au même rang (1, 1, 3).
+- Un seul terme pour le full body : « Corps entier ».
+
+**Son (condition absolue)**
+- Le son du timer doit marcher à chaque fois, sinon l'appli est inutilisable.
+- Il met de la musique (iPhone, enceinte Bluetooth, écouteurs) : les sons se mélangent sans la couper. `navigator.audioSession.type = 'ambient'` ; ne jamais passer en `'playback'` (ça coupe sa musique). Son coupé en mode silencieux : accepté.
+- Robustesse en place : AudioContext recréé à chaque Démarrer et après arrière-plan, verrouillage ou changement de sortie audio (`freshAudio`, `AUDSTALE`), oscillateur inaudible pendant un timer, repli sur `<audio>` (`SEL` / `playEl`).
+- Bip de bouton (sinus ~4096 Hz) seulement sur Démarrer et sur les boutons pendant qu'un timer tourne, pas ailleurs.
+- Au retour de l'arrière-plan, le timer rattrape son retard sans rejouer en rafale les sons des rounds passés.
+- Alerte 10 dernières secondes : `sons/clapper.mp3` (claquoir en bois sombre, choisi par lui).
+
+## Technique
+
+- `index.html` : toute l'appli en un seul fichier (JS vanilla, sans build). Routage par hash (`#/seances`, `#/timer`, `#/classement`, `#/reglages`, `#/perf/<email>/<exo>`…), `render()` qui appelle les fonctions `v*` ; actions dans l'objet `ACT`, déclenchées par `data-act` ; appui long par `data-lpe` ; balayage via `swipe()` ; formulaires via `openForm({fields…})`.
+- `API_URL` en haut du script = adresse du serveur Apps Script. Vide = mode démo (données fictives en local).
+- `APP_V` : à changer à chaque mise en ligne, sinon les téléphones ne se mettent pas à jour. **Ne jamais le modifier avec un `sed` à base de regex** : ça a déjà cassé la ligne de vérification `t.match(/const APP_V = '([^']+)'/)`. Faire un remplacement de texte exact.
+- Les sons sont chargés avec `?v=APP_V` pour éviter l'ancien fichier en cache.
+- `sw.js` : service worker réseau d'abord, ne met en cache que la page.
+- `Code.gs` : le serveur (Google Apps Script lié au Google Sheets « Prépa Physique — données »). Feuilles Eleves, Seances, Resultats, Bibliotheque (clés exercices / formats / modeles / cats / ui / propositions). La roue est dans `ui.roue`.
+- Vérifier la syntaxe avant chaque push : extraire le script et lancer `node --check`.
+
+## Mise en ligne
+
+- Dépôt `saikoubrisse/prepa-physique`, branche `main`, publié par GitHub Pages : https://saikoubrisse.github.io/prepa-physique/ . Un push sur `main` = en ligne en une minute environ.
+- Après une modif de `Code.gs`, c'est Saïkou qui redéploie : lui donner tout le fichier, avec `COACH_EMAIL` rempli avec son adresse (le fichier du dépôt garde une adresse d'exemple, ne pas y mettre la vraie : dépôt public). Étapes : depuis le Google Sheets, Extensions > Apps Script ; dans Code.gs, tout remplacer, enregistrer ; Déployer > Gérer les déploiements > crayon > Version : Nouvelle version > Déployer. Jamais « Nouveau déploiement » (l'adresse changerait).

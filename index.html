@@ -426,7 +426,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-146';
+const APP_V = '2026-12-10-147';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -947,11 +947,11 @@ function circPhases(c, its) {
   const T = Math.max(1, num(c.tours)), n = its.length, ph = [];
   if (num(c.prep) > 0) ph.push({ k: 'prep', d: num(c.prep), lab: 'Mets-toi en place', nxt: 'Ensuite : ' + (c.mode === 'reps' ? 'série 1' : its[0].nom) });
   if (c.mode === 'reps') { const names = its.map(x => x.nom).join(' → '); for (let t = 1; t <= T; t++) ph.push({ k: 'work', d: Math.max(15, num(c.cycle) || 180), r: t, n: T, lab: 'Cycle ' + t + ' / ' + T, ex: names, nxt: t < T ? 'Le cycle suivant repart tout seul à 0:00' : 'Fin à 0:00' }); return ph; }
-  const w = Math.max(5, num(c.work)), r = num(c.rest), tr = num(c.lr) > 0 ? num(c.lr) : r;
+  const w = Math.max(5, num(c.work)), r = num(c.rest), tr = num(c.lr) > 0 ? num(c.lr) : r, W = c.word || 'Série';
   for (let t = 1; t <= T; t++) its.forEach((x, j) => {
     const last = j === n - 1, end = last && t === T, nextName = last ? its[0].nom : its[j + 1].nom, gap = last ? tr : r;
-    ph.push({ k: 'work', d: w, r: t, n: T, lab: 'Série ' + t + ' / ' + T, ex: x.nom, nxt: end ? 'Fin à 0:00' : 'Ensuite : ' + (gap ? 'repos ' + fmtS(gap) + ', puis ' : '') + nextName + (last ? ' (série ' + (t + 1) + ')' : '') });
-    if (!end && gap) ph.push({ k: 'rest', d: gap, r: t, lab: last && num(c.lr) > 0 ? (n === 1 ? 'Repos' : 'Repos entre boucles') : n === 1 ? 'Repos' : 'Change d’exo', nxt: 'Ensuite : ' + nextName + (last ? ' (série ' + (t + 1) + ')' : '') });
+    ph.push({ k: 'work', d: w, r: t, n: T, lab: W + ' ' + t + ' / ' + T, ex: x.nom, nxt: end ? 'Fin à 0:00' : 'Ensuite : ' + (gap ? 'repos ' + fmtS(gap) + ', puis ' : '') + nextName + (last ? ' (' + W.toLowerCase() + ' ' + (t + 1) + ')' : '') });
+    if (!end && gap) ph.push({ k: 'rest', d: gap, r: t, lab: last && num(c.lr) > 0 ? (n === 1 ? 'Repos' : 'Repos entre boucles') : n === 1 ? 'Repos' : 'Change d’exo', nxt: 'Ensuite : ' + nextName + (last ? ' (' + W.toLowerCase() + ' ' + (t + 1) + ')' : '') });
   });
   return ph;
 }
@@ -2374,7 +2374,7 @@ const saveTC = () => LS.set('timercfg', TC);
 if (!TC.kind) TC.kind = 'cycle';
 if (!(num(TC.cw) > 0)) TC.cw = 45; if (TC.cr == null) TC.cr = 15; if (!(num(TC.cn) > 0)) TC.cn = 3; if (!(num(TC.cs) > 0)) TC.cs = 6;
 if (!(num(TC.lr) > 0)) TC.lr = 60;
-const tcCirc = () => ({ mode: 'temps', tours: TC.cs, work: TC.cw, rest: TC.cr, trest: TC.cr, lr: TC.lrOn ? TC.lr : 0, prep: TC.prep ? TC.prepSec : 0 });
+const tcCirc = () => ({ mode: 'temps', tours: TC.cs, work: TC.cw, rest: TC.cr, trest: TC.cr, lr: TC.lrOn ? TC.lr : 0, word: 'Circuit', prep: TC.prep ? TC.prepSec : 0 });
 const tcCircExos = () => Array.from({ length: Math.max(1, num(TC.cn)) }, (_, i) => ({ nom: 'Exo ' + (i + 1) }));
 if (!(num(TC.cycle) > 0)) TC.cycle = 150;
 if (TC.cycles == null) TC.cycles = 0;
@@ -2389,9 +2389,10 @@ const RD = { run: false, paused: false, phases: [], idx: 0, end: 0, rem: 0, fin:
 const timerRunning = () => RD.run;
 const isTimerView = () => (location.hash || '').startsWith('#/timer');
 let TFROM = '';
+let TC_LAST = null;
 function startRounds(cfg, link, stay, hint) {
   unlockAudio(); TFROM = isTimerView() ? '' : (location.hash || '');
-  if (!cfg) cfg = TC.kind === 'cycle' ? { kind: 'cycle', work: TC.cycle, rest: 0, rounds: TC.cycles, prep: TC.prep, prepSec: TC.prepSec } : Object.assign({ kind: 'rounds' }, TC);
+  if (!cfg) TC_LAST = cfg = TC.kind === 'cycle' ? { kind: 'cycle', work: TC.cycle, rest: 0, rounds: TC.cycles, prep: TC.prep, prepSec: TC.prepSec } : Object.assign({ kind: 'rounds' }, TC);
   const ph = [], inf = !(cfg.rounds > 0) && !cfg.blocks && !cfg.phases;
   if (cfg.prep && cfg.prepSec > 0) ph.push({ k: 'prep', d: cfg.prepSec });
   if (cfg.phases) cfg.phases.forEach(p => ph.push(p));
@@ -2405,7 +2406,7 @@ function startRounds(cfg, link, stay, hint) {
     const n = inf ? 1 : cfg.rounds;
     for (let i = 1; i <= n; i++) { ph.push({ k: 'work', d: cfg.work, r: i, n: inf ? 0 : n }); if (cfg.rest > 0 && i < n) ph.push({ k: 'rest', d: cfg.rest, r: i }); }
   }
-  Object.assign(RD, { run: true, paused: false, phases: ph, idx: 0, end: Date.now() + ph[0].d * 1000, rem: ph[0].d, fin: false, warned: -1, link: link || null, rounds: inf ? 0 : cfg.rounds, kind: cfg.kind || 'rounds', infinite: inf, hint: hint || 0 });
+  Object.assign(RD, { run: true, paused: false, phases: ph, idx: 0, end: Date.now() + ph[0].d * 1000, rem: ph[0].d, fin: false, warned: -1, link: link || null, rounds: inf ? 0 : cfg.rounds, kind: cfg.kind || 'rounds', boxe: !link && cfg.kind === 'rounds' && !cfg.phases && !cfg.blocks && TC.kind === 'rounds' && cfg === TC_LAST, infinite: inf, hint: hint || 0 });
   if (ph[0].k !== 'prep') bellStart();
   keepAwake(true);
   if (stay) { render(); toast(cfg.blocks ? 'C’est parti : ' + cfg.blocks[0].nom : cfg.phases ? 'Circuit lancé' : 'Cycle lancé : il se relance tout seul'); } else if (isTimerView()) render(); else location.hash = '#/timer';
@@ -2444,7 +2445,7 @@ function drawMini() {
   const warn = ph.k === 'work' && TC.warn && ph.d >= 20 && rem <= 10;
   if (ph.k === 'wait') { m.className = 'hdt warn'; $('#hdt-l').textContent = ph.ex; $('#hdt-t').textContent = '▶'; return; }
   m.className = 'hdt ' + (warn ? 'warn' : ph.k === 'rest' ? 'rest' : '');
-  $('#hdt-l').textContent = phaseName(ph).replace('Cycle ', '').replace('Série ', 'S') + (RD.paused ? ' ❚❚' : '');
+  $('#hdt-l').textContent = phaseName(ph).replace('Cycle ', '').replace('Série ', 'S').replace('Round ', 'R').replace('Circuit ', 'C') + (RD.paused ? ' ❚❚' : '');
   $('#hdt-t').textContent = fmtTime(Math.ceil(Math.max(0, rem)));
 }
 function phaseName(ph) {
@@ -2453,7 +2454,7 @@ function phaseName(ph) {
   if (ph.k === 'prep') return 'Préparation';
   if (ph.k === 'wait') return 'Pause';
   const tot = ph.n || RD.rounds || RD.hint;
-  return (RD.kind === 'cycle' ? 'Cycle ' : 'Série ') + ph.r + (tot ? ' / ' + tot : '');
+  return (RD.kind === 'cycle' ? 'Cycle ' : RD.boxe ? 'Round ' : 'Série ') + ph.r + (tot ? ' / ' + tot : '');
 }
 function roundsDone() {
   const L = RD.link; RD.link = null;
@@ -2502,9 +2503,9 @@ function vTimer() {
   const row = (l, v) => `<div class="trw"><b>${l}</b>${v}</div>`;
   const nb = (k, ph) => `<input class="tin tpill tnb" data-tc="${k}" inputmode="numeric" value="${TC[k] || ''}"${ph ? ` placeholder="${ph}"` : ''}>`;
   const tot = tcTotalTxt();
-  const rows = TC.kind === 'circuit' ? row('Travail', tf('cw', TC.cw)) + row('Repos', tf('cr', TC.cr)) + row('Exos par boucle', nb('cn')) + row('Séries', nb('cs')) + `<div class="trw"><b>Repos entre boucles</b><span class="tcprep" style="${TC.lrOn ? '' : 'opacity:.3;pointer-events:none'}">${tf('lr', TC.lr)}</span><button class="tog ${TC.lrOn ? 'on' : ''}" data-act="tcTog" data-k="lrOn"></button></div>`
+  const rows = TC.kind === 'circuit' ? row('Travail', tf('cw', TC.cw)) + row('Repos', tf('cr', TC.cr)) + row('Exos par boucle', nb('cn')) + row('Circuits', nb('cs')) + `<div class="trw"><b>Repos entre boucles</b><span class="tcprep" style="${TC.lrOn ? '' : 'opacity:.3;pointer-events:none'}">${tf('lr', TC.lr)}</span><button class="tog ${TC.lrOn ? 'on' : ''}" data-act="tcTog" data-k="lrOn"></button></div>`
     : TC.kind === 'cycle' ? row('Cycle', tf('cycle', TC.cycle)) + row('Nombre de cycles', nb('cycles', '∞'))
-    : row('Travail', tf('work', TC.work)) + row('Repos', tf('rest', TC.rest)) + row('Séries', nb('rounds'));
+    : row('Travail', tf('work', TC.work)) + row('Repos', tf('rest', TC.rest)) + row('Rounds', nb('rounds'));
   return `<div class="tpage"><div class="thead"><h1 class="h1">Timer</h1><div class="thero"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div></div>${seg}
     <div class="card tmain">${rows}</div>
     <div class="card tsub">
@@ -2516,7 +2517,7 @@ function vTimer() {
 function drawTimer() {
   const c = $('#rd-card'); if (!c) return;
   { const p0 = RD.phases[RD.idx] || {}; if (RD.fin) delete c.dataset.act; else c.dataset.act = p0.k === 'wait' ? 'rdResume' : 'rdPause'; }
-  if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.kind === 'circuit' ? 'Circuit terminé' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : ''); return; }
+  if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.kind === 'circuit' ? 'Circuit terminé' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : RD.boxe ? ' round' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' || RD.boxe ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : ''); return; }
   const ph = RD.phases[RD.idx], rem = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000;
   if (ph.k === 'wait') { c.className = 'rcard prep'; $('#rd-p').textContent = 'Installation'; $('#rd-t').style.fontSize = '30px'; $('#rd-t').style.letterSpacing = '0'; $('#rd-t').textContent = 'Installe : ' + ph.ex; $('#rd-b').style.width = '0%'; $('#rd-n').textContent = ''; return; }
   $('#rd-t').style.fontSize = ''; $('#rd-t').style.letterSpacing = '';
@@ -2526,7 +2527,7 @@ function drawTimer() {
   $('#rd-t').textContent = fmtTime(Math.ceil(Math.max(0, rem)));
   $('#rd-b').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / ph.d))) + '%';
   const nx = RD.phases[RD.idx + 1];
-  $('#rd-n').textContent = RD.paused ? 'En pause' : ph.nxt ? ph.nxt : nx && nx.k === 'wait' ? 'Ensuite : pause pour installer ' + nx.ex : RD.kind === 'cycle' ? (RD.infinite || nx ? 'Se relance tout seul à 0:00' : 'Fin à 0:00') : nx ? 'Ensuite : ' + (nx.k === 'work' ? 'série ' + nx.r + ' (' + fmtTime(nx.d) + ')' : 'repos ' + fmtTime(nx.d)) : 'Fin à 0:00';
+  $('#rd-n').textContent = RD.paused ? 'En pause' : ph.nxt ? ph.nxt : nx && nx.k === 'wait' ? 'Ensuite : pause pour installer ' + nx.ex : RD.kind === 'cycle' ? (RD.infinite || nx ? 'Se relance tout seul à 0:00' : 'Fin à 0:00') : nx ? 'Ensuite : ' + (nx.k === 'work' ? (RD.boxe ? 'round ' : 'série ') + nx.r + ' (' + fmtTime(nx.d) + ')' : 'repos ' + fmtTime(nx.d)) : 'Fin à 0:00';
 }
 function presetForm(i) {
   i = num(i); const isNew = i < 0, p = isNew ? { n: '', w: TC.work, r: TC.rest, k: TC.rounds } : TC.presets[i];

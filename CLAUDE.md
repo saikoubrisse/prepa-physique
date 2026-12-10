@@ -37,6 +37,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 **Données et classements**
 - Garder ses noms d'exercices (HSPU, Hanging, Esgrime, Touché de main, Touché de genou…) : ce sont ses termes, pas des fautes ; et ne jamais remettre un exercice qu'il a supprimé.
 - Toute liste de perfs est classée du meilleur au moins bon ; ex aequo au même rang (1, 1, 3).
+- L'onglet Perfs s'ouvre toujours sur « Général ».
 - Un seul terme pour le full body : « Corps entier ».
 
 **Son (condition absolue)**

@@ -153,7 +153,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:16px;background:var(--acc);color:var(--on-acc);font-weight:800;font-size:17px;text-decoration:none;margin-top:8px;cursor:pointer}
 .btn:active{background:var(--acc-d)}
 .btn.big{padding:20px;font-size:19px}
-.btn.ghost{background:var(--card2);color:var(--txt)}
+.btn.ghost{background:var(--card2);color:var(--txt)}.btn.line{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 .btn.ok{background:var(--ok);color:#06210f}
 .btn.small{width:auto;padding:10px 14px;font-size:14px;margin:0;border-radius:11px}
 .btn.danger{background:transparent;color:var(--red);border:1px solid #4a2028}
@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-202';
+const APP_V = '2026-12-10-203';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -718,6 +718,7 @@ const S = {
   out: LS.get('out', []),
   online: true, flushing: false, viewing: null
 };
+LS.set('clKey', '_gen');
 const isCoach = () => S.data && S.data.me && S.data.me.role === 'coach';
 function allResults() {
   const ids = new Set(S.data.results.map(r => r.id));
@@ -1716,6 +1717,7 @@ const needAwake = () => timerRunning() || RT.on || (location.hash || '').startsW
 const SCROLLS = {}; let lastHash = location.hash;
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#nav a, a.back, #hback'); if (a && a.getAttribute('href') === location.hash) window.scrollTo(0, 0); }, true);
 window.addEventListener('hashchange', () => {
+  if ((location.hash || '').startsWith('#/classement') && !/^#\/(classement|perf\/|progres)/.test(lastHash || '')) LS.set('clKey', '_gen');
   if ((location.hash || '').startsWith('#/timer') && !(lastHash || '').startsWith('#/timer') && !timerRunning() && TC.kind !== 'cycle') { TC.kind = 'cycle'; saveTC(); }
   SCROLLS[lastHash] = window.scrollY; lastHash = location.hash;
   LS.set('tipSeen', LS.get('tipSeen', 0) + 0.25);
@@ -2877,7 +2879,7 @@ function vRoueWheel() {
   return `<div class="rstage"><div class="rwrap" ${ROUE.spin ? '' : 'data-act="roueSpin"'}>${wheelSvg(roueSegs(L), resX ? ROUE.win : null)}<div class="rptr"></div><div class="rhub"></div></div>
     ${isCoach() ? '<a class="redit" href="#/roue" aria-label="Modifier la roue"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>' : ''}</div>
     <div class="rres ${resX ? 'on' : ''}">${resX ? `<span>${esc(resX.nom)}</span>` : ''}</div>
-    <div class="tcfoot"><div class="rsub">${resX ? `<button class="btn ghost big" data-act="roueSpin">Relancer</button>${resX.mode === 'libre' ? '' : '<button class="btn big" data-act="roueGo">Continuer</button>'}` : `<button class="btn ghost big" data-act="roueChoose" ${ROUE.spin ? 'disabled style="opacity:.5"' : ''}>Choisir</button><button class="btn big" data-act="roueSpin" ${ROUE.spin ? 'disabled style="opacity:.5"' : ''}>Lancer la roue</button>`}</div></div><div class="tcspace"></div>`;
+    <div class="tcfoot"><div class="rsub">${resX ? `<button class="btn ghost big" data-act="roueSpin">Relancer</button>${resX.mode === 'libre' ? '' : '<button class="btn big" data-act="roueGo">Continuer</button>'}` : `<button class="btn line big" data-act="roueChoose" ${ROUE.spin ? 'disabled style="opacity:.5"' : ''}>Choisir</button><button class="btn big" data-act="roueSpin" ${ROUE.spin ? 'disabled style="opacity:.5"' : ''}>Lancer la roue</button>`}</div></div><div class="tcspace"></div>`;
 }
 function vRoueCfg(tf, row) {
   const a = ROUE.act, g = ROUE.gen || { exos: [] };

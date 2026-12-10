@@ -83,9 +83,9 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .tinf{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--mute);font-size:24px;font-weight:800;line-height:1;padding:0 0 3px;flex:none}.tinf.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
 .tpage .tnb{text-align:center;font-size:20px;padding:0;width:64px}
 .tpage .tcprep{margin-right:4px}.tpage .tcprep .tpill{height:38px;width:84px}.tpage .tcprep .tpill .tin,.tpage .tcprep .tpill i{font-size:17px}
-.tcfoot{position:fixed;left:0;right:0;bottom:calc(71px + var(--sb));z-index:15;padding:10px 16px 12px;background:linear-gradient(to top,var(--bg,#0c0e11) 75%,rgba(12,14,17,0));max-width:640px;margin:0 auto}
-.tcfoot .rtotal{margin:0 0 8px}.ttot{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-top:10px;height:24px}.ttot span{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.ttot b{font-size:22px;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1}
-.tpage .seg{margin-top:2px}.tcfoot .btn{margin:0}.tcspace{height:110px}
+.tcfoot{position:fixed;left:0;right:0;bottom:calc(71px + var(--sb));z-index:15;padding:10px 16px 30px;background:linear-gradient(to top,var(--bg,#0c0e11) 75%,rgba(12,14,17,0));max-width:640px;margin:0 auto}
+.tcfoot .rtotal{margin:0 0 8px}.tcfoot .btn.big{padding:28px 20px;font-size:23px;border-radius:20px}.ttot{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-bottom:10px;height:24px}.ttot span{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.ttot b{font-size:22px;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1}
+.tpage .seg{margin-top:2px}.tcfoot .btn{margin:0}.tcspace{height:150px}
 [data-act=fstep],[data-act=step],[data-act=tcStep]{display:none !important}
 .stepper .ctl{justify-content:center}.stepper .val{flex:none;justify-content:center}
 .stepper input,.stepper.small input{flex:none;width:130px;max-width:130px;font-size:28px;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
@@ -213,6 +213,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .chip.addtile{width:auto;padding:8px 16px;border-radius:99px;margin:0;font-size:14px;border-width:1.5px}
 #donebtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 78px);z-index:30;border:0;background:var(--acc);color:var(--on-acc);font-weight:900;font-size:16px;padding:14px 38px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.55);cursor:pointer}
 .h1row{display:flex;align-items:center;gap:10px}
+.segrow{display:flex;align-items:center;gap:10px;margin-bottom:16px}.segrow .seg{flex:1;margin:0}.segrow .plus{width:48px;height:48px}.segrow .seg a{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px}.segrow .seg a.on{flex:1.25}
 .h1row .h1{flex:1}
 .plus{width:42px;height:42px;border-radius:50%;border:0;background:var(--acc);color:var(--on-acc);font-size:26px;font-weight:700;line-height:1;display:grid;place-items:center;flex:none;cursor:pointer}
 .edtitle{cursor:pointer}
@@ -430,7 +431,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-150';
+const APP_V = '2026-12-10-152';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1627,8 +1628,7 @@ function vSeances() {
   const coach = isCoach(), R = allResults(), ed = EDIT === 'seances' && coach;
   const list = S.data.seances.filter(s => coach || s.exercices.length);
   const libre = '';
-  const h = `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div>`
-    + (DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
+  const h = (DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
   const wkLink = homeSeg('semaine');
   const nextLink = '';
   const soon = upcoming();
@@ -1659,9 +1659,9 @@ function vSeances() {
   return h + wkLink + (fut.length ? fut.map(s => dayHead(s) + cardOf(s)).join('') : '<div class="empty">Aucune séance cette semaine.</div>') + nextLink;
 }
 function homeSeg(cur) {
-  return `<div class="seg homeseg">${[['passees', 'Passées', '#/passees'], ['semaine', 'Cette semaine', '#/seances'], ['avenir', 'À venir', '#/avenir']].map(([k, l, h]) => `<a class="${cur === k ? 'on' : ''}" href="${h}">${l}</a>`).join('')}</div>`;
+  return `<div class="segrow"><div class="seg homeseg">${[['passees', 'Passées', '#/passees'], ['semaine', 'Cette semaine', '#/seances'], ['avenir', 'À venir', '#/avenir']].map(([k, l, h]) => `<a class="${cur === k ? 'on' : ''}" href="${h}">${l}</a>`).join('')}</div><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div>`;
 }
-const homeH = () => `<div class="h1row"><h1 class="h1">Séances</h1><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div>`;
+const homeH = () => '';
 function vAvenir() {
   const T = today(), d7 = new Date(); d7.setDate(d7.getDate() + 7); const end = isoDay(d7), coach = isCoach();
   const real = S.data.seances.filter(s => s.date > T && s.date <= end && (coach || s.exercices.length));
@@ -2522,7 +2522,7 @@ function vTimer() {
       <div class="trw"><b>Préparation</b><span class="tcprep" style="${TC.prep ? '' : 'opacity:.3;pointer-events:none'}">${tf('prepSec', TC.prepSec)}</span><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
       <div class="trw"><b>Alerte 10s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>
     </div>
-    <div class="tcfoot"><button class="btn big" data-act="rdGo">Démarrer</button><div class="ttot"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div></div><div class="tcspace"></div></div>`;
+    <div class="tcfoot"><div class="ttot"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div><button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div></div>`;
 }
 function drawTimer() {
   const c = $('#rd-card'); if (!c) return;
@@ -2703,7 +2703,7 @@ function vClassement(key) {
   const noAbs = k => keyOf(k) !== 'abdominaux';
   const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key) && (c.rows || []).some(r => num(r.poids) > 0) && c.type !== 'temps');
   const mine = allResults().filter(r => noAbs(r.exercice));
-  let h = '<h1 class="h1">Perfs</h1>';
+  let h = '';
   if (!C.length) return h + '<div class="empty">Le classement apparaîtra dès les premiers scores.</div>';
   key = key || LS.get('clKey', '');
   const g = C.find(c => c.key === key) || C[0];
@@ -2781,7 +2781,7 @@ const lbl = k => (uiCfg().labels || {})[k] || LBL_DEF[k] || k;
 function vReglages() {
   const row = (href, k) => `<a class="card erow" href="${href}" data-lpe="lblEdit" data-k="${k}"><div class="grow"><div class="t">${esc(lbl(k))}</div></div><div class="chev">›</div></a>`;
   const brow = (act, k) => `<button class="card erow" data-act="${act}" data-lpe="lblEdit" data-k="${k}" style="width:100%;text-align:left"><div class="grow"><div class="t">${esc(lbl(k))}</div></div><div class="chev">›</div></button>`;
-  return `<h1 class="h1">Réglages</h1>
+  return `
     ${row('#/reglages/modeles', 'modeles')}${row('#/reglages/exercices', 'exercices')}${row('#/reglages/categories', 'categories')}${row('#/eleves', 'eleves')}
     <h3 data-lpe="lblEdit" data-k="sauvegarde">${esc(lbl('sauvegarde'))}</h3>
     ${brow('expData', 'export')}${brow('impData', 'import')}`;

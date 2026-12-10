@@ -315,6 +315,17 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .phase.work{color:var(--ok)}.phase.rest{color:var(--blue)}.phase.prep{color:var(--gold)}.phase.fin{color:var(--acc)}
 .tcard{border-radius:22px;padding:22px 16px;transition:background .3s}
 .tcard.work{background:#0d2a1a;border-color:#1d5a37}.tcard.rest{background:#0e1d33;border-color:#1f3e66}.tcard.prep{background:#2a240c;border-color:#5a4b16}
+.rrun{display:flex;flex-direction:column;gap:12px;min-height:calc(100dvh - var(--st) - var(--sb) - 210px)}
+.rrun .back{margin:0}
+.rrun .rcard{flex:1;display:flex;flex-direction:column;justify-content:center;cursor:pointer;-webkit-user-select:none;user-select:none;padding:22px 14px}
+.rrun .rtime{font-size:min(34vw,168px);letter-spacing:-4px;margin:10px 0 18px}
+.rrun .rphase{font-size:24px}
+.rrun .rnext{font-size:15px;min-height:20px;margin-top:14px}
+.rcard.paused .rtime{opacity:.45}
+.rrun .btn{margin:0}
+.rmain{padding:24px;font-size:22px;border-radius:18px}
+.rsub{display:flex;gap:10px}.rsub .btn{flex:1;padding:14px;font-size:16px}
+.rsub .rstop{flex:.7}.rstop.ask{background:var(--red);color:#fff;border-color:var(--red);flex:1.3}
 .btnrow{display:flex;gap:10px;margin-top:14px}
 .btnrow .btn{margin:0}
 .laps{margin-top:14px}
@@ -414,7 +425,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-144';
+const APP_V = '2026-12-10-145';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2473,8 +2484,12 @@ function circDefaults(mode) {
 function vTimer() {
   syncTCFromSeances();
   if (RD.run || RD.fin) {
-    return `${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : '<div style="height:6px"></div>'}<div class="rcard" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>
-      <div class="btnrow">${RD.fin ? '<button class="btn big" data-act="rdStop">Terminé</button>' : (RD.phases[RD.idx] || {}).k === 'wait' ? `<button class="btn big" data-act="rdResume">C’est parti : ${esc(RD.phases[RD.idx].ex)}</button><button class="btn danger big" style="flex:.45" data-act="rdStop">Stop</button>` : `<button class="btn ghost big" data-act="rdPause">${RD.paused ? 'Reprendre' : 'Pause'}</button><button class="btn ghost big" style="flex:.7" data-act="rdSkip">Passer ›</button><button class="btn danger big" style="flex:.6" data-act="rdStop">Stop</button>`}</div>`;
+    const ph = RD.phases[RD.idx] || {}, wait = ph.k === 'wait';
+    const stopB = `<button class="btn danger rstop" data-act="rdStopAsk">Stop</button>`;
+    const btns = RD.fin ? '<button class="btn big rmain" data-act="rdStop">Terminé</button>'
+      : wait ? `<button class="btn big rmain" data-act="rdResume">C’est parti</button><div class="rsub">${stopB}</div>`
+      : `<button class="btn big rmain ${RD.paused ? 'res' : ''}" data-act="rdPause">${RD.paused ? 'Reprendre' : 'Pause'}</button><div class="rsub"><button class="btn ghost" data-act="rdSkip">Passer</button>${stopB}</div>`;
+    return `<div class="rrun ${TFROM && !RD.fin ? 'hasback' : ''}">${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : ''}<div class="rcard ${RD.paused ? 'paused' : ''}" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>${btns}</div>`;
   }
   const chips = TC.presets.map((p, i) => EDIT === 'presets'
     ? `<button class="chip jig" data-act="presetForm" data-i="${i}">${xdel('presetDel', `data-i="${i}"`)}${esc(p.n)}</button>`
@@ -2498,12 +2513,13 @@ function vTimer() {
 }
 function drawTimer() {
   const c = $('#rd-card'); if (!c) return;
+  { const p0 = RD.phases[RD.idx] || {}; if (RD.fin) delete c.dataset.act; else c.dataset.act = p0.k === 'wait' ? 'rdResume' : 'rdPause'; }
   if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.kind === 'circuit' ? 'Circuit terminé' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : ''); return; }
   const ph = RD.phases[RD.idx], rem = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000;
-  if (ph.k === 'wait') { c.className = 'rcard prep'; $('#rd-p').textContent = 'Pause'; $('#rd-t').style.fontSize = '30px'; $('#rd-t').style.letterSpacing = '0'; $('#rd-t').textContent = 'Installe : ' + ph.ex; $('#rd-b').style.width = '0%'; $('#rd-n').textContent = 'Le timer attend. Appuie sur quand tu es prêt.'; return; }
+  if (ph.k === 'wait') { c.className = 'rcard prep'; $('#rd-p').textContent = 'Installation'; $('#rd-t').style.fontSize = '30px'; $('#rd-t').style.letterSpacing = '0'; $('#rd-t').textContent = 'Installe : ' + ph.ex; $('#rd-b').style.width = '0%'; $('#rd-n').textContent = ''; return; }
   $('#rd-t').style.fontSize = ''; $('#rd-t').style.letterSpacing = '';
   const warn = ph.k === 'work' && TC.warn && ph.d >= 20 && rem <= 10;
-  c.className = 'rcard ' + (warn ? 'warn' : ph.k);
+  c.className = 'rcard ' + (warn ? 'warn' : ph.k) + (RD.paused ? ' paused' : '');
   $('#rd-p').textContent = (ph.ex ? ph.ex + ' · ' : '') + phaseName(ph);
   $('#rd-t').textContent = fmtTime(Math.ceil(Math.max(0, rem)));
   $('#rd-b').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / ph.d))) + '%';
@@ -3080,6 +3096,7 @@ const ACT = {
   restPause: () => { if (RT.paused) { RT.end = Date.now() + RT.rem * 1000; RT.paused = false; } else { RT.rem = restRem(); RT.paused = true; } drawRest(); },
   restClose: closeRest,
   rdGo: () => TC.kind === 'circuit' ? startRounds({ kind: 'circuit', phases: circPhases(tcCirc(), tcCircExos()), rounds: TC.cs }) : startRounds(),
+  rdStopAsk: (el) => { const b = el || document.querySelector('.rstop'); if (b && b.classList.contains('ask')) return ACT.rdStop(); if (b) { b.classList.add('ask'); b.textContent = 'Confirmer l’arrêt'; setTimeout(() => { if (b.isConnected) { b.classList.remove('ask'); b.textContent = 'Stop'; } }, 3000); } },
   rdPause: () => { if (RD.paused) { RD.end = Date.now() + RD.rem * 1000; RD.paused = false; } else { RD.rem = (RD.end - Date.now()) / 1000; RD.paused = true; } render(); },
   rdResume: () => resumeRounds(),
   rdSkip: () => { if ((RD.phases[RD.idx] || {}).k === 'wait') return resumeRounds(); RD.end = Date.now(); if (RD.paused) { RD.paused = false; } tickRounds(); render(); },

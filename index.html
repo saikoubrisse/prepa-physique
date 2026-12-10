@@ -105,7 +105,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .swatches{display:flex;flex-wrap:wrap;gap:10px}.swatch{width:38px;height:38px;border-radius:50%;border:3px solid transparent;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.12)}.swatch.taken{opacity:.25}.swatch.on{border-color:#f2f4f7;box-shadow:0 0 0 2px var(--bg),0 0 0 4px #f2f4f7}
 .tcfoot{position:fixed;left:0;right:0;bottom:calc(71px + var(--sb));z-index:15;padding:10px 16px 30px;background:linear-gradient(to top,var(--bg,#0c0e11) 75%,rgba(12,14,17,0));max-width:640px;margin:0 auto;background:var(--bg)}
 .tcfoot .rtotal{margin:0 0 8px}.tcfoot .btn.big{padding:28px 20px;font-size:23px;border-radius:20px}.ttot{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-bottom:10px;height:24px}.ttot span{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.ttot b{font-size:22px;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1}
-.tpage .seg{margin-top:2px}.tcfoot .btn{margin:0}.tcspace{height:150px}
+.tpage .seg{margin-top:0}.tpage .seg button{font-size:13px;padding:0 6px;height:38px}.segrow .seg a{height:38px;padding-top:0;padding-bottom:0;display:flex;align-items:center;justify-content:center}.tcfoot .btn{margin:0}.tcspace{height:150px}
 [data-act=fstep],[data-act=step],[data-act=tcStep]{display:none !important}
 .stepper .ctl{justify-content:center}.stepper .val{flex:none;justify-content:center}
 .stepper input,.stepper.small input{flex:none;width:130px;max-width:130px;font-size:28px;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
@@ -233,7 +233,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .chip.addtile{width:auto;padding:8px 16px;border-radius:99px;margin:0;font-size:14px;border-width:1.5px}
 #donebtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 78px);z-index:30;border:0;background:var(--acc);color:var(--on-acc);font-weight:900;font-size:16px;padding:14px 38px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.55);cursor:pointer}
 .h1row{display:flex;align-items:center;gap:10px}
-.segrow{display:flex;align-items:center;gap:10px;margin-bottom:16px}.segrow .seg{flex:1;margin:0}.segrow .plus{width:48px;height:48px}.segrow .seg a{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px}.segrow .homeseg{display:grid;grid-template-columns:1fr 1.4fr 1fr}.segrow .homeseg a{min-width:0}@media(max-width:360px){.segrow .homeseg a{font-size:12px;padding-left:2px;padding-right:2px}}
+.segrow{display:flex;align-items:center;gap:10px;margin-bottom:16px}.bz .exsrow{margin:0 0 14px}.bz .exsrow .exsearch{flex:1;height:48px;margin:0!important}.segrow .seg{flex:1;margin:0}.segrow .plus{width:48px;height:48px}.segrow .seg a{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px}.segrow .homeseg{display:grid;grid-template-columns:1fr 1.4fr 1fr}.segrow .homeseg a{min-width:0}@media(max-width:360px){.segrow .homeseg a{font-size:12px;padding-left:2px;padding-right:2px}}
 .h1row .h1{flex:1}
 .plus{width:42px;height:42px;border-radius:50%;border:0;background:var(--acc);color:var(--on-acc);font-size:26px;font-weight:700;line-height:1;display:grid;place-items:center;flex:none;cursor:pointer}
 .edtitle{cursor:pointer}
@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-199';
+const APP_V = '2026-12-10-200';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -845,14 +845,14 @@ function zoneHtml(list, fn, G, gOf) {
   }).join('');
 }
 let EXF = Object.assign({ top: 'muscu', sub: '', zone: '' }, LS.get('exf', {}) || {});
-function byZone(list, fn) {
+function byZone(list, fn, plus) {
   const tops = catTops(); if (!tops.some(t => t.id === EXF.top)) { EXF.top = tops[0] ? tops[0].id : ''; EXF.sub = ''; }
   const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="Rechercher un exo" autocomplete="off" style="margin:4px 0 8px">`;
   const topSeg = `<div class="seg exseg extop">${tops.map(t => `<button class="${EXF.top === t.id ? 'on' : ''}" data-act="exTop" data-t="${esc(t.id)}">${esc(t.nom)}</button>`).join('')}</div>`;
   const subs = tops.map(t => `<div class="chips wrap exsub" data-top="${esc(t.id)}" style="${EXF.top === t.id ? '' : 'display:none'}">${catSubs(t.id).map(c => [c.id, c.nom]).map(([id, n]) => `<button class="chip ${EXF.sub === id ? 'on' : ''}" data-act="exSub" data-s="${esc(id)}">${esc(n)}</button>`).join('')}</div>`).join('');
   const zone = `<div class="chips wrap exzone">${[['haut', 'Haut du corps'], ['bas', 'Bas du corps'], ['entier', 'Corps entier']].map(([z, n]) => `<button class="chip ${EXF.zone === z ? 'on' : ''}" data-act="exZone" data-z="${z}">${n}</button>`).join('')}</div>`;
   const ph = `<div class="chips wrap exsub exph" style="visibility:hidden;${EXF.top ? 'display:none' : ''}"><button class="chip">-</button><button class="chip">-</button></div>`;
-  return `<div class="bz">${search}${topSeg}${subs}${ph}${zone}<div class="bzm">${zoneHtml(list, fn, GROUPS, groupOf)}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
+  return `<div class="bz">${plus ? `<div class="segrow exsrow">${search.replace('margin:4px 0 8px', 'margin:0')}${plus}</div>` : search}${topSeg}${subs}${ph}${zone}<div class="bzm">${zoneHtml(list, fn, GROUPS, groupOf)}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
 }
 const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function exFilter(inp) { exApply(inp.closest('.bz')); }
@@ -3302,8 +3302,9 @@ function vLibExos() {
   const ed = EDIT === 'libexos' && isCoach();
   const L = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), P = biblio().propositions || [];
   const props = P.length ? `<h3 style="margin-top:4px">${isCoach() ? 'À valider' : 'En attente de validation'}</h3>` + P.map(p => `<${isCoach() ? `button data-act="propOpen" data-id="${esc(p.id)}"` : 'div'} class="card scard rerow"><span class="title grow">${esc((p.exo || {}).nom || '')}</span>${isCoach() ? `<span class="meta">${esc(p.prenom || '')}</span><span class="chev">›</span>` : '<span class="badge">En attente</span>'}</${isCoach() ? 'button' : 'div'}>`).join('') + `<h3>${esc(lbl('exercices'))}</h3>` : '';
-  return `${isCoach() ? `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a>` : ''}<div class="h1row"><h1 class="h1">${esc(lbl('exercices'))}</h1><button class="plus" data-act="libExoForm" aria-label="Nouvel exercice">+</button></div>${props}
-    <div class="exlib">${byZone(L, G => `<div class="exlist">${G.map(e => { const c = `<div class="exi ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed || !isCoach() ? '' : 'data-lpe="exLP"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}<span class="grow">${esc(e.nom)}</span><span class="chev">›</span></div>`; return ed || !isCoach() ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join('')}</div>`)}</div>
+  const plusB = '<button class="plus" data-act="libExoForm" aria-label="Nouvel exercice">+</button>';
+  return `${isCoach() ? `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('exercices'))}</h1>${plusB}</div>` : ''}${props}
+    <div class="exlib">${byZone(L, G => `<div class="exlist">${G.map(e => { const c = `<div class="exi ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed || !isCoach() ? '' : 'data-lpe="exLP"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}<span class="grow">${esc(e.nom)}</span><span class="chev">›</span></div>`; return ed || !isCoach() ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join('')}</div>`, isCoach() ? '' : plusB)}</div>
     ${ed ? '<button class="addtile" data-act="libExoForm">＋ Nouvel exercice</button>' : ''}`;
 }
 // « Avec charges » ou « Sans charges » choisi en catégorie : le type en découle, pas besoin de le redemander

@@ -25,6 +25,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Boutons « Démarrer » toujours jaunes ; tout ce qui est sélectionné est jaune. Vert réservé à « Rejoindre la séance », « Consulter mes performances » et aux états validés.
 - La mise en page ne doit jamais sauter (changer d'onglet ou appuyer sur un bouton ne déplace rien).
 - Sur aucune page, appuyer sur un bouton ou un onglet ne doit changer la mise en forme : un bouton sélectionné change de couleur, jamais de taille, et les autres ne bougent pas ; les listes d'onglets voisins (ex. Passées / Cette semaine / À venir) utilisent exactement les mêmes cartes. Vérifier en comparant chaque onglet avant de publier.
+- Uniformité entre les pages : l'espace entre l'en-tête et la première case est le même partout (16 px) ; les barres de choix du haut (Séances, Timer…) ont la même hauteur et la même taille de texte. Vérifier en mesurant chaque page avant de publier.
 - Pas de boutons +/− : il tape les chiffres au clavier.
 - Toujours pré-remplir le dernier réglage choisi.
 - Uniformité : un même geste a le même bouton et le même nom partout (ex. « Valider », jamais « Valider le circuit »).

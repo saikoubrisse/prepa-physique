@@ -106,6 +106,7 @@ function router(req) {
     case 'monNom':            return monNom(moi, d.nom);
     case 'retirerParticipant': exigerCoach(moi); return retirerParticipant(d.seance_id, d.email);
     case 'enregistrerBiblio': exigerCoach(moi); return enregistrerBiblio(d.cle, d.valeur);
+    case 'proposerExo':       return proposerExo(moi, d.exo);
     case 'majExercice':       exigerCoach(moi); return majExercice(d);
     case 'resultatsEleve':    exigerCoach(moi);
       return { results: lire('Resultats').filter(function (r) { return r.email === norm(d.email); }).map(propre) };
@@ -268,7 +269,7 @@ function lireBiblio() {
 }
 
 function enregistrerBiblio(cle, valeur) {
-  if (['exercices', 'formats', 'modeles', 'cats', 'ui'].indexOf(cle) < 0) throw new Error('Réglage inconnu.');
+  if (['exercices', 'formats', 'modeles', 'cats', 'ui', 'propositions'].indexOf(cle) < 0) throw new Error('Réglage inconnu.');
   valeur = String(valeur || '[]');
   if (valeur.length > 45000) throw new Error('Trop de données dans ce réglage.');
   JSON.parse(valeur);
@@ -276,6 +277,23 @@ function enregistrerBiblio(cle, valeur) {
   try {
     const ex = lire('Bibliotheque').find(function (r) { return r.cle === cle; });
     if (ex) majLigne('Bibliotheque', ex._ligne, { cle: cle, valeur: valeur }); else ajouter('Bibliotheque', { cle: cle, valeur: valeur });
+    return {};
+  } finally { lock.releaseLock(); }
+}
+
+// Un élève propose un exercice : il attend la validation du coach
+function proposerExo(moi, exo) {
+  exo = String(exo || '');
+  if (exo.length > 4000) throw new Error('Exercice trop long.');
+  const o = JSON.parse(exo);
+  if (!o || !String(o.nom || '').trim()) throw new Error('Nom manquant.');
+  const lock = verrou();
+  try {
+    const ex = lire('Bibliotheque').find(function (r) { return r.cle === 'propositions'; });
+    let L = []; if (ex) { try { L = JSON.parse(ex.valeur) || []; } catch (e) { L = []; } }
+    L.push({ id: Utilities.getUuid(), par: moi.email, prenom: nomComplet(moi) || moi.prenom || '', le: new Date().toISOString(), exo: o });
+    const valeur = JSON.stringify(L.slice(-80));
+    if (ex) majLigne('Bibliotheque', ex._ligne, { cle: 'propositions', valeur: valeur }); else ajouter('Bibliotheque', { cle: 'propositions', valeur: valeur });
     return {};
   } finally { lock.releaseLock(); }
 }
@@ -306,6 +324,7 @@ function charger(moi) {
   const coach = moi.role === 'coach';
   const biblio = lireBiblio();
   programmer(biblio);
+  if (!coach) biblio.propositions = (biblio.propositions || []).filter(function (p) { return p.par === moi.email; });
   const exos = lire('Exercices').map(function (x) { x.muscles = x.muscles ? x.muscles.split(',') : []; return x; });
   const seances = lire('Seances')
     .filter(function (s) { return s.auteur ? s.auteur === moi.email : (coach || s.publiee === 'oui'); })

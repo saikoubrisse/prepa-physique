@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-169';
+const APP_V = '2026-12-10-171';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -642,8 +642,9 @@ function beep(freq, dur, vol) {
 function beepEnd() { bellEnd(); }
 function uiClick() {
   if (!AC || AC.state !== 'running') return;
-  try { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.04);
-    g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.08); } catch (e) {}
+  try { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter(); o.type = 'sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(420, t + 0.05);
+    f.type = 'lowpass'; f.frequency.value = 1800; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    o.connect(f); f.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.09); } catch (e) {}
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, a, [data-act], #rd-card'); if (!b) return;
   const timerUI = (location.hash || '').startsWith('#/timer') || (typeof RD !== 'undefined' && RD.run) || (typeof RT !== 'undefined' && RT.on) || b.closest('#overlay');
@@ -1578,8 +1579,8 @@ function shell() {
 
 function navHtml(cur) {
   const items = [['seances', 'Séances'], ['timer', 'Timer'], ['classement', 'Perfs']];
-  if (isCoach()) items.push(['reglages', 'Réglages']);
-  return items.map(([k, l]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}" data-lpe="lblEdit" data-k="nav_${k}">${ICONS[k]}${esc(lbl('nav_' + k))}${k === 'timer' && timerRunning() ? '<span class="dot"></span>' : ''}</a>`).join('');
+  items.push(['reglages', 'Réglages']);
+  return items.map(([k, l]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}" data-lpe="lblEdit" data-k="nav_${k}">${ICONS[k]}${esc(lbl('nav_' + k))}${(k === 'timer' && timerRunning()) || (k === 'reglages' && isCoach() && (biblio().propositions || []).length) ? '<span class="dot"></span>' : ''}</a>`).join('');
 }
 
 function updateSync() {
@@ -1624,6 +1625,7 @@ function render() {
     else if (r === 'progres') { html = vClassement(); tab = 'classement'; }
     else if (r === 'classement') html = vClassement(parts[1]);
     else if (r === 'composer' && (isCoach() || (DRAFT && DRAFT.mode !== 'modele'))) { html = vComposer(); tab = DRAFT && DRAFT.mode === 'modele' ? 'reglages' : 'seances'; }
+    else if (r === 'reglages' && !isCoach()) { tab = 'reglages'; html = vLibExos(); }
     else if (r === 'reglages' && isCoach()) { tab = 'reglages'; html = parts[1] === 'exercices' ? vLibExos() : parts[1] === 'formats' ? vLibFormats() : parts[1] === 'modeles' ? vModeles() : parts[1] === 'categories' ? vCats() : vReglages(); }
     else if ((r === 'eleves' || r === 'gestion') && isCoach()) { html = vEleves(); tab = 'reglages'; }
     else if (r === 'eleve' && isCoach()) { html = vEleve(parts[1], parts[2]); tab = 'reglages'; }
@@ -3162,7 +3164,7 @@ function vReglages() {
   const row = (href, k) => `<a class="card erow" href="${href}" data-lpe="lblEdit" data-k="${k}"><div class="grow"><div class="t">${esc(lbl(k))}</div></div><div class="chev">›</div></a>`;
   const brow = (act, k) => `<button class="card erow" data-act="${act}" data-lpe="lblEdit" data-k="${k}" style="width:100%;text-align:left"><div class="grow"><div class="t">${esc(lbl(k))}</div></div><div class="chev">›</div></button>`;
   return `
-    ${row('#/reglages/modeles', 'modeles')}${row('#/reglages/exercices', 'exercices')}${row('#/reglages/categories', 'categories')}${row('#/eleves', 'eleves')}
+    ${row('#/reglages/modeles', 'modeles')}${row('#/reglages/exercices', 'exercices').replace('<div class="chev">', (biblio().propositions || []).length ? `<span class="badge" style="margin-right:6px">${(biblio().propositions || []).length} à valider</span><div class="chev">` : '<div class="chev">')}${row('#/reglages/categories', 'categories')}${row('#/eleves', 'eleves')}
     <h3 data-lpe="lblEdit" data-k="sauvegarde">${esc(lbl('sauvegarde'))}</h3>
     ${brow('expData', 'export')}${brow('impData', 'import')}`;
 }
@@ -3197,16 +3199,18 @@ function importData(o) {
     } });
 }
 function vLibExos() {
-  const ed = EDIT === 'libexos';
-  const L = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('exercices'))}</h1><button class="plus" data-act="libExoForm" aria-label="Nouvel exercice">+</button></div>
-    <div class="exlib">${byZone(L, G => `<div class="exlist">${G.map(e => { const c = `<div class="exi ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed ? '' : 'data-lpe="exLP"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}<span class="grow">${esc(e.nom)}</span><span class="chev">›</span></div>`; return ed ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join('')}</div>`)}</div>
+  const ed = EDIT === 'libexos' && isCoach();
+  const L = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), P = biblio().propositions || [];
+  const props = P.length ? `<h3 style="margin-top:4px">${isCoach() ? 'À valider' : 'En attente de validation'}</h3>` + P.map(p => `<${isCoach() ? `button data-act="propOpen" data-id="${esc(p.id)}"` : 'div'} class="card scard rerow"><span class="title grow">${esc((p.exo || {}).nom || '')}</span>${isCoach() ? `<span class="meta">${esc(p.prenom || '')}</span><span class="chev">›</span>` : '<span class="badge">En attente</span>'}</${isCoach() ? 'button' : 'div'}>`).join('') + `<h3>${esc(lbl('exercices'))}</h3>` : '';
+  return `${isCoach() ? `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a>` : ''}<div class="h1row"><h1 class="h1">${esc(lbl('exercices'))}</h1><button class="plus" data-act="libExoForm" aria-label="Nouvel exercice">+</button></div>${props}
+    <div class="exlib">${byZone(L, G => `<div class="exlist">${G.map(e => { const c = `<div class="exi ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed || !isCoach() ? '' : 'data-lpe="exLP"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}<span class="grow">${esc(e.nom)}</span><span class="chev">›</span></div>`; return ed || !isCoach() ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join('')}</div>`)}</div>
     ${ed ? '<button class="addtile" data-act="libExoForm">＋ Nouvel exercice</button>' : ''}`;
 }
-function libExoForm(id, after) {
-  const b = biblio(), e = id && b.exercices.find(x => x.id === id), isNew = !e;
-  openForm({ title: isNew ? 'Nouvel exercice' : e.nom, vals: { materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', tops: e ? [...new Set(catsOf(e).map(c => { const k = biblio().cats.find(z => z.id === c); return k && k.parent ? k.parent : c; }))] : [], cats: e ? catsOf(e).slice() : [], full: e ? zoneOf(e) === 'entier' : false, muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '', fmt: e && e.fmt ? e.fmt.slice() : ['solo'], mit: e && e.mit ? e.mit.slice() : ['sans'], qual: e && e.qual ? e.qual.slice() : [], barre: !!(e && e.barre) },
-    fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew },
+function libExoForm(id, after, prop) {
+  const b = biblio(), coach = isCoach(), e0 = !prop && id && b.exercices.find(x => x.id === id), e = coach ? e0 : null, src = prop ? prop.exo : e0, isNew = !e;
+  if (!coach && e0) return;
+  openForm({ title: prop ? 'Proposé par ' + (prop.prenom || 'un élève') : isNew ? (coach ? 'Nouvel exercice' : 'Proposer un exercice') : e.nom, saveLabel: prop ? 'Valider' : coach ? null : 'Proposer', vals: (e => ({ materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', tops: e ? [...new Set(catsOf(e).map(c => { const k = biblio().cats.find(z => z.id === c); return k && k.parent ? k.parent : c; }))] : [], cats: e ? catsOf(e).slice() : [], full: e ? zoneOf(e) === 'entier' : false, muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '', fmt: e && e.fmt ? e.fmt.slice() : ['solo'], mit: e && e.mit ? e.mit.slice() : ['sans'], qual: e && e.qual ? e.qual.slice() : [], barre: !!(e && e.barre) }))(src),
+    fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew && !prop },
       { k: 'tops', type: 'multi', label: 'Exercice de', opts: catTops().map(t => [t.id, t.nom]) },
       { k: 'cats', type: 'multi', label: 'Catégorie', opts: v => (v.tops || []).flatMap(t => catSubs(t).map(c => [c.id, c.nom])), when: v => (v.tops || []).some(t => catSubs(t).length) },
       { k: 'type', type: 'chips', label: 'Type', opts: [['charge', 'Avec charge'], ['reps', 'Poids du corps']], when: v => (v.tops || []).length },
@@ -3225,15 +3229,17 @@ function libExoForm(id, after) {
       const T = v.tops || []; if (!T.length) { toast('Choisis Musculation ou Cardio'); return false; }
       const cs0 = T.flatMap(t => { const subs = catSubs(t).map(c => c.id), sel = (v.cats || []).filter(c => subs.includes(c)); return subs.length ? (sel.length ? sel : [subs[0]]) : [t]; });
       const cs = cs0.length ? cs0 : ['avecpoids'];
-      const o = Object.assign(e || { id: uid() }, { nom, type: ty, cats: cs, cat: cs[0], full: !!v.full, muscles: v.muscles || [], formatId: '', materiel: v.type === 'charge' ? v.materiel : 'aucun' });
+      const o = Object.assign(e || { id: prop ? prop.exo.id || uid() : uid() }, { nom, type: ty, cats: cs, cat: cs[0], full: !!v.full, muscles: v.muscles || [], formatId: '', materiel: v.type === 'charge' ? v.materiel : 'aucun' });
       if (cs.includes('combat')) { o.fmt = (v.fmt || []).length ? v.fmt.slice() : ['solo']; o.mit = (v.mit || []).length ? v.mit.slice() : ['sans']; } else { delete o.fmt; delete o.mit; }
       if ((v.qual || []).length) o.qual = v.qual.slice(); else delete o.qual;
       if (ty !== 'charge' && v.barre) o.barre = true; else delete o.barre;
+      if (!coach) { const pr = { id: uid(), par: S.data.me.email, prenom: S.data.me.prenom, le: new Date().toISOString(), exo: o }; b.propositions = (b.propositions || []).concat([pr]); LS.set('data', S.data); sendOut('proposerExo', { exo: JSON.stringify(o) }, 'p:' + pr.id); haptic(); toast('Envoyé au coach'); render(); return; }
+      if (prop) { b.propositions = (b.propositions || []).filter(x => x.id !== prop.id); saveBiblio('propositions'); }
       if (isNew) b.exercices.push(o);
       else if (old.nom !== o.nom || old.muscles !== o.muscles.join(',') || old.materiel !== o.materiel || old.type !== o.type) propagateExo(old, o);
       saveBiblio('exercices'); haptic(); render(); if (after) after(o);
     },
-    onDelete: isNew ? null : () => { b.exercices = b.exercices.filter(x => x !== e); saveBiblio('exercices'); render(); }, delLabel: 'Supprimer l’exercice' });
+    onDelete: prop ? () => { b.propositions = (b.propositions || []).filter(x => x.id !== prop.id); saveBiblio('propositions'); render(); } : isNew ? null : () => { b.exercices = b.exercices.filter(x => x !== e); saveBiblio('exercices'); render(); }, delLabel: prop ? 'Refuser' : 'Supprimer l’exercice' });
 }
 function propagateExo(old, o) {
   const k = keyOf(old.nom), matCh = old.materiel !== o.materiel;
@@ -3531,6 +3537,7 @@ const ACT = {
   roueDur: el => { TC.b_dur = num(el.dataset.v); baltCalc('b_w'); roueGen(true); saveTC(); roueRemember(); render(); },
   rouePre: el => { TC.rw_cw = num(el.dataset.w); TC.rw_cr = num(el.dataset.r); circCalc('rw_cw'); roueGen(true); saveTC(); roueRemember(); render(); },
   roueCDur: el => { TC.rw_dur = num(el.dataset.v); circCalc('rw_dur'); roueGen(true); saveTC(); roueRemember(); render(); },
+  propOpen: el => { const p = (biblio().propositions || []).find(x => x.id === el.dataset.id); if (p) libExoForm(null, null, p); },
   roueForm: el => roueForm(el && el.dataset ? el.dataset.id : null),
   fcol: el => { FORM.vals[el.dataset.k] = el.dataset.v; drawForm(); },
   roueSwipe: el => { const L = roueList().map(x => Object.assign({}, x)), x = L.find(a => a.id === el.dataset.id); if (!x) return; const before = roueList().map(a => Object.assign({}, a)); haptic(); roueSave(L.filter(a => a !== x)); toastUndo('« ' + x.nom + ' » supprimée', () => roueSave(before)); },
@@ -3821,6 +3828,7 @@ const Demo = {
         db.exercices.forEach(x => { if (keyOf(x.nom) !== k) return; x.nom = data.nom; if (Array.isArray(data.muscles)) x.muscles = data.muscles.slice(); if (data.materiel !== undefined && (!x.materiel || x.materiel === data.ancienMateriel)) x.materiel = data.materiel; });
         db.resultats.forEach(r => { if (keyOf(r.exercice) === k) r.exercice = data.nom; }); this.save(db); return {}; }
       case 'enregistrerBiblio': need(); db.biblio = db.biblio || {}; db.biblio[data.cle] = data.valeur; this.save(db); return {};
+      case 'proposerExo': { db.biblio = db.biblio || {}; let L = []; try { L = JSON.parse(db.biblio.propositions || '[]'); } catch (e) {} L.push({ id: 'p' + Date.now(), par: me.email, prenom: me.prenom, le: new Date().toISOString(), exo: JSON.parse(data.exo) }); db.biblio.propositions = JSON.stringify(L); this.save(db); return {}; }
       case 'deconnexion': return {};
       case 'enregistrerSeance': {
         const s = data.seance, ex0 = db.seances.find(x => x.id === s.id);

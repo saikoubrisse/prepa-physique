@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-204';
+const APP_V = '2026-12-10-205';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -629,7 +629,7 @@ const SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAA
 function unlockEls() {
   if (SELU) return; SELU = true;
   // déblocage avec un son vide (rien d'audible), puis on charge le vrai fichier dans le même élément
-  ['bell', 'end', 'clapper'].forEach(k => { try { const a = new Audio(SILENT); a.setAttribute('playsinline', ''); a.muted = true; a.volume = 0;
+  ['bell', 'end', 'clapper', 'bip'].forEach(k => { try { const a = new Audio(SILENT); a.setAttribute('playsinline', ''); a.muted = true; a.volume = 0;
     const real = () => { try { a.pause(); a.src = 'sons/' + k + '.mp3?v=' + APP_V; a.preload = 'auto'; a.load(); a.volume = 1; a.muted = false; } catch (e) {} };
     const p = a.play(); if (p) p.then(real).catch(real); else real(); SEL[k] = a; } catch (e) {} });
 }
@@ -673,7 +673,7 @@ function bell(delay, vol) {
 const SND = {}; let SNDL = false;
 function loadSounds() {
   if (SNDL || !AC) return; SNDL = true;
-  ['bell', 'end', 'clapper'].forEach(k => fetch('sons/' + k + '.mp3?v=' + APP_V).then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { SND[k] = buf; }).catch(() => { SNDL = false; }));
+  ['bell', 'end', 'clapper', 'bip'].forEach(k => fetch('sons/' + k + '.mp3?v=' + APP_V).then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { SND[k] = buf; }).catch(() => { SNDL = false; }));
 }
 function playSnd(k, vol) {
   if (AC && AC.state !== 'running' && AC.state !== 'closed') { try { AC.resume().catch(() => {}); } catch (e) {} }
@@ -695,6 +695,7 @@ function clap(delay) {
     src.connect(bp); bp.connect(g); g.connect(AC.destination); src.start(t);
   } catch (e) {}
 }
+function bipWarn() { if (!playSnd('bip')) { beep(1760, 0.13, 0.3); beep(1760, 0.13, 0.3); } }
 function clapWarn() { if (!playSnd('clapper')) { clap(0); clap(0.16); } }
 const buzz0 = p => buzz(p), bellStart0 = () => bellStart(), bellEnd0 = () => bellEnd();
 function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
@@ -2607,6 +2608,7 @@ if (!(num(TC.rounds) > 0)) TC.rounds = 5;
 if (TC.prep == null || TC.mode) TC.prep = false;
 if (!(num(TC.prepSec) > 0)) TC.prepSec = 10;
 if (TC.warn == null) TC.warn = true;
+if (TC.bipSec == null) TC.bipSec = 60;
 if (!Array.isArray(TC.presets) || TC.mode) TC.presets = [{ n: 'Circuit 40/20', w: 40, r: 20, k: 10 }, { n: 'Gainage 45/15', w: 45, r: 15, k: 6 }, { n: 'Tabata', w: 20, r: 10, k: 8 }];
 delete TC.mode; delete TC.durs; delete TC.dur;
 if (!TC.presetsV) { if (TC.presets.some(p => p.n === 'Boxe') && TC.presets.some(p => p.n === 'MMA')) TC.presets = [{ n: 'Circuit 40/20', w: 40, r: 20, k: 10 }, { n: 'Gainage 45/15', w: 45, r: 15, k: 6 }, { n: 'Tabata', w: 20, r: 10, k: 8 }]; TC.presetsV = 1; }
@@ -2635,6 +2637,7 @@ let TFROM = '';
 let TC_LAST = null;
 function startRounds(cfg, link, stay, hint) {
   freshAudio(); TFROM = isTimerView() ? '' : (location.hash || '');
+  const bipI = !cfg && TC.kind === 'rounds' && TC.bipOn ? Math.max(5, num(TC.bipSec)) : 0;
   if (!cfg) TC_LAST = cfg = TC.kind === 'cycle' ? { kind: 'cycle', work: TC.cycle, rest: 0, rounds: TC.inf_cycle ? 0 : TC.cycles, prep: TC.prep, prepSec: TC.prepSec } : Object.assign({ kind: 'rounds' }, TC, { rounds: TC.inf_rounds ? 0 : TC.rounds });
   const ph = [], inf = !(cfg.rounds > 0) && !cfg.blocks && !cfg.phases;
   if (cfg.prep && cfg.prepSec > 0) ph.push({ k: 'prep', d: cfg.prepSec });
@@ -2650,6 +2653,7 @@ function startRounds(cfg, link, stay, hint) {
     for (let i = 1; i <= n; i++) { ph.push({ k: 'work', d: cfg.work, r: i, n: inf ? 0 : n }); if (cfg.rest > 0 && i < n) ph.push({ k: 'rest', d: cfg.rest, r: i }); }
   }
   Object.assign(RD, { run: true, paused: false, phases: ph, idx: 0, end: Date.now() + ph[0].d * 1000, rem: ph[0].d, fin: false, warned: -1, link: link || null, rounds: inf ? 0 : cfg.rounds, kind: cfg.kind || 'rounds', boxe: !!cfg.boxe || !link && cfg.kind === 'rounds' && !cfg.phases && !cfg.blocks && TC.kind === 'rounds' && cfg === TC_LAST, infinite: inf, iwork: cfg.work, irest: cfg.kind === 'cycle' ? 0 : num(cfg.rest), hint: hint || 0 });
+  RD.bip = bipI; RD.bipN = 0; RD.bipIdx = 0;
   if (ph[0].k !== 'prep') bellStart();
   keepAwake(true);
   if (stay) { render(); toast(cfg.blocks ? 'C’est parti : ' + cfg.blocks[0].nom : cfg.phases ? 'Circuit lancé' : 'Cycle lancé : il se relance tout seul'); } else if (isTimerView()) render(); else location.hash = '#/timer';
@@ -2660,6 +2664,8 @@ function tickRounds() {
   if (cur.k === 'wait') { if (isTimerView()) drawTimer(); drawMini(); return; }
   RD.rem = (RD.end - Date.now()) / 1000;
   if (TC.warn && cur.k !== 'prep' && cur.d >= 20 && RD.rem > 0 && RD.rem <= 10 && RD.warned !== RD.idx) { RD.warned = RD.idx; clapWarn(); }
+  if (RD.bip && cur.k === 'work' && RD.rem > 0) { if (RD.bipIdx !== RD.idx) { RD.bipIdx = RD.idx; RD.bipN = 0; }
+    const el = cur.d - RD.rem, k = Math.floor(el / RD.bip); if (k > RD.bipN) { const at = k * RD.bip; if (at < cur.d - 0.5 && el - at < 2) bipWarn(); RD.bipN = k; } }
   while (RD.rem <= 0 && RD.run) {
     const prev = RD.phases[RD.idx], late = RD.rem < -2, bellEnd = () => { if (!late) bellEnd0(); }, bellStart = () => { if (!late) bellStart0(); }, buzz = q => { if (!late) buzz0(q); };
     RD.idx++;
@@ -2755,6 +2761,7 @@ function vTimer() {
     <div class="card tsub">
       <div class="trw"><b>Préparation</b><span class="tcprep" style="${TC.prep ? '' : 'opacity:.3;pointer-events:none'}">${tf('prepSec', TC.prepSec)}</span><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
       <div class="trw"><b>Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>
+      ${TC.kind === 'rounds' ? `<div class="trw"><b>Bip toutes les</b><span class="tcprep" style="${TC.bipOn ? '' : 'opacity:.3;pointer-events:none'}">${tf('bipSec', TC.bipSec)}</span><button class="tog ${TC.bipOn ? 'on' : ''}" data-act="tcTog" data-k="bipOn"></button></div>` : ''}
     </div>
     <div class="tcfoot"><div class="ttot"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div><button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div></div>`;
 }

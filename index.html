@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-200';
+const APP_V = '2026-12-10-201';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3449,7 +3449,7 @@ function vEleves() {
   const E = (S.data.eleves || []).slice().sort((a, b) => (a.role === 'coach' ? -1 : b.role === 'coach' ? 1 : 0) || (a.actif === b.actif ? 0 : a.actif === 'oui' ? -1 : 1) || a.prenom.localeCompare(b.prenom, 'fr'));
   const row = e => `<div class="erow"><div class="grow"><div class="t">${esc((e.prenom + ' ' + (e.nom || '')).trim())} ${e.role === 'coach' ? '<span class="badge acc">Coach</span>' : e.actif !== 'oui' ? '<span class="badge">Désactivé</span>' : ''}</div><div class="m">${esc(e.email)} · ${e.nb || 0} séries</div></div>${ed ? '' : '<div class="chev">›</div>'}</div>`;
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('eleves'))}</h1><button class="plus" data-act="eleveForm" aria-label="Ajouter un élève">+</button></div>
-    <div class="sub">${E.filter(e => e.actif === 'oui').length} actifs · seuls les élèves ajoutés ici peuvent se connecter.</div>
+    <div class="sub">${E.filter(e => e.actif === 'oui').length} actifs</div>
     ${E.map(e => ed
       ? `<div class="card jig ${e.actif === 'oui' ? '' : 'off'}" data-act="eleveForm" data-e="${esc(e.email)}">${e.role !== 'coach' && e.actif === 'oui' ? xdel('eleveOffQ', `data-e="${esc(e.email)}"`) : ''}${row(e)}</div>`
       : (c => e.role !== 'coach' && e.actif === 'oui' ? swipe(c, 'eleveSwipe', `data-e="${esc(e.email)}"`) : c)(`<a class="card ${e.actif === 'oui' ? '' : 'off'}" data-lpe="eleveForm" data-e="${esc(e.email)}" href="#/eleve/${encodeURIComponent(e.email)}">${row(e)}</a>`)).join('')}
@@ -3483,7 +3483,7 @@ function eleveForm(email) {
       if (Object.keys(data).length === 1) return;
       try { await api('modifierEleve', data); }
       catch (err) { toast(err.offline ? 'Pas de connexion' : err.message); return false; }
-      if (data.prenom) e.prenom = data.prenom; if (data.actif !== undefined) e.actif = data.actif ? 'oui' : 'non';
+      if (data.prenom) e.prenom = data.prenom; if (data.nom !== undefined) e.nom = data.nom; if (data.actif !== undefined) e.actif = data.actif ? 'oui' : 'non';
       LS.set('data', S.data); render(); scheduleRefresh();
     },
     extra: [{ label: 'Voir ses progrès', fn: () => { closeForm(); EDIT = null; location.hash = '#/eleve/' + encodeURIComponent(e.email); } }] });
@@ -3951,6 +3951,7 @@ const Demo = {
       }
       case 'modifierEleve': {
         need(); const ex = db.eleves.find(e => e.email === data.email); if (!ex) throw this.err('Élève introuvable.');
+        if (data.prenom) ex.prenom = data.prenom; if (data.nom !== undefined) ex.nom = data.nom;
         if (data.actif !== undefined) { if (ex.email === me.email) throw this.err('Tu ne peux pas te désactiver toi-même.'); ex.actif = data.actif ? 'oui' : 'non'; }
         this.save(db); return {};
       }

@@ -359,6 +359,13 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .rank .who small{display:block;font-weight:500;color:var(--mute);font-size:12px}
 .rank .sc{text-align:right;font-weight:900;font-size:18px}
 .rank .sc .rml{display:block;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}.rank .sc .rmv{display:block;font-size:26px;font-weight:900;color:var(--acc);line-height:1.1;letter-spacing:-.5px}
+.rkhead{font-size:13px;font-weight:800;color:var(--mute);text-align:right;margin:0 18px 8px}
+.rank.rkc{gap:10px;padding:14px 18px;border-radius:16px;margin-bottom:8px}
+.rkc .pos{width:auto;min-width:18px;height:auto;background:none;font-size:15px;font-weight:800;color:var(--mute)}
+.rkc.me .pos{color:var(--acc)}
+.rkc .who{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rkc small{color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap}
+.rkc .rmv{font-size:19px;font-weight:900;color:var(--acc);min-width:70px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rank .sc small{display:block;font-weight:600;color:var(--mute);font-size:12px}
 .hint{font-size:13px;color:var(--mute);margin:8px 2px 14px}
 
@@ -431,7 +438,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-152';
+const APP_V = '2026-12-10-153';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2717,11 +2724,10 @@ function vClassement(key) {
     const lest = g.type === 'reps' && num(r.poids) > 0;
     const main = g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : lest ? fmtKg(num(r.poids)) + ' kg' : num(r.reps) + ' reps';
     const small = g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : lest ? `× ${num(r.reps)} reps` : g.type === 'reps' ? 'Sans lest' : '';
-    return `<div class="rank ${r.moi ? 'me' : ''}"><div class="pos">${i + 1}</div>
-      <div class="who">${esc(r.prenom)}</div>
-      <div class="sc">${g.type === 'charge' ? '<span class="rml">1RM estimé</span>' : lest ? '<span class="rml">Lest</span>' : ''}<span class="rmv">${esc(main)}</span>${small ? `<small>${esc(small)}</small>` : ''}</div></div>`;
+    return `<div class="rank rkc ${r.moi ? 'me' : ''}"><div class="pos">${i + 1}</div><div class="who">${esc(r.prenom)}</div>${small ? `<small>${esc(small)}</small>` : ''}<div class="rmv">${esc(main)}</div></div>`;
   }).join('');
-  return h + chips + rows;
+  const lab = g.type === 'charge' ? '1RM estimé' : lestG ? 'Lest le plus lourd' : '';
+  return h + chips + (lab ? `<div class="rkhead">${lab}</div>` : '') + rows;
 }
 function sumSets(day, type) {
   const r0 = day[0], same = day.every(r => num(r.poids) === num(r0.poids) && num(r.reps) === num(r0.reps) && num(r.duree) === num(r0.duree));

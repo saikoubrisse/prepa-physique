@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-167';
+const APP_V = '2026-12-10-168';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -579,10 +579,11 @@ function toast(msg, ms) {
 
 /* ---------------- Son, vibration, écran allumé ---------------- */
 let AC = null;
-/* Le son doit passer à chaque fois : session audio « lecture » (ignore le bouton silencieux de l'iPhone),
-   contexte audio recréé s'il est bloqué, son silencieux en boucle pendant les chronos pour garder la session active,
+/* Le son doit passer à chaque fois (hors mode silencieux) tout en laissant jouer la musique :
+   session audio « ambiante » (se mélange à la musique), contexte audio relancé ou recréé s'il est bloqué,
+   signal inaudible continu pendant les chronos pour qu'iOS ne mette pas le son en veille,
    et sons de secours en <audio> si le contexte ne répond pas. */
-function setAudType() { try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {} }
+function setAudType() { try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch (e) {} }
 setAudType();
 let AUDRUN = false;
 function newAC() {
@@ -606,17 +607,13 @@ function unlockAudio(g) {
 ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, () => unlockAudio(true), { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} } if (AUDRUN) keepAudio(true); } });
 window.addEventListener('pageshow', () => { if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} } });
-// son silencieux en boucle pendant un chrono
+// signal inaudible pendant un chrono (dans le contexte audio, donc mélangé à la musique)
 let KEEP = null;
-function silentWav() {
-  const sr = 8000, n = sr, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
-  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
-  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
-}
 function keepAudio(on) {
   try {
-    if (on) { if (!KEEP) { KEEP = new Audio(silentWav()); KEEP.loop = true; KEEP.setAttribute('playsinline', ''); KEEP.preload = 'auto'; } if (KEEP.paused) { const p = KEEP.play(); if (p) p.catch(() => {}); } }
-    else if (KEEP && !KEEP.paused) KEEP.pause();
+    if (on && AC && !KEEP) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = 30; g.gain.value = 0.0002; o.connect(g); g.connect(AC.destination); o.start(); KEEP = { o, g, ac: AC }; }
+    else if (on && KEEP && KEEP.ac !== AC) { try { KEEP.o.stop(); } catch (e) {} KEEP = null; keepAudio(true); }
+    else if (!on && KEEP) { try { KEEP.o.stop(); KEEP.g.disconnect(); } catch (e) {} KEEP = null; }
   } catch (e) {}
 }
 function audioRun(on) { const was = AUDRUN; AUDRUN = !!on; if (on && !was) unlockAudio(); if (on !== was) keepAudio(on); }

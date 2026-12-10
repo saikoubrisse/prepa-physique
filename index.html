@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-164';
+const APP_V = '2026-12-10-165';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2638,7 +2638,7 @@ function vTimer() {
     <div class="tcfoot"><div class="ttot"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div><button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div></div>`;
 }
 /* ---------------- Roue ---------------- */
-const ROUE_DEF = [{ id: 'r1', nom: 'Circuit training MMA', mode: 'circuit', src: 'mma', poids: 3 }, { id: 'r2', nom: 'Circuit training Crossfit', mode: 'circuit', src: 'cf', poids: 1 }, { id: 'r3', nom: 'Travail en binôme', mode: 'rounds', src: 'balt', w: 120, r: 0, k: 8, per: 2, poids: 1 },
+const ROUE_DEF = [{ id: 'r1', nom: 'Circuit training MMA', mode: 'circuit', src: 'mma', poids: 3 }, { id: 'r2', nom: 'Circuit training Crossfit', mode: 'circuit', src: 'cf', poids: 1 }, { id: 'r3', nom: 'Travail en binôme', mode: 'rounds', src: 'balt', w: 120, r: 0, k: 5, per: 2, poids: 1 },
   { id: 'r4', nom: 'Esquive bâton', mode: 'rounds', poids: 1, w: 120, r: 30, k: 3 }, { id: 'r5', nom: 'Lutin sprawl', mode: 'rounds', poids: 1, w: 120, r: 60, k: 3 }, { id: 'r6', nom: 'Luc Léger', mode: 'unique', poids: 1, w: 720 }];
 const RMODES = () => [['unique', 'Temps unique'], ['rounds', 'Rounds'], ['cycle', 'Cycle'], ['circuit', 'Circuit']];
 const RMODE_LBL = m => (RMODES().find(x => x[0] === m) || [0, ''])[1];
@@ -2647,7 +2647,7 @@ function roueNorm(x) {
   const o = Object.assign({}, x);
   if (!o.mode) { const t = o.type; o.mode = t === 'circ_mma' || t === 'circ_cf' ? 'circuit' : t === 'balt' ? 'binome' : t === 'duree' ? 'unique' : 'rounds'; if (t === 'circ_mma') o.src = 'mma'; if (t === 'circ_cf') o.src = 'cf'; }
   delete o.type;
-  if (o.mode === 'binome') { const bw = num(o.bw) || 120; Object.assign(o, { mode: 'rounds', src: 'balt', w: bw, r: o.bsOn ? num(o.bs) : 0, per: 2, k: Math.max(2, Math.round((num(o.dur) || 1200) / bw / 2) * 2) }); }
+  if (o.mode === 'binome') { const bw = num(o.bw) || 120; Object.assign(o, { mode: 'rounds', src: 'balt', w: bw, r: o.bsOn ? num(o.bs) : 0, per: 2, k: Math.max(1, Math.round((num(o.dur) || 1200) / bw / 2)) }); }
   const D = { unique: { w: 1200 }, rounds: { w: 120, r: 30, k: 3, src: '', per: 1 }, cycle: { cy: 150, cyn: 4 }, circuit: { src: 'mma', dur: 1200, cw: 45, cr: 15, cn: 5 }, binome: { dur: 1200, bw: 120, br: 60, brOn: false, bs: 15, bsOn: false } }[o.mode] || {};
   Object.keys(D).forEach(k => { if (o[k] == null || o[k] === '') o[k] = D[k]; });
   return o;
@@ -2719,7 +2719,7 @@ function rouePick(pool, n, keep) {
   while (out.length < n && pool.length) { if (!bag.length) bag = rShuffle(pool.slice()); out.push(bag.pop()); }
   return out;
 }
-const roueNex = () => { const a = ROUE.act; return a.mode === 'rounds' ? Math.max(1, Math.ceil(Math.max(1, num(TC.fx_k)) / Math.max(1, num(TC.fx_per) || 1))) : Math.max(1, num(TC.rw_cn) || 5); };
+const roueNex = () => { const a = ROUE.act; return a.mode === 'rounds' ? Math.max(1, num(TC.fx_k) || 1) : Math.max(1, num(TC.rw_cn) || 5); };
 function roueGen(keep) {
   const a = ROUE.act; if (!a || !((a.mode === 'rounds' || a.mode === 'circuit') && a.src)) { ROUE.gen = { exos: [] }; return; }
   const n = roueNex();
@@ -2741,7 +2741,7 @@ const baltTot = () => TC.b_n * (2 * TC.b_w + (TC.b_sOn ? TC.b_s : 0)) + (TC.b_n 
 function roueTotal() {
   const a = ROUE.act; if (!a) return 0;
   if (a.mode === 'unique') return TC.fx_w;
-  if (a.mode === 'rounds') return TC.fx_k * TC.fx_w + Math.max(0, TC.fx_k - 1) * TC.fx_r;
+  if (a.mode === 'rounds') { const K = TC.fx_k * (a.src ? Math.max(1, num(TC.fx_per) || 1) : 1); return K * TC.fx_w + Math.max(0, K - 1) * TC.fx_r; }
   if (a.mode === 'cycle') return TC.cy_w * TC.cy_n;
   if (a.mode === 'binome') return baltTot();
   return circDur({ mode: 'temps', tours: TC.rw_cs, work: TC.rw_cw, rest: TC.rw_cr, prep: 0 }, TC.rw_cn);
@@ -2773,7 +2773,7 @@ function vRoueCfg(tf, row) {
   const list = `<div class="card tmain rgen">${g.combo ? `<div class="rgcombo">${esc(g.combo.lab)}</div>` : ''}<div id="rgen-list">${roueListHtml()}</div></div><button class="btn ghost rregen" data-act="roueRegen">Nouveau tirage</button>`;
   let body;
   if (a.mode === 'unique') body = `<div class="card tmain">${row('Durée', tf('fx_w', TC.fx_w))}</div>`;
-  else if (a.mode === 'rounds') body = `${a.src ? list : ''}<div class="card tmain">${row('Travail', tf('fx_w', TC.fx_w))}${row('Repos', tf('fx_r', TC.fx_r))}${row('Rounds', nbr('fx_k'))}${a.src ? row('Rounds par exo', nbr('fx_per')) : ''}${totRow}</div>`;
+  else if (a.mode === 'rounds') body = `${a.src ? list : ''}<div class="card tmain">${row('Travail', tf('fx_w', TC.fx_w))}${row('Repos', tf('fx_r', TC.fx_r))}${row(a.src ? 'Exercices' : 'Rounds', nbr('fx_k'))}${a.src ? row('Rounds par exo', nbr('fx_per')) : ''}${totRow}</div>`;
   else if (a.mode === 'cycle') body = `<div class="card tmain">${row('Cycle', tf('cy_w', TC.cy_w))}${row('Nombre de cycles', nbr('cy_n'))}${totRow}</div>`;
   else if (a.mode === 'binome') body = `<div class="card tmain">${pills('Durée', durs('b_dur', 'roueDur'))}${totRow}</div>${list}
     <div class="card tmain">${row('Exercices', nbr('b_n'))}${row('Travail par binôme', tf('b_w', TC.b_w))}${tgr('Repos entre exos', 'b_r', 'b_rOn')}${tgr('Changement de rôle', 'b_s', 'b_sOn')}</div>`;
@@ -2797,9 +2797,10 @@ function baltPhases() {
 function roueStart() {
   const a = ROUE.act; if (!a) return; roueRemember();
   if (a.mode === 'unique') return startRounds({ kind: 'circuit', phases: (TC.prep && TC.prepSec > 0 ? [{ k: 'prep', d: TC.prepSec, lab: 'Mets-toi en place', nxt: 'Ensuite : ' + a.nom }] : []).concat([{ k: 'work', d: Math.max(5, TC.fx_w), r: 1, n: 1, lab: a.nom, nxt: 'Fin à 0:00' }]), rounds: 1 });
-  if (a.mode === 'rounds' && a.src) { const ex = (ROUE.gen || {}).exos || [], K = Math.max(1, num(TC.fx_k)), per = Math.max(1, num(TC.fx_per) || 1), w = Math.max(5, num(TC.fx_w)), rr = num(TC.fx_r), ph = [], nm = r => ex[Math.floor((r - 1) / per)] || 'Exo ' + (Math.floor((r - 1) / per) + 1);
+  if (a.mode === 'rounds' && a.src) { const ex = (ROUE.gen || {}).exos || [], N = Math.max(1, num(TC.fx_k)), per = Math.max(1, num(TC.fx_per) || 1), K = N * per, w = Math.max(5, num(TC.fx_w)), rr = num(TC.fx_r), ph = [];
+    const ei = r => Math.floor((r - 1) / per), nm = r => ex[ei(r)] || 'Exo ' + (ei(r) + 1), nx = r => r % per ? nm(r + 1) : nm(r + 1) + ' (exo ' + (ei(r) + 2) + ' / ' + N + ')';
     if (TC.prep && TC.prepSec > 0) ph.push({ k: 'prep', d: TC.prepSec, lab: 'Mets-toi en place', nxt: 'Ensuite : ' + nm(1) });
-    for (let r = 1; r <= K; r++) { ph.push({ k: 'work', d: w, r, n: K, lab: 'Round ' + r + ' / ' + K, ex: nm(r), nxt: r === K ? 'Fin à 0:00' : 'Ensuite : ' + (rr ? 'repos ' + fmtS(rr) + ', puis ' : '') + nm(r + 1) }); if (r < K && rr) ph.push({ k: 'rest', d: rr, r, lab: 'Repos', nxt: 'Ensuite : ' + nm(r + 1) }); }
+    for (let r = 1; r <= K; r++) { ph.push({ k: 'work', d: w, r, n: K, lab: per > 1 ? 'Round ' + ((r - 1) % per + 1) + ' / ' + per : 'Exo ' + r + ' / ' + N, ex: nm(r), nxt: r === K ? 'Fin à 0:00' : 'Ensuite : ' + (rr ? 'repos ' + fmtS(rr) + ', puis ' : '') + nx(r) }); if (r < K && rr) ph.push({ k: 'rest', d: rr, r, lab: 'Repos', nxt: 'Ensuite : ' + nx(r) }); }
     return startRounds({ kind: 'circuit', phases: ph, rounds: K }); }
   if (a.mode === 'rounds') return startRounds({ kind: 'rounds', boxe: true, work: TC.fx_w, rest: TC.fx_r, rounds: TC.fx_k, prep: TC.prep, prepSec: TC.prepSec });
   if (a.mode === 'cycle') return startRounds({ kind: 'cycle', work: TC.cy_w, rest: 0, rounds: TC.cy_n, prep: TC.prep, prepSec: TC.prepSec });
@@ -2823,7 +2824,7 @@ function roueForm(id) {
     fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Esquive bâton', autofocus: isNew },
       { k: 'mode', type: 'chips', label: 'Chrono', opts: RMODES() },
       { k: 'w', type: 'tpill', label: v => v.mode === 'unique' ? 'Durée' : 'Travail', when: v => v.mode === 'unique' || v.mode === 'rounds' },
-      { k: 'r', type: 'tpill', label: 'Repos', when: M('rounds') }, { k: 'k', type: 'npill', label: 'Rounds', when: M('rounds') },
+      { k: 'r', type: 'tpill', label: 'Repos', when: M('rounds') }, { k: 'k', type: 'npill', label: v => v.rsrc ? 'Exercices' : 'Rounds', when: M('rounds') },
       { k: 'rsrc', type: 'chips', label: 'Exercices tirés au hasard', opts: RSRC(), when: M('rounds') }, { k: 'per', type: 'npill', label: 'Rounds par exo', when: v => v.mode === 'rounds' && v.rsrc },
       { k: 'cy', type: 'tpill', label: 'Cycle', when: M('cycle') }, { k: 'cyn', type: 'npill', label: 'Nombre de cycles', when: M('cycle') },
       { k: 'src', type: 'chips', label: 'Exercices tirés au hasard', opts: RSRC().filter(o => o[0] !== 'balt'), when: M('circuit') },

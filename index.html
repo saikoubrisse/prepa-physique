@@ -233,7 +233,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .chip.addtile{width:auto;padding:8px 16px;border-radius:99px;margin:0;font-size:14px;border-width:1.5px}
 #donebtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 78px);z-index:30;border:0;background:var(--acc);color:var(--on-acc);font-weight:900;font-size:16px;padding:14px 38px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.55);cursor:pointer}
 .h1row{display:flex;align-items:center;gap:10px}
-.segrow{display:flex;align-items:center;gap:10px;margin-bottom:16px}.segrow .seg{flex:1;margin:0}.segrow .plus{width:48px;height:48px}.segrow .seg a{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px}.segrow .seg a.on{flex:1.25}
+.segrow{display:flex;align-items:center;gap:10px;margin-bottom:16px}.segrow .seg{flex:1;margin:0}.segrow .plus{width:48px;height:48px}.segrow .seg a{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px}.segrow .homeseg{display:grid;grid-template-columns:1fr 1.4fr 1fr}.segrow .homeseg a{min-width:0}@media(max-width:360px){.segrow .homeseg a{font-size:12px;padding-left:2px;padding-right:2px}}
 .h1row .h1{flex:1}
 .plus{width:42px;height:42px;border-radius:50%;border:0;background:var(--acc);color:var(--on-acc);font-size:26px;font-weight:700;line-height:1;display:grid;place-items:center;flex:none;cursor:pointer}
 .edtitle{cursor:pointer}
@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-188';
+const APP_V = '2026-12-10-189';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1757,17 +1757,20 @@ function vSeances() {
   let lastDay = '';
   const cardOf = s => {
     const kind = s.date === T ? 'hero' : s.date > T ? 'soon' : '';
-    if (s.virt) return `<a class="card scard ${kind}" href="#/apercu/${encodeURIComponent(s.id)}/${s.date}"><div class="row" style="align-items:center;gap:10px"><div class="title grow" style="margin:0">${esc(s.titre)}</div>${s.heure ? `<span class="meta" style="margin:0">${esc(s.heure)}</span>` : ''}</div></a>`;
+    if (s.virt) return sRow(`#/apercu/${encodeURIComponent(s.id)}/${s.date}`, kind, s.titre, '', s.heure);
     const done = new Set(R.filter(r => r.seance_id === s.id).map(r => r.exercice_id));
     const n = s.exercices.length, d = s.exercices.filter(x => done.has(x.id)).length;
     const badges = (isMine(s) ? '<span class="badge">Perso</span>' : s.publiee !== 'oui' ? '<span class="badge">Masquée</span>' : '') + (n && d === n ? '<span class="badge ok">Faite</span>' : '');
     const ce = canEditS(s);
-    const card = `<a class="card scard ${kind}" ${ce ? `data-lpe="seanceEditL" data-id="${esc(s.id)}"` : ''} href="#/seance/${encodeURIComponent(s.id)}">
-      <div class="row" style="align-items:center;gap:10px"><div class="title grow" style="margin:0">${esc(s.titre)}</div>${badges}${s.heure ? `<span class="meta" style="margin:0">${esc(s.heure)}</span>` : ''}</div>${d && d < n ? progressBar(d, n) : ''}</a>`;
+    const card = sRow(`#/seance/${encodeURIComponent(s.id)}`, kind, s.titre, badges, s.heure, d && d < n ? progressBar(d, n) : '', ce ? `data-lpe="seanceEditL" data-id="${esc(s.id)}"` : '');
     return ce ? swipe(card, 'seanceSwipe', `data-id="${esc(s.id)}"`) : card;
   };
   const dayHead = s => { if (s.date === lastDay) return ''; lastDay = s.date; const lab = fmtDate(s.date, true); return `<div class="dayhead ${s.date === T ? 'today' : s.date > T ? 'soon' : ''}">${s.date === T ? 'Aujourd’hui · ' : ''}<span style="text-transform:capitalize">${lab}</span></div>`; };
   return h + wkLink + (fut.length ? fut.map(s => dayHead(s) + cardOf(s)).join('') : '<div class="empty">Aucune séance cette semaine.</div>') + nextLink;
+}
+// carte de séance compacte sur une ligne, la même dans Passées, Cette semaine et À venir
+function sRow(href, kind, titre, badges, heure, bar, attrs) {
+  return `<a class="card scard ${kind || ''}" ${attrs || ''} href="${href}"><div class="row" style="align-items:center;gap:10px"><div class="title grow" style="margin:0">${esc(titre)}</div>${badges || ''}${heure ? `<span class="meta" style="margin:0">${esc(heure)}</span>` : ''}</div>${bar || ''}</a>`;
 }
 function homeSeg(cur) {
   return `<div class="segrow"><div class="seg homeseg">${[['passees', 'Passées', '#/passees'], ['semaine', 'Cette semaine', '#/seances'], ['avenir', 'À venir', '#/avenir']].map(([k, l, h]) => `<a class="${cur === k ? 'on' : ''}" href="${h}">${l}</a>`).join('')}</div><button class="plus" data-act="newSeance" aria-label="Nouvelle séance">+</button></div>`;
@@ -1780,7 +1783,7 @@ function vAvenir() {
   const L = real.concat(virt).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
   let last = '';
   const rows = L.map(s => { const head = s.date === last ? '' : `<div class="dayhead soon"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span></div>`; last = s.date;
-    return head + `<a class="card soon" href="${s.virt ? `#/apercu/${encodeURIComponent(s.id)}/${s.date}` : `#/seance/${encodeURIComponent(s.id)}`}"><div class="title">${esc(s.titre)}</div>${s.heure ? `<div class="meta">${esc(s.heure)}</div>` : ''}</a>`; }).join('');
+    return head + sRow(s.virt ? `#/apercu/${encodeURIComponent(s.id)}/${s.date}` : `#/seance/${encodeURIComponent(s.id)}`, 'soon', s.titre, '', s.heure); }).join('');
   return homeH() + homeSeg('avenir') + (rows || '<div class="empty">Aucune séance dans les 7 prochains jours.</div>');
 }
 function vPassees() {
@@ -1789,7 +1792,7 @@ function vPassees() {
   let last = '';
   const rows = past.map(s => { const head = s.date === last ? '' : `<div class="dayhead"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span></div>`; last = s.date;
     const done = new Set(R.filter(r => r.seance_id === s.id).map(r => r.exercice_id)), n = s.exercices.length, d = s.exercices.filter(x => done.has(x.id)).length;
-    return head + `<a class="card" href="#/scores/${encodeURIComponent(s.id)}"><div class="title">${esc(s.titre)}</div>${s.heure ? `<div class="meta">${esc(s.heure)}</div>` : ''}${d ? progressBar(d, n) : ''}</a>`; }).join('');
+    return head + sRow(`#/scores/${encodeURIComponent(s.id)}`, '', s.titre, n && d === n ? '<span class="badge ok">Faite</span>' : '', s.heure, d && d < n ? progressBar(d, n) : ''); }).join('');
   return homeH() + homeSeg('passees') + (rows || '<div class="empty">Pas encore de séance passée.</div>');
 }
 function roList(L) {

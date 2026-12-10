@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-190';
+const APP_V = '2026-12-10-191';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1221,13 +1221,14 @@ function applyFacon(it, v) {
 }
 function itemQuick(it, o) {
   o = o || {};
-  const C = o.circ, isT = it.type === 'temps', ctT = C && C.mode === 'temps', F = exoFormats().filter(f => o.facon === 'cycle' ? f.mode === 'cycle' : o.facon === 'series' ? f.mode !== 'cycle' : true);
+  const LE = libFind(it.nom), fixM = LE && LE.type !== 'charge' ? (LE.type === 'temps' ? 'temps' : 'reps') : '';
+  const C = o.circ, isT = fixM ? fixM === 'temps' : it.type === 'temps', ctT = C && C.mode === 'temps', F = exoFormats().filter(f => o.facon === 'cycle' ? f.mode === 'cycle' : o.facon === 'series' ? f.mode !== 'cycle' : true);
   openForm(withAlts({
     title: it.nom, saveLabel: 'OK',
-    vals: { facon: num(it.cycle) || !num(it.repos) ? 'cycle' : 'series', cyc: num(it.cycle) || 150, materiel: isT || (it.type === 'reps' && !parseKg(it.charge)) ? 'aucun' : (it.type === 'reps' && parseKg(it.charge) && matOf(it) === 'aucun' ? 'lest' : matOf(it)), mesure: isT ? 'temps' : 'reps', poids: num(it.charge), reps: num(it.reps) || (isT || (o.circ && o.circ.mode === 'temps') ? 0 : 5), duree: isT ? num(it.reps) : 0, series: num(it.series) || 4, repos: num(it.repos) || 90, preset: '' },
+    vals: { facon: num(it.cycle) || !num(it.repos) ? 'cycle' : 'series', cyc: num(it.cycle) || 150, materiel: isT || (it.type === 'reps' && !parseKg(it.charge)) ? 'aucun' : (it.type === 'reps' && parseKg(it.charge) && matOf(it) === 'aucun' ? 'lest' : matOf(it)), mesure: isT ? 'temps' : 'reps', poids: num(it.charge), reps: (it.type !== 'temps' && num(it.reps)) || (isT || (o.circ && o.circ.mode === 'temps') ? 0 : 5), duree: isT && it.type === 'temps' ? num(it.reps) : 0, series: num(it.series) || 4, repos: num(it.repos) || 90, preset: '' },
     fields: [].concat([
       { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS },
-      { k: 'mesure', type: 'chips', label: 'Mesure', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => v.materiel === 'aucun' },
+      { k: 'mesure', type: 'chips', label: 'Compté en', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => v.materiel === 'aucun' && !fixM },
       { k: 'poids', type: 'step', label: v => v.materiel === 'lest' || v.materiel === 'harnais' ? 'Lest' : 'Poids total', step: 2.5, unit: 'kg', when: v => v.materiel !== 'aucun' },
       { k: '_pl', type: 'calc', fn: v => plates({ nom: it.nom, materiel: v.materiel }, v.poids), when: v => v.materiel !== 'aucun' },
       { k: 'reps', type: 'step', label: ctT ? 'Répétitions (objectif, facultatif)' : 'Répétitions', step: 1, min: 0, unit: 'reps', when: v => !(v.materiel === 'aucun' && v.mesure === 'temps') },
@@ -1235,7 +1236,6 @@ function itemQuick(it, o) {
     ]).concat(C || o.noFacon ? [] : o.facon ? FACON_FIELDS.filter(f => f.k !== 'facon') : FACON_FIELDS),
     onSave: v => {
       v.nopoids = v.materiel === 'aucun'; const T = v.nopoids && v.mesure === 'temps';
-      if (v.nopoids && isCoach()) { const le = libFind(it.nom), nt = T ? 'temps' : 'reps'; if (le && le.type !== 'charge' && le.type !== nt) { le.type = nt; saveBiblio('exercices'); } }
       if (T) { it.type = 'temps'; it.reps = num(v.duree) ? String(v.duree) : ''; it.charge = ''; it.materiel = 'aucun'; }
       else { it.type = v.nopoids ? 'reps' : (v.materiel === 'lest' ? 'reps' : 'charge'); it.charge = v.nopoids ? '' : String(v.poids || ''); it.reps = String(Math.max(0, Math.round(v.reps))); it.materiel = v.nopoids ? 'aucun' : v.materiel; }
       if (o.noFacon) { if (C && C.mode === 'temps' && !T && !num(v.reps)) it.reps = ''; } else if (C) { if (C.mode === 'temps' && !T && !num(v.reps)) it.reps = ''; setCirc([it], C); } else applyFacon(it, v);
@@ -3119,6 +3119,8 @@ function vPerfEdit(email, key) {
   if (S.viewing.loading) return back + '<div class="loader"><i></i></div>';
   return vProgresDetail(S.viewing.results, key, '#/classement', true, esc(lbl('nav_classement')), ((e.prenom || '') + ' ' + (e.nom || '')).trim());
 }
+// farmer walk : tout le monde fait le même nombre d'allers-retours, on classe au poids
+const isFarm = c => /farmer/.test(keyOf(c.nom || '') + ' ' + (c.key || ''));
 function vClassement(key) {
   const noAbs = k => keyOf(k) !== 'abdominaux';
   const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key) && (c.rows || []).some(r => num(r.poids) > 0) && c.type !== 'temps');
@@ -3133,25 +3135,25 @@ function vClassement(key) {
   if (gen) {
     // score de chaque personne = moyenne de ses perfs en % du meilleur, exercice par exercice
     const P = {};
-    C.forEach(c => { const lest = c.type === 'reps', v = r => c.type === 'charge' ? num(r.score) : num(r.poids), rows = c.rows.filter(r => v(r) > 0), best = Math.max(0, ...rows.map(v)); if (!best) return;
+    C.forEach(c => { const lest = c.type === 'reps', v = r => c.type === 'charge' && !isFarm(c) ? num(r.score) : num(r.poids), rows = c.rows.filter(r => v(r) > 0), best = Math.max(0, ...rows.map(v)); if (!best) return;
       rows.forEach(r => { const o = P[r.prenom] || (P[r.prenom] = { prenom: r.prenom, moi: r.moi, s: [] }); if (r.moi) o.moi = true; o.s.push(v(r) / best * 100); }); });
     const nEx = C.length, need = 1;
     const L = Object.values(P).filter(o => o.s.length >= need).map(o => Object.assign(o, { m: o.s.reduce((a, b) => a + b, 0) / o.s.length })).sort((a, b) => b.m - a.m || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
     const rk = L.map(o => L.findIndex(x => Math.round(x.m) === Math.round(o.m)) + 1);
     return h + chips + `<div class="rkhead">Score moyen</div>` + (L.length ? L.map((o, i) => `<div class="rank rkc ${o.moi ? 'me' : ''}"><div class="pos">${rk[i]}</div><div class="who">${esc(o.prenom)}</div><small>moyenne sur ${o.s.length} exo${o.s.length > 1 ? 's' : ''}</small><div class="rmv">${Math.round(o.m)} %</div></div>`).join('') : `<div class="empty">Il faut des perfs sur au moins ${need} exercices.</div>`);
   }
-  const val = r => g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.poids) * 1000 + num(r.reps);
+  const farm = isFarm(g), val = r => farm ? num(r.poids) * 1000 + num(r.reps) : g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.poids) * 1000 + num(r.reps);
   const lestG = g.type === 'reps' && g.rows.some(r => num(r.poids) > 0);
   const sorted = g.rows.filter(r => !lestG || num(r.poids) > 0).sort((a, b) => val(b) - val(a) || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
   const rk = sorted.map((r, i) => sorted.findIndex(o => Math.abs(val(o) - val(r)) < 1e-9) + 1);
   const rows = sorted.map((r, i0) => { const i = rk[i0] - 1;
     const lest = g.type === 'reps' && num(r.poids) > 0;
-    const main = g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : lest ? fmtKg(num(r.poids)) + ' kg' : num(r.reps) + ' reps';
-    const small = g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : lest ? `× ${num(r.reps)} reps` : g.type === 'reps' ? 'Sans lest' : '';
+    const main = farm ? fmtKg(num(r.poids)) + ' kg' : g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : lest ? fmtKg(num(r.poids)) + ' kg' : num(r.reps) + ' reps';
+    const small = farm ? `× ${num(r.reps)}` : g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : lest ? `× ${num(r.reps)} reps` : g.type === 'reps' ? 'Sans lest' : '';
     const em = isCoach() ? perfEmail(r) : '';
     return `<div class="rank rkc ${r.moi ? 'me' : ''}" ${em ? `data-act="perfEdit" data-e="${esc(em)}" data-k="${esc(g.key)}" style="cursor:pointer"` : ''}><div class="pos">${i + 1}</div><div class="who">${esc(r.prenom)}</div>${small ? `<small>${esc(small)}</small>` : ''}<div class="rmv">${esc(main)}</div></div>`;
   }).join('');
-  const lab = g.type === 'charge' ? '1RM estimé' : lestG ? 'Lest le plus lourd' : '';
+  const lab = farm ? 'Charge la plus lourde' : g.type === 'charge' ? '1RM estimé' : lestG ? 'Lest le plus lourd' : '';
   return h + chips + (lab ? `<div class="rkhead">${lab}</div>` : '') + rows;
 }
 function sumSets(day, type) {
@@ -3268,6 +3270,7 @@ function libExoForm(id, after, prop) {
       { k: 'tops', type: 'multi', label: 'Exercice de', opts: catTops().map(t => [t.id, t.nom]) },
       { k: 'cats', type: 'multi', label: 'Catégorie', opts: v => (v.tops || []).flatMap(t => catSubs(t).map(c => [c.id, c.nom])), when: v => (v.tops || []).some(t => catSubs(t).length) },
       { k: 'type', type: 'chips', label: 'Type', opts: [['charge', 'Avec charge'], ['reps', 'Poids du corps']], when: v => (v.tops || []).length && !catType(v) },
+      { k: 'mesure', type: 'chips', label: 'Compté en', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => (v.tops || []).length && effType(v) !== 'charge' },
       { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => (v.tops || []).length && effType(v) === 'charge' },
       { k: 'fmt', type: 'multi', label: 'Format', opts: EXFMT(), when: v => (v.cats || []).includes('combat') },
       { k: 'mit', type: 'multi', label: 'Mitaines', opts: EXMIT(), when: v => (v.cats || []).includes('combat') },
@@ -3278,7 +3281,7 @@ function libExoForm(id, after, prop) {
       const nom = String(v.nom || '').trim(); if (!nom) { toast('Donne un nom'); return false; }
       if (b.exercices.some(x => x !== e && keyOf(x.nom) === keyOf(nom))) { toast('Cet exercice existe déjà'); return false; }
       const old = e ? { nom: e.nom, muscles: (e.muscles || []).join(','), materiel: matOf(e), type: e.type } : null;
-      const ET = effType(v), ty = ET === 'charge' ? 'charge' : e && e.type === 'temps' ? 'temps' : 'reps';
+      const ET = effType(v), ty = ET === 'charge' ? 'charge' : v.mesure === 'temps' ? 'temps' : 'reps';
       const T = v.tops || []; if (!T.length) { toast('Choisis Musculation ou Cardio'); return false; }
       const cs0 = T.flatMap(t => { const subs = catSubs(t).map(c => c.id), sel = (v.cats || []).filter(c => subs.includes(c)); return subs.length ? (sel.length ? sel : [ty !== 'charge' && subs.includes('sanspoids') ? 'sanspoids' : ty === 'charge' && subs.includes('avecpoids') ? 'avecpoids' : subs[0]]) : [t]; });
       const cs = cs0.length ? cs0 : ['avecpoids'];

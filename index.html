@@ -1013,7 +1013,7 @@ function migrateLib() {
     const SO = 'solo', DU = 'bsim', RE = 'balt', X = [
       ['Sprawl + Double middle', 'combat', [SO, RE]], ['Sprawl + Attaque de jambe', 'combat', [SO]], ['Sprawl + Jab cross', 'combat', [SO]], ['Chute + Relevé en base', 'combat', [SO]],
       ['Front kick contre le mur', 'combat', [SO]], ['En haut en bas', 'combat', [SO]], ['Ground and pound', 'combat', [SO]], ['Attaque de jambe en chaîne', 'combat', [SO, DU], ['attaque de jambes en chaine']],
-      ['Touché de main', 'combat', [DU]], ['Touché de genou', 'combat', [DU]], ['Arrachage', 'combat', [DU]], ['Esgrime', 'combat', [DU], ['escrime']],
+      ['Touché de main', 'combat', [DU]], ['Touché de genou', 'combat', [DU]], ['Esgrime', 'combat', [DU], ['escrime']],
       ['Déséquilibre à cloche-pied', 'combat', [DU], ['desequilibre a cloche pied']], ['Lutte en 50-50', 'combat', [DU]], ['Lutte libre', 'combat', [DU]], ['Sumo', 'combat', [DU]],
       ['Kick en simultané encaisse', 'combat', [DU], ['kick en simultanne encaisse']], ['Poing en simultané encaisse', 'combat', [DU], ['poing en simultanne encaisse']],
       ['Takedown en chaîne', 'combat', [RE]], ['Arrachée + Déplacement', 'combat', [RE]], ['Relevé en conservant le Single Leg', 'combat', [RE]], ['Relevé depuis la quadrupédie avec un adversaire dans le dos', 'combat', [RE]],
@@ -1030,6 +1030,8 @@ function migrateLib() {
       if (e.nom !== nom) { e.nom = nom; propagateExo(old, e); }
       ch.exercices = true; });
     b.exercices.forEach(e => { if (e.mit) { delete e.mit; ch.exercices = true; } });
+    // « Arrachage » faisait doublon avec « Arrachée + Déplacement »
+    if (b.exercices.some(e => keyOf(e.nom) === 'arrachage') && !allResults().some(r => keyOf(r.exercice) === 'arrachage')) { b.exercices = b.exercices.filter(e => keyOf(e.nom) !== 'arrachage'); ch.exercices = true; }
     const u = uiCfg(), lb = Object.assign({}, u.labels || {}); ['fx_solo', 'fx_bsim', 'fx_balt', 'mi_avec', 'mi_sans', 'rt_balt'].forEach(k => delete lb[k]);
     const R0 = Array.isArray(u.roue) ? u.roue.map(roueNorm) : [], fit = re => R0.find(x => re.test(keyOf(x.nom))), keep = (o, x) => x ? Object.assign(o, { id: x.id, poids: x.poids || 1, col: x.col }) : o;
     const circ = R0.filter(x => x.mode === 'circuit' || /circuit/.test(keyOf(x.nom)));

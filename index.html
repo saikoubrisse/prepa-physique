@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-205';
+const APP_V = '2026-12-10-206';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1719,7 +1719,7 @@ const SCROLLS = {}; let lastHash = location.hash;
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#nav a, a.back, #hback'); if (a && a.getAttribute('href') === location.hash) window.scrollTo(0, 0); }, true);
 window.addEventListener('hashchange', () => {
   if ((location.hash || '').startsWith('#/classement') && !/^#\/(classement|perf\/|progres)/.test(lastHash || '')) LS.set('clKey', '_gen');
-  if ((location.hash || '').startsWith('#/timer') && !(lastHash || '').startsWith('#/timer') && !timerRunning() && TC.kind !== 'rounds') { TC.kind = 'rounds'; saveTC(); }
+  if ((location.hash || '').startsWith('#/timer') && !(lastHash || '').startsWith('#/timer') && !timerRunning()) { TC.kind = 'rounds'; TC.bipOn = false; saveTC(); }
   SCROLLS[lastHash] = window.scrollY; lastHash = location.hash;
   LS.set('tipSeen', LS.get('tipSeen', 0) + 0.25);
   stopInline(true);
@@ -2609,6 +2609,7 @@ if (TC.prep == null || TC.mode) TC.prep = false;
 if (!(num(TC.prepSec) > 0)) TC.prepSec = 10;
 if (TC.warn == null) TC.warn = true;
 if (TC.bipSec == null) TC.bipSec = 60;
+TC.bipOn = false;
 if (!Array.isArray(TC.presets) || TC.mode) TC.presets = [{ n: 'Circuit 40/20', w: 40, r: 20, k: 10 }, { n: 'Gainage 45/15', w: 45, r: 15, k: 6 }, { n: 'Tabata', w: 20, r: 10, k: 8 }];
 delete TC.mode; delete TC.durs; delete TC.dur;
 if (!TC.presetsV) { if (TC.presets.some(p => p.n === 'Boxe') && TC.presets.some(p => p.n === 'MMA')) TC.presets = [{ n: 'Circuit 40/20', w: 40, r: 20, k: 10 }, { n: 'Gainage 45/15', w: 45, r: 15, k: 6 }, { n: 'Tabata', w: 20, r: 10, k: 8 }]; TC.presetsV = 1; }
@@ -3666,7 +3667,7 @@ const ACT = {
     openChoice(e.nom, [{ label: 'Renommer', fn: () => setTimeout(() => openForm({ title: 'Renommer', vals: { nom: e.nom }, fields: [{ k: 'nom', type: 'text', label: 'Nom', autofocus: true }], onSave: v => { const n = String(v.nom || '').trim(); if (!n) return false; if (biblio().exercices.some(x => x !== e && keyOf(x.nom) === keyOf(n))) { toast('Cet exercice existe déjà'); return false; } const old = { nom: e.nom, muscles: (e.muscles || []).join(','), materiel: matOf(e), type: e.type }; e.nom = n; propagateExo(old, e); saveBiblio('exercices'); render(); } }), 0) },
       { label: 'Modifier', fn: () => setTimeout(() => libExoForm(id), 0) }, { label: 'Supprimer', fn: () => ACT.libExoSwipe({ dataset: { id } }) }]); },
   tcInf: () => { const k = 'inf_' + TC.kind; TC[k] = !TC[k]; saveTC(); render(); haptic(); },
-  tcTog: el => { TC[el.dataset.k] = !TC[el.dataset.k]; if (TC.kind === 'roue' && ROUE.act && ROUE.act.mode === 'binome' && /^b_/.test(el.dataset.k)) { baltCalc('b_n'); roueGen(true); roueRemember(); } saveTC(); render(); },
+  tcTog: el => { TC[el.dataset.k] = !TC[el.dataset.k]; if (el.dataset.k === 'bipOn' && TC.bipOn) TC.bipSec = 60; if (TC.kind === 'roue' && ROUE.act && ROUE.act.mode === 'binome' && /^b_/.test(el.dataset.k)) { baltCalc('b_n'); roueGen(true); roueRemember(); } saveTC(); render(); },
   intPreset: el => { const p = TC.presets[num(el.dataset.i)]; TC.work = p.w; TC.rest = p.r; TC.rounds = p.k; saveTC(); render(); haptic(); },
   exoCycle: () => { if (RD.run) { location.hash = '#/timer'; return; } const s = findSeance(W.sid), x = findExo(s, W.eid); const N = num(x.series), done = allResults().filter(r => r.seance_id === s.id && r.exercice_id === x.id).length;
     startRounds({ kind: 'cycle', work: num(x.cycle), rest: 0, rounds: Math.max(1, N), prep: TC.prep, prepSec: TC.prepSec }, null, false); },

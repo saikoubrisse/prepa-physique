@@ -67,8 +67,21 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .card .title{font-size:18px;font-weight:800;margin:4px 0 2px}
 .card .meta{color:var(--mute);font-size:14px}
 .tcopts{margin-bottom:12px}.tcopts .crow{padding:8px 0}.tcprep{margin-right:6px}.tcprep .tin{width:44px;padding:6px 2px;font-size:17px}
-.tcfoot{position:fixed;left:0;right:0;bottom:calc(62px + var(--sb));z-index:15;padding:10px 16px 12px;background:linear-gradient(to top,var(--bg,#0c0e11) 75%,rgba(12,14,17,0));max-width:640px;margin:0 auto}
-.tcfoot .rtotal{margin:0 0 8px}.tcfoot .btn{margin:0}.tcspace{height:120px}
+.tpage .tmain{padding:6px 18px 4px;margin-bottom:12px}.tpage .tsub{padding:2px 18px;margin-bottom:12px}
+.thero{display:flex;flex-direction:column;align-items:center;padding:10px 0 12px;border-bottom:1px solid var(--line)}
+.thero span{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.thero b{font-size:46px;font-weight:900;line-height:1.05;color:var(--acc);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.trw{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--line)}
+.trw:last-child{border-bottom:0}.tsub .trw{min-height:52px}
+.trw>b{flex:1;font-size:16px;font-weight:700}
+.tpage .tpill{display:inline-flex;align-items:center;justify-content:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;height:44px;width:96px;box-sizing:border-box}
+.tpage .tpill .tin{width:36px;height:100%;background:transparent;border:0;padding:0;font-size:20px;border-radius:0;line-height:1}
+.tpill .tin[data-p=m]{text-align:right}.tpill .tin[data-p=s]{text-align:left}
+.tpage .tpill i{font-style:normal;font-size:20px;font-weight:800;color:var(--mute);margin:0 1px 3px;line-height:1}
+.tpage .tnb{text-align:center;font-size:20px;padding:0;width:64px}
+.tsub .tcprep{margin-right:4px}.tpage .tsub .tpill{height:38px;width:84px}.tpage .tsub .tpill .tin,.tpage .tsub .tpill i{font-size:17px}
+.tcfoot{position:fixed;left:0;right:0;bottom:calc(71px + var(--sb));z-index:15;padding:10px 16px 12px;background:linear-gradient(to top,var(--bg,#0c0e11) 75%,rgba(12,14,17,0));max-width:640px;margin:0 auto}
+.tcfoot .rtotal{margin:0 0 8px}.tcfoot .btn{margin:0}.tcspace{height:90px}
 [data-act=fstep],[data-act=step],[data-act=tcStep]{display:none !important}
 .stepper .ctl{justify-content:center}.stepper .val{flex:none;justify-content:center}
 .stepper input,.stepper.small input{flex:none;width:130px;max-width:130px;font-size:28px;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
@@ -401,7 +414,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-143';
+const APP_V = '2026-12-10-144';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1514,7 +1527,8 @@ function render() {
   drawMini();
   keepAwake(needAwake());
 }
-const tcTotal = () => { const t = $('#tc-total'); if (!t) return; if (TC.kind === 'circuit') { t.textContent = 'Durée totale ' + fmtTime(circDur(tcCirc(), TC.cn)); return; } if (TC.kind === 'cycle') t.textContent = TC.cycles ? 'Durée totale ' + fmtTime(TC.cycles * TC.cycle) : 'Sans fin'; else t.textContent = 'Durée totale ' + fmtTime((TC.prep ? TC.prepSec : 0) + TC.rounds * TC.work + Math.max(0, TC.rounds - 1) * TC.rest); };
+const tcTotalTxt = () => TC.kind === 'circuit' ? ['Durée totale', fmtTime(circDur(tcCirc(), TC.cn))] : TC.kind === 'cycle' ? (TC.cycles ? ['Durée totale', fmtTime(TC.cycles * TC.cycle)] : ['Durée totale', '∞']) : ['Durée totale', fmtTime((TC.prep ? TC.prepSec : 0) + TC.rounds * TC.work + Math.max(0, TC.rounds - 1) * TC.rest)];
+const tcTotal = () => { const t = $('#tc-total'); if (t) t.textContent = tcTotalTxt()[1]; };
 const needAwake = () => timerRunning() || RT.on || (location.hash || '').startsWith('#/exo/');
 
 const SCROLLS = {}; let lastHash = location.hash;
@@ -2462,43 +2476,25 @@ function vTimer() {
     return `${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : '<div style="height:6px"></div>'}<div class="rcard" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>
       <div class="btnrow">${RD.fin ? '<button class="btn big" data-act="rdStop">Terminé</button>' : (RD.phases[RD.idx] || {}).k === 'wait' ? `<button class="btn big" data-act="rdResume">C’est parti : ${esc(RD.phases[RD.idx].ex)}</button><button class="btn danger big" style="flex:.45" data-act="rdStop">Stop</button>` : `<button class="btn ghost big" data-act="rdPause">${RD.paused ? 'Reprendre' : 'Pause'}</button><button class="btn ghost big" style="flex:.7" data-act="rdSkip">Passer ›</button><button class="btn danger big" style="flex:.6" data-act="rdStop">Stop</button>`}</div>`;
   }
-  const total = (TC.prep ? TC.prepSec : 0) + TC.rounds * TC.work + Math.max(0, TC.rounds - 1) * TC.rest;
   const chips = TC.presets.map((p, i) => EDIT === 'presets'
     ? `<button class="chip jig" data-act="presetForm" data-i="${i}">${xdel('presetDel', `data-i="${i}"`)}${esc(p.n)}</button>`
     : `<button class="chip" data-act="intPreset" data-i="${i}" data-lpe="presetForm">${esc(p.n)} <span style="color:var(--mute);font-weight:600">${fmtTime(p.w)}${p.r ? '/' + fmtTime(p.r) : ''} ×${p.k}</span></button>`).join('');
   const sb = k => `<button class="${TC.kind === k ? 'on' : ''}" data-act="tcKind" data-k="${k}" data-lpe="lblEdit" data-k2="tm_${k}">${esc(lbl('tm_' + k))}</button>`;
   const seg = `<div class="seg">${sb('cycle')}${sb('circuit')}${sb('rounds')}</div>`;
-  const cnt = (k, l) => `<div class="crow"><b>${l}</b><button class="mini" data-act="tcStep" data-k="${k}" data-d="-1">−</button><input class="tin wide" data-tc="${k}" inputmode="numeric" value="${TC[k]}"><button class="mini" data-act="tcStep" data-k="${k}" data-d="1">+</button></div>`;
-  const tim = (k, l, d) => `<div class="crow"><b>${l}</b><button class="mini" data-act="tcStep" data-k="${k}" data-d="-${d}">−</button>${tfield('tc', k, TC[k])}<button class="mini" data-act="tcStep" data-k="${k}" data-d="${d}">+</button></div>`;
-  const tgl = '';
-  const opts = `<div class="card tcopts" style="padding:4px 16px">
-      <div class="crow"><b style="font-size:15px">Préparation</b><span class="tcprep" style="${TC.prep ? '' : 'opacity:.3;pointer-events:none'}">${tfield('tc', 'prepSec', TC.prepSec)}</span><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
-      <div class="crow"><b style="font-size:15px">Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div></div>`;
-  if (TC.kind === 'circuit') return `<h1 class="h1">Timer</h1>${seg}${opts}
-    <div class="card tccard" style="padding:4px 16px">
-      ${tim('cw', 'Travail', 5)}${tim('cr', 'Repos', 5)}${cnt('cn', 'Nombre d’exos par boucle')}${cnt('cs', 'Séries')}
-      ${tgl}
+  const tf = (k, sec) => { sec = Math.max(0, Math.round(num(sec))); return `<span class="tfield tpill"><input class="tin" data-scope="tc" data-t="${k}" data-p="m" inputmode="numeric" value="${Math.floor(sec / 60)}"><i>:</i><input class="tin" data-scope="tc" data-t="${k}" data-p="s" inputmode="numeric" value="${pad(sec % 60)}"></span>`; };
+  const row = (l, v) => `<div class="trw"><b>${l}</b>${v}</div>`;
+  const nb = (k, ph) => `<input class="tin tpill tnb" data-tc="${k}" inputmode="numeric" value="${TC[k] || ''}"${ph ? ` placeholder="${ph}"` : ''}>`;
+  const tot = tcTotalTxt();
+  const rows = TC.kind === 'circuit' ? row('Travail', tf('cw', TC.cw)) + row('Repos', tf('cr', TC.cr)) + row('Exos par boucle', nb('cn')) + row('Séries', nb('cs'))
+    : TC.kind === 'cycle' ? row('Cycle', tf('cycle', TC.cycle)) + row('Nombre de cycles', nb('cycles', '∞'))
+    : row('Travail', tf('work', TC.work)) + row('Repos', tf('rest', TC.rest)) + row('Séries', nb('rounds'));
+  return `<div class="tpage"><h1 class="h1">Timer</h1>${seg}
+    <div class="card tmain"><div class="thero"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div>${rows}</div>
+    <div class="card tsub">
+      <div class="trw"><b>Préparation</b><span class="tcprep" style="${TC.prep ? '' : 'opacity:.3;pointer-events:none'}">${tf('prepSec', TC.prepSec)}</span><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
+      <div class="trw"><b>Alerte 10s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>
     </div>
-    <div class="tcfoot"><div class="rtotal" id="tc-total">Durée totale ${fmtTime(circDur(tcCirc(), TC.cn))}</div>
-    <button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div>`;
-  if (TC.kind === 'cycle') return `<h1 class="h1">Timer</h1>${seg}${opts}
-    <div class="card tccard" style="padding:4px 16px">
-      <div class="crow"><b>Cycle</b><button class="mini" data-act="tcStep" data-k="cycle" data-d="-15">−</button>${tfield('tc', 'cycle', TC.cycle)}<button class="mini" data-act="tcStep" data-k="cycle" data-d="15">+</button></div>
-      <div class="crow"><b>Nombre de cycles</b><button class="mini" data-act="tcStep" data-k="cycles" data-d="-1">−</button><input class="tin wide" data-tc="cycles" inputmode="numeric" value="${TC.cycles || ''}" placeholder="∞"><button class="mini" data-act="tcStep" data-k="cycles" data-d="1">+</button></div>
-      ${tgl}
-    </div>
-    <div class="tcfoot"><div class="rtotal" id="tc-total">${TC.cycles ? 'Durée totale ' + fmtTime(TC.cycles * TC.cycle) : 'Sans fin'}</div>
-    <button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div>`;
-  return `<h1 class="h1">Timer</h1>${seg}${opts}
-    <div class="card tccard" style="padding:4px 16px">
-      <div class="crow"><b>Travail</b><button class="mini" data-act="tcStep" data-k="work" data-d="-15">−</button>${tfield('tc', 'work', TC.work)}<button class="mini" data-act="tcStep" data-k="work" data-d="15">+</button></div>
-      <div class="crow"><b>Repos</b><button class="mini" data-act="tcStep" data-k="rest" data-d="-15">−</button>${tfield('tc', 'rest', TC.rest)}<button class="mini" data-act="tcStep" data-k="rest" data-d="15">+</button></div>
-      <div class="crow"><b>Séries</b><button class="mini" data-act="tcStep" data-k="rounds" data-d="-1">−</button><input class="tin wide" data-tc="rounds" inputmode="numeric" value="${TC.rounds}"><button class="mini" data-act="tcStep" data-k="rounds" data-d="1">+</button></div>
-      ${tgl}
-    </div>
-    <div class="tcfoot"><div class="rtotal" id="tc-total">Durée totale ${fmtTime(total)}</div>
-    <button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div>
-`;
+    <div class="tcfoot"><button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div></div>`;
 }
 function drawTimer() {
   const c = $('#rd-card'); if (!c) return;

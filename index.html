@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-11-214';
+const APP_V = '2026-12-11-215';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3203,7 +3203,7 @@ function openClSum(i) {
   const { L, rk, EX, pdcV } = CLSUM || {}; const o = L && L[i]; if (!o) return;
   FORM = null; const sh = $('#sheet');
   const ex = EX.filter(e => o.d[e.nom]).sort((a, b) => o.d[b.nom].pct - o.d[a.nom].pct || a.nom.localeCompare(b.nom, 'fr')).map(e => { const d = o.d[e.nom];
-    return `<div class="lrow" style="cursor:default;gap:12px"><b class="sumrk">${ordFr(d.rk)}</b><div class="grow"><div class="t" style="font-size:15px">${esc(e.nom)}</div></div><b style="white-space:nowrap">${esc(d.val)}</b></div>`; }).join('');
+    return `<div class="lrow" style="cursor:default;gap:12px"><b class="sumrk">${ordFr(d.rk)}</b><div class="grow"><div class="t" style="font-size:15px">${esc(e.nom)}</div></div><div style="text-align:right"><b style="white-space:nowrap">${esc(d.val)}</b><div class="m" style="white-space:nowrap">${esc(d.sub)}</div></div></div>`; }).join('');
   sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(o.prenom)}</b><button class="iconbtn" data-act="closeSheet">✕</button></div>
     <div class="sumtop"><span>${ordFr(rk[i])}</span></div>
     <div class="card tccard" style="padding:4px 16px">${ex}</div></div>`;
@@ -3230,10 +3230,11 @@ function vClassement(key) {
     const P = {};
     const EX = [];
     C.forEach(c => { const v = pdcV ? r => rat(c, r) : r => c.type === 'charge' && !isFarm(c) ? num(r.score) : num(r.poids), rows = c.rows.filter(r => v(r) > 0), best = Math.max(0, ...rows.map(v)); if (!best) return;
-      const fv = x => pdcV ? x.toFixed(2).replace('.', ',') + ' ×' : fmtKg(x) + ' kg', top = rows.filter(r => Math.abs(v(r) - best) < 1e-9).map(r => r.prenom);
+      const fv = x => pdcV ? x.toFixed(2).replace('.', ',') + ' × son poids' : fmtKg(x) + ' kg', top = rows.filter(r => Math.abs(v(r) - best) < 1e-9).map(r => r.prenom);
       EX.push({ nom: c.nom, n: rows.length, best: fv(best), top });
       rows.forEach(r => { const o = P[r.prenom] || (P[r.prenom] = { prenom: r.prenom, moi: r.moi, s: [], d: {} }); if (r.moi) o.moi = true; o.s.push(v(r) / best * 100);
-        o.d[c.nom] = { val: fv(v(r)), pct: v(r) / best * 100, rk: rows.filter(x => v(x) > v(r) + 1e-9).length + 1 }; }); });
+        const ch = c.type === 'charge' && !isFarm(c), sub = pdcV ? (ch ? '1RM estimé : ' + fmtKg(num(r.score)) + ' kg' : isFarm(c) ? fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : 'Lest ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps)) : (ch ? '1RM estimé' : isFarm(c) ? '× ' + num(r.reps) : 'Lest × ' + num(r.reps) + ' reps');
+        o.d[c.nom] = { val: fv(v(r)), sub, pct: v(r) / best * 100, rk: rows.filter(x => v(x) > v(r) + 1e-9).length + 1 }; }); });
     const nEx = C.length, need = 1;
     const L = Object.values(P).filter(o => o.s.length >= need).map(o => Object.assign(o, { m: o.s.reduce((a, b) => a + b, 0) / o.s.length })).sort((a, b) => b.m - a.m || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
     const rk = L.map(o => L.findIndex(x => Math.round(x.m) === Math.round(o.m)) + 1);

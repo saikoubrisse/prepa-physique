@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-10-211';
+const APP_V = '2026-12-11-212';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3197,6 +3197,25 @@ function vPerfEdit(email, key) {
 }
 // farmer walk : tout le monde fait le même nombre d'allers-retours, on classe au poids
 const isFarm = c => /farmer/.test(keyOf(c.nom || '') + ' ' + (c.key || ''));
+let CLSUM = null;
+const ordFr = n => n === 1 ? '1er' : n + 'e';
+function openClSum(i) {
+  const { L, rk, EX } = CLSUM || {}; const o = L && L[i]; if (!o) return;
+  FORM = null; const sh = $('#sheet'), m = Math.round(o.m);
+  const gap = (x, j) => { const d = Math.abs(m - Math.round(x.m)); return d ? d + ' point' + (d > 1 ? 's' : '') : 'à égalité'; };
+  const grp = x => x && L.filter(y => Math.round(y.m) === Math.round(x.m)).map(y => y.prenom).join(', ');
+  const prev = L.slice(0, i).reverse().find(x => Math.round(x.m) > m), next = L.slice(i + 1).find(x => Math.round(x.m) < m);
+  const info = [];
+  if (prev) info.push(`<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">Derrière ${esc(grp(prev))}</div></div><b>${gap(prev)}</b></div>`);
+  if (prev && Math.round(L[0].m) > Math.round(prev.m)) info.push(`<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">Derrière ${esc(grp(L[0]))} (1er)</div></div><b>${gap(L[0])}</b></div>`);
+  if (next) info.push(`<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">Devant ${esc(grp(next))}</div></div><b>${gap(next)}</b></div>`);
+  const ex = EX.slice().sort((a, b) => (o.d[b.nom] ? o.d[b.nom].pct : -1) - (o.d[a.nom] ? o.d[a.nom].pct : -1) || a.nom.localeCompare(b.nom, 'fr')).map(e => { const d = o.d[e.nom];
+    return `<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">${esc(e.nom)}</div><div class="m">${d ? `${ordFr(d.rk)} sur ${e.n}${d.rk > 1 ? ` · meilleur : ${esc(e.top.join(', '))}, ${esc(e.best)}` : ''}` : 'Pas encore de perf'}</div></div>${d ? `<div style="text-align:right"><b style="white-space:nowrap">${esc(d.val)}</b><div class="m">${Math.round(d.pct)} %</div></div>` : ''}</div>`; }).join('');
+  sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(o.prenom)}</b><button class="iconbtn" data-act="closeSheet">✕</button></div>
+    <div class="card tccard" style="padding:4px 16px"><div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">${ordFr(rk[i])} sur ${L.length}</div></div><b>${m} %</b></div>${info.join('')}</div>
+    <div class="card tccard" style="padding:4px 16px">${ex}</div></div>`;
+  sh.classList.remove('hidden');
+}
 function vClassement(key) {
   const noAbs = k => keyOf(k) !== 'abdominaux';
   const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key) && (c.rows || []).some(r => num(r.poids) > 0) && c.type !== 'temps');
@@ -3216,12 +3235,17 @@ function vClassement(key) {
   if (gen || pdcV) {
     // score de chaque personne = moyenne de ses perfs en % du meilleur, exercice par exercice
     const P = {};
+    const EX = [];
     C.forEach(c => { const v = pdcV ? r => rat(c, r) : r => c.type === 'charge' && !isFarm(c) ? num(r.score) : num(r.poids), rows = c.rows.filter(r => v(r) > 0), best = Math.max(0, ...rows.map(v)); if (!best) return;
-      rows.forEach(r => { const o = P[r.prenom] || (P[r.prenom] = { prenom: r.prenom, moi: r.moi, s: [] }); if (r.moi) o.moi = true; o.s.push(v(r) / best * 100); }); });
+      const fv = x => pdcV ? x.toFixed(2).replace('.', ',') + ' × son poids' : fmtKg(x) + ' kg', top = rows.filter(r => Math.abs(v(r) - best) < 1e-9).map(r => r.prenom);
+      EX.push({ nom: c.nom, n: rows.length, best: fv(best), top });
+      rows.forEach(r => { const o = P[r.prenom] || (P[r.prenom] = { prenom: r.prenom, moi: r.moi, s: [], d: {} }); if (r.moi) o.moi = true; o.s.push(v(r) / best * 100);
+        o.d[c.nom] = { val: fv(v(r)), pct: v(r) / best * 100, rk: rows.filter(x => v(x) > v(r) + 1e-9).length + 1 }; }); });
     const nEx = C.length, need = 1;
     const L = Object.values(P).filter(o => o.s.length >= need).map(o => Object.assign(o, { m: o.s.reduce((a, b) => a + b, 0) / o.s.length })).sort((a, b) => b.m - a.m || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
     const rk = L.map(o => L.findIndex(x => Math.round(x.m) === Math.round(o.m)) + 1);
-    return h + chips + `<div class="rkhead">Score moyen</div>` + (L.length ? L.map((o, i) => `<div class="rank rkc ${o.moi ? 'me' : ''}"><div class="pos">${rk[i]}</div><div class="who">${esc(o.prenom)}</div><small>moyenne sur ${o.s.length} exo${o.s.length > 1 ? 's' : ''}</small><div class="rmv">${Math.round(o.m)} %${hasPdc ? '<small class="rpdc" style="visibility:hidden">0</small>' : ''}</div></div>`).join('') : `<div class="empty">Il faut des perfs sur au moins ${need} exercices.</div>`);
+    CLSUM = { L, rk, EX };
+    return h + chips + `<div class="rkhead">Score moyen</div>` + (L.length ? L.map((o, i) => `<div class="rank rkc ${o.moi ? 'me' : ''}" data-act="clSum" data-i="${i}" style="cursor:pointer"><div class="pos">${rk[i]}</div><div class="who">${esc(o.prenom)}</div><small>moyenne sur ${o.s.length} exo${o.s.length > 1 ? 's' : ''}</small><div class="rmv">${Math.round(o.m)} %${hasPdc ? '<small class="rpdc" style="visibility:hidden">0</small>' : ''}</div></div>`).join('') : `<div class="empty">Il faut des perfs sur au moins ${need} exercices.</div>`);
   }
   const farm = isFarm(g), val = r => farm ? num(r.poids) * 1000 + num(r.reps) : g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.poids) * 1000 + num(r.reps);
   const lestG = g.type === 'reps' && g.rows.some(r => num(r.poids) > 0);
@@ -3770,6 +3794,7 @@ const ACT = {
   xImp: () => { let o = null; try { o = JSON.parse($('#xtxt').value.trim()); } catch (e) {} if (!o || o.app !== 'prepa') { toast('Ce texte n’est pas un export de l’appli'); return; } importData(o); },
   draftDrop: () => { DRAFT = null; persistUI(); haptic(); render(); },
   clKey: el => { LS.set('clKey', el.dataset.k); haptic(); render(); },
+  clSum: el => { haptic(); openClSum(+el.dataset.i); },
   lblEdit: el => { if (!isCoach()) return; const k = el.dataset.k2 || el.dataset.k; haptic();
     openForm({ title: 'Renommer', vals: { nom: lbl(k) }, fields: [{ k: 'nom', type: 'text', label: 'Nom', autofocus: true }],
       onSave: v => { const L = Object.assign({}, uiCfg().labels); const n = String(v.nom || '').trim(); if (n && n !== LBL_DEF[k]) L[k] = n; else delete L[k]; saveUI({ labels: L }); render(); },

@@ -50,8 +50,9 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Robustesse en place : AudioContext recréé à chaque Démarrer et après arrière-plan, verrouillage ou changement de sortie audio (`freshAudio`, `AUDSTALE`), oscillateur inaudible pendant un timer, repli sur `<audio>` (`SEL` / `playEl`).
 - Bip de bouton (sinus ~4096 Hz) seulement sur Démarrer et sur les boutons pendant qu'un timer tourne, pas ailleurs.
 - Au retour de l'arrière-plan, le timer rattrape son retard sans rejouer en rafale les sons des rounds passés.
-- Alerte 10 dernières secondes : `sons/clapper.mp3` (claquoir en bois sombre, choisi par lui).
-- Son de fin (`sons/end.mp3`) à chaque fin de travail, quel que soit le timer (round, cycle, circuit, roue), même quand le suivant enchaîne sans repos. Le son reste actif 7 s après la fin pour que la sonnerie joue en entier.
+- Alerte 10 dernières secondes : `sons/clapper.mp3` (claquoir en bois sombre, choisi par lui). Uniquement sur Round : jamais sur Cycle, Circuit, roue ni repos entre séries (l'interrupteur n'apparaît que dans Round).
+- Circuits (Timer Circuit, circuits de séance, activités de la roue en circuit) : un seul ding (`sons/bell.mp3`) au départ, à chaque passage en pause et à chaque reprise ; les 3 dings (`sons/end.mp3`) seulement quand tout est terminé.
+- Round et cycle : son de fin (`sons/end.mp3`) à chaque fin de travail, même quand le suivant enchaîne sans repos. Le son reste actif 7 s après la fin pour que la sonnerie joue en entier.
 
 ## Technique
 

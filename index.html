@@ -475,7 +475,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-11-226';
+const APP_V = '2026-12-11-228';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2642,7 +2642,7 @@ function drawRest() {
 function tickRest() {
   if (!RT.on) return;
   const rem = restRem();
-  if (!RT.fin && !RT.paused && RT.total >= 20 && rem > 0 && rem <= 10 && !RT.last) { RT.last = 1; if (rem > 8) clapWarn(); }
+  if (!RT.fin && !RT.paused && RT.total >= 20 && rem > 0 && rem <= 10 && !RT.last) { RT.last = 1; }
   if (!RT.fin && rem <= 0) { RT.fin = true; if (rem > -2) bellStart(); buzz([300, 120, 300, 120, 300]); drawRest(); $('#overlay').classList.add('flash'); return; }
   const t = $('#rt-t'), c = $('#rt-c'), sub = $('#rt-s');
   if (!t) return;
@@ -2715,7 +2715,7 @@ function tickRounds() {
   const cur = RD.phases[RD.idx];
   if (cur.k === 'wait') { if (isTimerView()) drawTimer(); drawMini(); return; }
   RD.rem = (RD.end - Date.now()) / 1000;
-  if (TC.warn && cur.k !== 'prep' && cur.d >= 20 && RD.rem > 0 && RD.rem <= 10 && RD.warned !== RD.idx) { RD.warned = RD.idx; clapWarn(); }
+  if (TC.warn && RD.kind === 'rounds' && cur.k !== 'prep' && cur.d >= 20 && RD.rem > 0 && RD.rem <= 10 && RD.warned !== RD.idx) { RD.warned = RD.idx; clapWarn(); }
   if (RD.bip && cur.k === 'work' && RD.rem > 0) { if (RD.bipIdx !== RD.idx) { RD.bipIdx = RD.idx; RD.bipN = 0; }
     const el = cur.d - RD.rem, k = Math.floor(el / RD.bip); if (k > RD.bipN) { const at = k * RD.bip; if (at < cur.d - 0.5 && el - at < 2) bipWarn(); RD.bipN = k; } }
   while (RD.rem <= 0 && RD.run) {
@@ -2724,9 +2724,11 @@ function tickRounds() {
     if (RD.idx >= RD.phases.length && RD.infinite) RD.phases.push(prev.k === 'work' && RD.irest > 0 ? { k: 'rest', d: RD.irest, r: prev.r } : { k: 'work', d: RD.iwork || prev.d, r: (prev.r || 0) + 1 });
     if (RD.idx >= RD.phases.length) { RD.run = false; RD.fin = true; bellEnd(); buzz([400, 150, 400]); roundsDone(); if (isTimerView()) render(); else drawMini(); return; }
     const nx = RD.phases[RD.idx];
-    if (nx.k === 'wait') { bellEnd(); buzz([300, 120, 300]); RD.rem = 0; if (isTimerView()) render(); else { drawMini(); toast('Pause : installe ' + nx.ex + ', puis dans l’en-tête', 4000); } return; }
+    const circ = RD.kind === 'circuit';
+    if (nx.k === 'wait') { if (circ) bellStart(); else bellEnd(); buzz([300, 120, 300]); RD.rem = 0; if (isTimerView()) render(); else { drawMini(); toast('Pause : installe ' + nx.ex + ', puis dans l’en-tête', 4000); } return; }
     RD.end += nx.d * 1000; RD.rem = (RD.end - Date.now()) / 1000;
-    if (nx.k === 'work' && prev.k === 'work') { bellEnd(); buzz([200, 100, 200]); }
+    if (circ) { if (prev.k !== 'prep' || nx.k === 'work') bellStart(); buzz(300); }
+    else if (nx.k === 'work' && prev.k === 'work') { bellEnd(); buzz([200, 100, 200]); }
     else if (nx.k === 'work') { bellStart(); buzz(300); }
     else if (prev.k === 'work') { bellEnd(); buzz([200, 100, 200]); }
   }
@@ -2743,7 +2745,7 @@ function drawMini() {
   const m = $('#hdt'); if (!m) return;
   if (!RD.run || isTimerView()) { m.classList.add('hidden'); return; }
   const ph = RD.phases[RD.idx], rem = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000;
-  const warn = ph.k === 'work' && TC.warn && ph.d >= 20 && rem <= 10;
+  const warn = ph.k === 'work' && RD.kind === 'rounds' && TC.warn && ph.d >= 20 && rem <= 10;
   if (ph.k === 'wait') { m.className = 'hdt warn'; $('#hdt-l').textContent = ph.ex; $('#hdt-t').textContent = '▶'; return; }
   m.className = 'hdt ' + (warn ? 'warn' : ph.k === 'rest' ? 'rest' : '');
   $('#hdt-l').textContent = phaseName(ph).replace('Cycle ', '').replace('Série ', 'S').replace('Round ', 'R').replace('Circuit ', 'C') + (RD.paused ? ' ❚❚' : '');
@@ -2812,7 +2814,7 @@ function vTimer() {
     <div class="card tmain">${rows}</div>
     <div class="card tsub">
       <div class="trw"><b>Préparation</b><span class="tcprep" style="${TC.prep ? '' : 'opacity:.3;pointer-events:none'}">${tf('prepSec', TC.prepSec)}</span><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
-      <div class="trw"><b>Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>
+      ${TC.kind === 'rounds' ? `<div class="trw"><b>Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>` : ''}
     </div>
     <div class="tcfoot"><div class="ttot"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div><button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div></div>`;
 }
@@ -3042,7 +3044,7 @@ function drawTimer() {
   const ph = RD.phases[RD.idx], rem = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000;
   if (ph.k === 'wait') { c.className = 'rcard prep'; $('#rd-p').textContent = 'Installation'; $('#rd-t').style.fontSize = '30px'; $('#rd-t').style.letterSpacing = '0'; $('#rd-t').textContent = 'Installe : ' + ph.ex; $('#rd-b').style.width = '0%'; $('#rd-n').textContent = ''; return; }
   $('#rd-t').style.fontSize = ''; $('#rd-t').style.letterSpacing = '';
-  const warn = ph.k === 'work' && TC.warn && ph.d >= 20 && rem <= 10;
+  const warn = ph.k === 'work' && RD.kind === 'rounds' && TC.warn && ph.d >= 20 && rem <= 10;
   c.className = 'rcard ' + (warn ? 'warn' : ph.k) + (RD.paused ? ' paused' : '');
   $('#rd-p').textContent = (ph.ex ? ph.ex + ' · ' : '') + phaseName(ph);
   $('#rd-t').textContent = fmtTime(Math.ceil(Math.max(0, rem)));

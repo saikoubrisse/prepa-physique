@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-11-217';
+const APP_V = '2026-12-11-218';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3187,12 +3187,14 @@ function perfEmail(r) {
 function vPerfEdit(email, key) {
   const back = '<a class="back" href="#/classement">' + esc(lbl('nav_classement')) + '</a>', e = (S.data.eleves || []).find(x => x.email === email) || (email === S.data.me.email ? S.data.me : null);
   if (!e) return back + '<div class="empty">Introuvable.</div>';
+  if (email === S.data.me.email) S.viewing = { email, loading: false, results: allResults() };
   if (!S.viewing || S.viewing.email !== email) {
     S.viewing = { email, loading: true, results: [] };
     api('resultatsEleve', { email }).then(r => { if (S.viewing && S.viewing.email === email) { S.viewing.results = r.results; S.viewing.loading = false; render(); } })
-      .catch(err => { toast(err.message); S.viewing = null; });
+      .catch(err => { if (S.viewing && S.viewing.email === email) { S.viewing.loading = false; S.viewing.err = err.offline ? 'Pas de connexion au serveur.' : err.message; render(); } });
   }
   if (S.viewing.loading) return back + '<div class="loader"><i></i></div>';
+  if (S.viewing.err) return back + `<div class="empty">${esc(S.viewing.err)}</div><button class="btn big" data-act="viewRetry">Réessayer</button>`;
   return vProgresDetail(S.viewing.results, key, '#/classement', true, esc(lbl('nav_classement')), ((e.prenom || '') + ' ' + (e.nom || '')).trim());
 }
 // farmer walk : tout le monde fait le même nombre d'allers-retours, on classe au poids
@@ -3555,9 +3557,10 @@ function vEleve(email, key) {
   if (!S.viewing || S.viewing.email !== email) {
     S.viewing = { email, loading: true, results: [] };
     api('resultatsEleve', { email }).then(r => { if (S.viewing && S.viewing.email === email) { S.viewing.results = r.results; S.viewing.loading = false; render(); } })
-      .catch(err => { toast(err.message); S.viewing = null; });
+      .catch(err => { if (S.viewing && S.viewing.email === email) { S.viewing.loading = false; S.viewing.err = err.offline ? 'Pas de connexion au serveur.' : err.message; render(); } });
   }
   if (S.viewing.loading) return '<a class="back" href="#/eleves">' + esc(lbl('eleves')) + '</a><div class="loader"><i></i></div>';
+  if (S.viewing.err) return '<a class="back" href="#/eleves">' + esc(lbl('eleves')) + `</a><div class="empty">${esc(S.viewing.err)}</div><button class="btn big" data-act="viewRetry">Réessayer</button>`;
   const base = '#/eleve/' + encodeURIComponent(email);
   if (key) return vProgresDetail(S.viewing.results, key, base, true, esc(e.prenom));
   return vProgres(S.viewing.results, base, 'Progrès de ' + e.prenom, '<a class="back" href="#/eleves">' + esc(lbl('eleves')) + '</a>');
@@ -3830,6 +3833,7 @@ const ACT = {
   exForm: el => exForm(el.dataset.i),
   exDelQ: el => exDelete(num(el.dataset.i)),
   setForm: el => setForm(el.dataset.id),
+  viewRetry: () => { S.viewing = null; render(); },
   perfEdit: el => { location.hash = '#/perf/' + encodeURIComponent(el.dataset.e) + '/' + encodeURIComponent(el.dataset.k); },
   delSetQuick: el => { haptic(); delSetNow(el.dataset.id); },
   presetForm: el => presetForm(el.dataset.i),

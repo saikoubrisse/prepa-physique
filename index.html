@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-11-221';
+const APP_V = '2026-12-11-222';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1729,7 +1729,7 @@ const SCROLLS = {}; let lastHash = location.hash;
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#nav a, a.back, #hback'); if (a && a.getAttribute('href') === location.hash) window.scrollTo(0, 0); }, true);
 window.addEventListener('hashchange', () => {
   if ((location.hash || '').startsWith('#/classement') && !/^#\/(classement|perf\/|progres)/.test(lastHash || '')) LS.set('clKey', '_pdc');
-  if ((location.hash || '').startsWith('#/timer') && !(lastHash || '').startsWith('#/timer') && !timerRunning()) { TC.kind = 'rounds'; TC.bipOn = false; saveTC(); }
+  if ((location.hash || '').startsWith('#/timer') && !(lastHash || '').startsWith('#/timer') && !timerRunning()) { Object.assign(TC, TC_OPEN); saveTC(); }
   SCROLLS[lastHash] = window.scrollY; lastHash = location.hash;
   LS.set('tipSeen', LS.get('tipSeen', 0) + 0.25);
   stopInline(true);
@@ -2640,8 +2640,9 @@ if (!(num(TC.rounds) > 0)) TC.rounds = 5;
 if (TC.prep == null || TC.mode) TC.prep = false;
 if (!(num(TC.prepSec) > 0)) TC.prepSec = 10;
 if (TC.warn == null) TC.warn = true;
-if (TC.bipSec == null) TC.bipSec = 60;
-TC.bipOn = false;
+// le Timer s'ouvre toujours sur Round 3:00 / 1:00 / ∞, préparation coupée, alerte 10 s, bip coupé (1:00)
+const TC_OPEN = { kind: 'rounds', work: 180, rest: 60, inf_rounds: true, prep: false, warn: true, bipOn: false, bipSec: 60 };
+Object.assign(TC, TC_OPEN);
 if (!Array.isArray(TC.presets) || TC.mode) TC.presets = [{ n: 'Circuit 40/20', w: 40, r: 20, k: 10 }, { n: 'Gainage 45/15', w: 45, r: 15, k: 6 }, { n: 'Tabata', w: 20, r: 10, k: 8 }];
 delete TC.mode; delete TC.durs; delete TC.dur;
 if (!TC.presetsV) { if (TC.presets.some(p => p.n === 'Boxe') && TC.presets.some(p => p.n === 'MMA')) TC.presets = [{ n: 'Circuit 40/20', w: 40, r: 20, k: 10 }, { n: 'Gainage 45/15', w: 45, r: 15, k: 6 }, { n: 'Tabata', w: 20, r: 10, k: 8 }]; TC.presetsV = 1; }
@@ -2788,13 +2789,12 @@ function vTimer() {
   const tot = tcTotalTxt();
   const rows = TC.kind === 'circuit' ? row('Travail', tf('cw', TC.cw)) + row('Repos', tf('cr', TC.cr)) + row('Exos par boucle', nb('cn')) + row('Circuits', nb('cs')) + `<div class="trw"><b>Repos entre boucles</b><span class="tcprep" style="${TC.lrOn ? '' : 'opacity:.3;pointer-events:none'}">${tf('lr', TC.lr)}</span><button class="tog ${TC.lrOn ? 'on' : ''}" data-act="tcTog" data-k="lrOn"></button></div>`
     : TC.kind === 'cycle' ? row('Cycle', tf('cycle', TC.cycle)) + row('Nombre de cycles', nb('cycles'))
-    : row('Travail', tf('work', TC.work)) + row('Repos', tf('rest', TC.rest)) + row('Rounds', nb('rounds'));
+    : row('Travail', tf('work', TC.work)) + `<div class="trw"><b>Bip toutes les</b><span class="tcprep" style="${TC.bipOn ? '' : 'opacity:.3;pointer-events:none'}">${tf('bipSec', TC.bipSec)}</span><button class="tog ${TC.bipOn ? 'on' : ''}" data-act="tcTog" data-k="bipOn"></button></div>` + row('Repos', tf('rest', TC.rest)) + row('Rounds', nb('rounds'));
   return `<div class="tpage">${seg}
     <div class="card tmain">${rows}</div>
     <div class="card tsub">
       <div class="trw"><b>Préparation</b><span class="tcprep" style="${TC.prep ? '' : 'opacity:.3;pointer-events:none'}">${tf('prepSec', TC.prepSec)}</span><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
       <div class="trw"><b>Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>
-      ${TC.kind === 'rounds' ? `<div class="trw"><b>Bip toutes les</b><span class="tcprep" style="${TC.bipOn ? '' : 'opacity:.3;pointer-events:none'}">${tf('bipSec', TC.bipSec)}</span><button class="tog ${TC.bipOn ? 'on' : ''}" data-act="tcTog" data-k="bipOn"></button></div>` : ''}
     </div>
     <div class="tcfoot"><div class="ttot"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div><button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div></div>`;
 }

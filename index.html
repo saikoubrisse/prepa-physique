@@ -368,7 +368,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .stat .d{font-size:13px;color:var(--mute)}
 .chart{width:100%;height:auto;display:block}
 .hist .d{font-weight:800;margin:0 0 6px;display:flex;justify-content:space-between}
-.hist .d span{font-weight:500;color:var(--mute);font-size:13px}
+.hist .d{align-items:center}.hist .d span{font-weight:500;color:var(--mute);font-size:13px;flex:1;min-width:0;text-align:right;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hdel{background:none;border:0;color:#ff5a5f;font:inherit;font-size:13px;font-weight:700;padding:0 0 0 12px;cursor:pointer}
 .chips.wrap{flex-wrap:wrap;overflow:visible;margin:0 0 14px;padding:0}
 .clgrid .clgen{grid-column:1/-1}.clgrid.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:18px}.clgrid .chip{margin:0;text-align:center;overflow:hidden;text-overflow:ellipsis;font-size:14px;padding:9px 8px}
 .rank{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
@@ -457,7 +457,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-11-218';
+const APP_V = '2026-12-11-220';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1687,7 +1687,7 @@ function render() {
     else if (r === 'hist') { html = vHist(parts[1]); tab = 'classement'; }
     else if (r === 'semaine') { html = vSemaine(parts[1]); tab = 'seances'; }
     else if (r === 'apercu') { html = vApercu(parts[1], parts[2]); tab = 'seances'; }
-    else if (r === 'progres' && parts[1]) { html = vProgresDetail(allResults(), parts[1], '#/classement', true, 'Performances'); tab = 'classement'; }
+    else if (r === 'progres' && parts[1]) { html = vProgresDetail(allResults(), parts[1], '#/classement', true, 'Performances', '', num(S.data.me.pdc)); tab = 'classement'; }
     else if (r === 'progres') { html = vClassement(); tab = 'classement'; }
     else if (r === 'perf' && isCoach()) { html = vPerfEdit(parts[1] || '', parts[2] || ''); tab = 'classement'; }
     else if (r === 'classement') html = vClassement(parts[1]);
@@ -2548,6 +2548,15 @@ async function updateSet(r, v) {
     apply(S.data.results, backup); if (S.viewing) apply(S.viewing.results, backup); LS.set('data', S.data); render();
   }
 }
+function delMany(ids) {
+  const set = new Set(ids); if (!set.size) return;
+  const pend = new Set(S.pending.map(p => p.id));
+  S.pending = S.pending.filter(p => !set.has(p.id)); LS.set('pending', S.pending);
+  S.data.results = S.data.results.filter(r => !set.has(r.id)); LS.set('data', S.data);
+  if (S.viewing) { S.viewing.results = S.viewing.results.filter(r => !set.has(r.id)); if (S.viewing.email !== S.data.me.email) vcSave(S.viewing.email, S.viewing.results); }
+  haptic(); render(); toast('Supprimé');
+  ids.filter(id => !pend.has(id)).forEach(id => sendOut('supprimerResultat', { id }));
+}
 async function delSetNow(id, silent) {
   const i = S.pending.findIndex(p => p.id === id);
   if (i >= 0) { S.pending.splice(i, 1); LS.set('pending', S.pending); if (!silent) { render(); toast('Série supprimée'); } return; }
@@ -3148,32 +3157,39 @@ function vProgres(results, base, titre, extraTop) {
       ${spark(days.map(d => d.s), 84, 36)}<div class="chev">›</div></a>`;
   }).join('');
 }
-function vProgresDetail(results, key, base, canDelete, backLabel, who) {
+function vProgresDetail(results, key, base, canDelete, backLabel, who, pdc) {
   const g = groupByKey(results).find(o => o.key === key);
   if (!g) return `<a class="back" href="${base}">${backLabel || 'Progrès'}</a><div class="empty">Aucune donnée.</div>`;
   const days = bestPerDay(g.rs, g.type), b = bestOf(g.rs, g.type);
+  const rx = x => x.toFixed(2).replace('.', ',') + ' ×', pp = (v, d) => `<div class="card"><div class="k">Pound for pound</div><div class="v">${rx(v)}</div><div class="d">${d}</div></div>`;
+  const maxP = g.rs.reduce((m, r) => num(r.poids) > num(m.poids) ? r : m, g.rs[0]), lest = g.type === 'reps' && num(maxP.poids) > 0;
   let stats;
-  if (g.type === 'charge') {
-    const maxP = g.rs.reduce((m, r) => num(r.poids) > num(m.poids) ? r : m, g.rs[0]);
-    stats = `<div class="card"><div class="k">Charge max</div><div class="v">${fmtKg(num(maxP.poids))} kg</div><div class="d">× ${num(maxP.reps)} reps${plates(g.nom, maxP.poids) ? '<br>(' + plates(g.nom, maxP.poids) + ')' : ''}</div></div>
-      <div class="card"><div class="k">1RM estimé</div><div class="v">${fmtKg(scoreOf(b))} kg</div></div>`;
+  if (isFarm({ nom: g.nom, key: g.key })) {
+    stats = `<div class="card"><div class="k">Charge max</div><div class="v">${fmtKg(num(maxP.poids))} kg</div><div class="d">× ${num(maxP.reps)}</div></div>`
+      + (pdc ? pp(num(maxP.poids) / pdc, fmtKg(pdc) + ' kg de corps') : `<div class="card"><div class="k">Séances</div><div class="v">${days.length}</div></div>`);
+  } else if (g.type === 'charge') {
+    stats = `<div class="card"><div class="k">1RM estimé</div><div class="v">${fmtKg(scoreOf(b))} kg</div><div class="d">${fmtKg(num(b.poids))} kg × ${num(b.reps)}</div></div>`
+      + (pdc ? pp(scoreOf(b) / pdc, fmtKg(pdc) + ' kg de corps') : `<div class="card"><div class="k">Charge max</div><div class="v">${fmtKg(num(maxP.poids))} kg</div><div class="d">× ${num(maxP.reps)}</div></div>`);
   } else if (g.type === 'temps') {
     stats = `<div class="card"><div class="k">Meilleur temps</div><div class="v">${fmtTime(num(b.duree))}</div><div class="d">${fmtDate(b.date)}</div></div>
-      <div class="card"><div class="k">Séances</div><div class="v">${days.length}</div><div class="d">${g.rs.length} séries</div></div>`;
+      <div class="card"><div class="k">Séances</div><div class="v">${days.length}</div></div>`;
+  } else if (lest && pdc) {
+    const bl = g.rs.filter(r => num(r.poids) > 0).reduce((m, r) => e1rm(pdc + num(r.poids), num(r.reps)) > e1rm(pdc + num(m.poids), num(m.reps)) ? r : m), one = e1rm(pdc + num(bl.poids), num(bl.reps));
+    stats = `<div class="card"><div class="k">1RM estimé</div><div class="v">${fmtKg(Math.round(one * 10) / 10)} kg</div><div class="d">Lest ${fmtKg(num(bl.poids))} kg × ${num(bl.reps)}</div></div>` + pp(one / pdc, fmtKg(pdc) + ' kg de corps');
   } else {
-    stats = `<div class="card"><div class="k">Max en 1 série</div><div class="v">${num(b.reps)} reps</div><div class="d">${num(b.poids) > 0 ? 'Lest +' + fmtKg(num(b.poids)) + ' kg' : fmtDate(b.date)}</div></div>
-      <div class="card"><div class="k">Séances</div><div class="v">${days.length}</div><div class="d">${g.rs.length} séries</div></div>`;
+    stats = `<div class="card"><div class="k">Max en 1 série</div><div class="v">${num(b.reps)} reps</div><div class="d">${num(b.poids) > 0 ? 'Lest ' + fmtKg(num(b.poids)) + ' kg' : fmtDate(b.date)}</div></div>
+      <div class="card"><div class="k">Séances</div><div class="v">${days.length}</div></div>`;
   }
   const byDay = {};
   g.rs.forEach(r => { const k = r.date + '|' + r.seance_id; (byDay[k] = byDay[k] || []).push(r); });
   const pendingIds = new Set(S.pending.map(p => p.id));
   const hist = Object.keys(byDay).sort().reverse().map(k => {
     const rs = byDay[k].sort(bySerie), se = findSeance(rs[0].seance_id);
-    return `<div class="card hist"><div class="d">${fmtDate(rs[0].date)}<span>${se ? esc(se.titre) : ''}</span></div><div class="setlist">
+    return `<div class="card hist"><div class="d">${fmtDate(rs[0].date)}<span>${se ? esc(se.titre) : ''}</span>${canDelete ? `<button class="hdel" data-act="histDelAll" data-sid="${esc(rs[0].seance_id)}" data-date="${esc(rs[0].date)}" data-k="${esc(key)}">Supprimer</button>` : ''}</div><div class="setlist">
       ${rs.map((r, i) => { const row = `<div class="s" ${canDelete ? `data-act="setForm" data-id="${esc(r.id)}" data-lpe="setForm" style="cursor:pointer"` : ''}><span class="n">${i + 1}</span><span class="v">${esc(setLabel(r))}</span>${pendingIds.has(r.id) ? '<span class="pend">Envoi…</span>' : ''}${canDelete ? '<span class="chev" style="font-size:18px">›</span>' : ''}</div>`; return canDelete ? swipe(row, 'setSwipe', `data-id="${esc(r.id)}"`) : row; }).join('')}</div></div>`;
   }).join('');
   const label = g.type === 'charge' ? 'Évolution du 1RM estimé (kg)' : g.type === 'temps' ? 'Évolution du meilleur temps' : 'Évolution du max de répétitions';
-  return `<a class="back" href="${base}">${backLabel || 'Progrès'}</a><h1 class="h1">${esc(g.nom)}</h1><div class="sub">${who ? esc(who) + ' · ' : ''}${esc(TYPES[g.type] || '')}</div>
+  return `<a class="back" href="${base}">${backLabel || 'Progrès'}</a><h1 class="h1">${esc(g.nom)}</h1>${who ? `<div class="sub">${esc(who)}</div>` : ''}
     <div class="stat">${stats}</div><div class="card"><div class="stat" style="margin:0 0 6px;display:block"><div class="k">${label}</div></div>${chart(days, g.type)}</div>
     <h3>Historique</h3>${hist}`;
 }
@@ -3184,18 +3200,35 @@ function perfEmail(r) {
   const n = keyOf(r.prenom), e = (S.data.eleves || []).find(x => keyOf((x.prenom || '') + ' ' + (x.nom || '')) === n) || (S.data.eleves || []).filter(x => keyOf(x.prenom) === n).length === 1 && (S.data.eleves || []).find(x => keyOf(x.prenom) === n);
   return e ? e.email : '';
 }
+// perfs d'un élève : affichées tout de suite depuis la copie gardée sur le téléphone, puis mises à jour
+const VC = LS.get('vcache', {}) || {}, VT = {};
+function vcSave(email, results) { VC[email] = results; VT[email] = Date.now(); try { LS.set('vcache', VC); } catch (e) {} }
+function vcFetch(email) {
+  VT[email] = Date.now();
+  return api('resultatsEleve', { email }).then(r => { vcSave(email, r.results); if (S.viewing && S.viewing.email === email) { S.viewing.results = r.results.slice(); S.viewing.loading = false; S.viewing.err = null; render(); } })
+    .catch(err => { if (S.viewing && S.viewing.email === email && S.viewing.loading) { S.viewing.loading = false; S.viewing.err = err.offline ? 'Pas de connexion au serveur.' : err.message; render(); } });
+}
+function viewLoad(email) {
+  if (S.viewing && S.viewing.email === email) return;
+  const c = VC[email];
+  S.viewing = { email, loading: !c, results: c ? c.slice() : [] };
+  vcFetch(email);
+}
+let PF = null;
+function prefetchViews() {
+  if (PF || DEMO || !isCoach()) return;
+  const L = (S.data.eleves || []).filter(e => e.email && e.email !== S.data.me.email && e.actif !== 'non' && !(VT[e.email] > Date.now() - 300000));
+  PF = (async () => { for (const e of L) { if (S.viewing && S.viewing.email === e.email) continue; await vcFetch(e.email); } PF = null; })();
+}
 function vPerfEdit(email, key) {
   const back = '<a class="back" href="#/classement">' + esc(lbl('nav_classement')) + '</a>', e = (S.data.eleves || []).find(x => x.email === email) || (email === S.data.me.email ? S.data.me : null);
   if (!e) return back + '<div class="empty">Introuvable.</div>';
   if (email === S.data.me.email) S.viewing = { email, loading: false, results: allResults() };
-  if (!S.viewing || S.viewing.email !== email) {
-    S.viewing = { email, loading: true, results: [] };
-    api('resultatsEleve', { email }).then(r => { if (S.viewing && S.viewing.email === email) { S.viewing.results = r.results; S.viewing.loading = false; render(); } })
-      .catch(err => { if (S.viewing && S.viewing.email === email) { S.viewing.loading = false; S.viewing.err = err.offline ? 'Pas de connexion au serveur.' : err.message; render(); } });
-  }
+  viewLoad(email);
   if (S.viewing.loading) return back + '<div class="loader"><i></i></div>';
   if (S.viewing.err) return back + `<div class="empty">${esc(S.viewing.err)}</div><button class="btn big" data-act="viewRetry">Réessayer</button>`;
-  return vProgresDetail(S.viewing.results, key, '#/classement', true, esc(lbl('nav_classement')), ((e.prenom || '') + ' ' + (e.nom || '')).trim());
+  if (email !== S.data.me.email) vcSave(email, S.viewing.results);
+  return vProgresDetail(S.viewing.results, key, '#/classement', true, esc(lbl('nav_classement')), ((e.prenom || '') + ' ' + (e.nom || '')).trim(), num(e.pdc));
 }
 // farmer walk : tout le monde fait le même nombre d'allers-retours, on classe au poids
 const isFarm = c => /farmer/.test(keyOf(c.nom || '') + ' ' + (c.key || ''));
@@ -3212,6 +3245,7 @@ function openClSum(i) {
   sh.classList.remove('hidden');
 }
 function vClassement(key) {
+  setTimeout(prefetchViews, 1500);
   const noAbs = k => keyOf(k) !== 'abdominaux';
   const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key) && (c.rows || []).some(r => num(r.poids) > 0) && c.type !== 'temps');
   const mine = allResults().filter(r => noAbs(r.exercice));
@@ -3554,15 +3588,12 @@ function vEleve(email, key) {
   const e = (S.data.eleves || []).find(x => x.email === email);
   if (!e) return '<a class="back" href="#/eleves">' + esc(lbl('eleves')) + '</a><div class="empty">Élève introuvable.</div>';
 
-  if (!S.viewing || S.viewing.email !== email) {
-    S.viewing = { email, loading: true, results: [] };
-    api('resultatsEleve', { email }).then(r => { if (S.viewing && S.viewing.email === email) { S.viewing.results = r.results; S.viewing.loading = false; render(); } })
-      .catch(err => { if (S.viewing && S.viewing.email === email) { S.viewing.loading = false; S.viewing.err = err.offline ? 'Pas de connexion au serveur.' : err.message; render(); } });
-  }
+  viewLoad(email);
   if (S.viewing.loading) return '<a class="back" href="#/eleves">' + esc(lbl('eleves')) + '</a><div class="loader"><i></i></div>';
   if (S.viewing.err) return '<a class="back" href="#/eleves">' + esc(lbl('eleves')) + `</a><div class="empty">${esc(S.viewing.err)}</div><button class="btn big" data-act="viewRetry">Réessayer</button>`;
   const base = '#/eleve/' + encodeURIComponent(email);
-  if (key) return vProgresDetail(S.viewing.results, key, base, true, esc(e.prenom));
+  vcSave(email, S.viewing.results);
+  if (key) return vProgresDetail(S.viewing.results, key, base, true, esc(e.prenom), '', num(e.pdc));
   return vProgres(S.viewing.results, base, 'Progrès de ' + e.prenom, '<a class="back" href="#/eleves">' + esc(lbl('eleves')) + '</a>');
 }
 
@@ -3833,7 +3864,12 @@ const ACT = {
   exForm: el => exForm(el.dataset.i),
   exDelQ: el => exDelete(num(el.dataset.i)),
   setForm: el => setForm(el.dataset.id),
-  viewRetry: () => { S.viewing = null; render(); },
+  histDelAll: el => { const sid = el.dataset.sid, date = el.dataset.date, key = el.dataset.k;
+    const src = S.viewing ? S.viewing.results : allResults(), all = src.filter(r => r.seance_id === sid && r.date === date), ex = all.filter(r => keyOf(r.exercice) === key || groupByKey([r])[0].key === key);
+    const nEx = new Set(all.map(r => keyOf(r.exercice))).size;
+    openChoice('Supprimer', [{ label: 'Cet exercice', sub: ex.length + ' série' + (ex.length > 1 ? 's' : ''), fn: () => delMany(ex.map(r => r.id)) }].concat(nEx > 1 ? [{ label: 'Toute la séance', sub: nEx + ' exercices', fn: () => delMany(all.map(r => r.id)) }] : []));
+  },
+  viewRetry: () => { delete VC[S.viewing && S.viewing.email]; S.viewing = null; render(); },
   perfEdit: el => { location.hash = '#/perf/' + encodeURIComponent(el.dataset.e) + '/' + encodeURIComponent(el.dataset.k); },
   delSetQuick: el => { haptic(); delSetNow(el.dataset.id); },
   presetForm: el => presetForm(el.dataset.i),

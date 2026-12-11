@@ -446,7 +446,8 @@ button.card.rerow{font:inherit;color:inherit}
 .rerow .meta{margin:0;white-space:nowrap;font-size:14px}
 .rerow .chev{color:var(--mute);font-size:22px;line-height:1}
 .scard.rerow,.scard>.rerow{min-height:24px}
-.subcat .title{font-weight:600;padding-left:16px}
+.subwrap{margin:0 0 8px 14px;padding-left:12px;border-left:2px solid var(--line)}
+.subcat{padding-top:11px;padding-bottom:11px}.subcat .title{font-size:15px;font-weight:600}
 .h1row{margin-bottom:12px}
 .swwrap:has(>.scard){margin-bottom:8px;border-radius:var(--r)}.swwrap>.scard{margin-bottom:0}
 .exlist .exi{line-height:24px}.exlist .exi .chev{font-size:22px;line-height:1}
@@ -474,7 +475,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-11-225';
+const APP_V = '2026-12-11-226';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3475,7 +3476,7 @@ function propagateExo(old, o) {
 function vCats() {
   const C = biblio().cats, L = biblio().exercices;
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('categories'))}</h1><button class="plus" data-act="catForm" aria-label="Nouvelle catégorie">+</button></div>
-    ${catTops().flatMap(t => [[t, 0]].concat(catSubs(t.id).map(c => [c, 1]))).map(([c, sub]) => swipe(`<div class="card scard rerow ${sub ? 'subcat' : ''}" data-act="catForm" data-id="${esc(c.id)}" data-lpe="catForm"><span class="title grow">${esc(c.nom)}</span>${sub ? `<span class="meta">${L.filter(e => catsOf(e).includes(c.id)).length}</span>` : ''}<span class="chev">›</span></div>`, 'catSwipe', `data-id="${esc(c.id)}"`)).join('')}
+    ${(() => { const one = (c, sub) => swipe(`<div class="card scard rerow ${sub ? 'subcat' : ''}" data-act="catForm" data-id="${esc(c.id)}" data-lpe="catForm"><span class="title grow">${esc(c.nom)}</span>${sub ? `<span class="meta">${L.filter(e => catsOf(e).includes(c.id)).length}</span>` : ''}<span class="chev">›</span></div>`, 'catSwipe', `data-id="${esc(c.id)}"`); return catTops().map(t => one(t, 0) + (catSubs(t.id).length ? `<div class="subwrap">${catSubs(t.id).map(c => one(c, 1)).join('')}</div>` : '')).join(''); })()}
     ${tagLabelsHtml()}
     `;
 }

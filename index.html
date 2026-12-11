@@ -439,6 +439,23 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 .loader{display:flex;justify-content:center;padding:60px}
 .loader i{width:30px;height:30px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* Uniformité : toutes les listes reprennent la carte compacte de la page Séances */
+.rerow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+button.card.rerow{font:inherit;color:inherit}
+.rerow .title{font-size:17px;font-weight:800;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rerow .meta{margin:0;white-space:nowrap;font-size:14px}
+.rerow .chev{color:var(--mute);font-size:22px;line-height:1}
+.scard.rerow,.scard>.rerow{min-height:24px}
+.subcat .title{font-weight:600;padding-left:16px}
+.h1row{margin-bottom:12px}
+.swwrap:has(>.scard){margin-bottom:8px;border-radius:var(--r)}.swwrap>.scard{margin-bottom:0}
+.exlist .exi{line-height:24px}.exlist .exi .chev{font-size:22px;line-height:1}
+.exlist{background:none;border:0;border-radius:0;overflow:visible;margin-bottom:0}
+.exlist .exi{padding:14px 18px;font-size:17px;font-weight:800;border:1px solid var(--line);border-radius:var(--r);margin-bottom:8px}
+.exlist .swwrap{margin:0 0 8px;border-radius:var(--r)}
+.exlist .swwrap .exi{margin-bottom:0}
+.exlist .swwrap+.swwrap .exi,.exlist>.exi+.exi{border-top:1px solid var(--line)}
+.bzm .ghead,.exlib .ghead{font-size:14px;font-weight:800;color:var(--mute);text-transform:none;letter-spacing:0;margin:14px 2px 6px}
 </style>
 </head>
 <body>
@@ -457,7 +474,7 @@ body.editing #toast{bottom:calc(var(--sb) + 146px)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-11-223';
+const APP_V = '2026-12-11-225';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -847,9 +864,9 @@ function zoneHtml(list, fn, G, gOf) {
       if (!M.length) return '';
       const cal = M.filter(e => catOf(e) === 'calisthenie'), oth = M.filter(e => catOf(e) !== 'calisthenie');
       const body = cal.length && oth.length ? fn(oth) + '<div class="minilab">Calisthénie</div>' + fn(cal) : fn(M);
-      return `<div class="cgrp">${gn ? `<div class="ghead">${esc(gn)}</div>` : ''}${body}</div>`;
+      return `<div class="cgrp"><div class="ghead">${esc(gn || zn)}</div>${body}</div>`;
     }).join('');
-    return sub ? `<div class="zgrp" data-z="${z}"><div class="cathead">${zn}</div>${sub}</div>` : '';
+    return sub ? `<div class="zgrp" data-z="${z}">${sub}</div>` : '';
   }).join('');
 }
 let EXF = Object.assign({ top: 'muscu', sub: '', zone: '' }, LS.get('exf', {}) || {});
@@ -1826,7 +1843,7 @@ function vSeances() {
   const T = today();
   const virt = upcoming().filter(u => !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, heure: u.m.heure || '', exercices: u.m.exercices || [] }));
   const all = list.concat(virt);
-  if (!all.length) return h + wkLink + `<div class="empty">Aucune séance.<br>Appuie sur + pour en créer une.</div>`;
+  if (!all.length) return h + wkLink + `<div class="empty">Aucune séance.</div>`;
   const WK = homeWeek(), fut = all.filter(s => s.date >= WK[0] && s.date <= WK[6]).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
   const past = all.filter(s => s.date < T).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
   let lastDay = '';
@@ -3152,8 +3169,8 @@ function muscleAdvice(results, since, hist) {
 }
 function vProgres(results, base, titre, extraTop) {
   const groups = groupByKey(results).sort((a, b) => a.last < b.last ? 1 : -1);
-  let h = (extraTop || '') + (titre ? `<h1 class="h1">${esc(titre)}</h1><div class="sub">${groups.length ? 'Ton record et ta courbe pour chaque exercice.' : ''}</div>` : '');
-  if (!groups.length) return h + '<div class="empty">Aucun score pour l’instant.<br>Valide une série pendant une séance et ta progression apparaîtra ici.</div>';
+  let h = (extraTop || '') + (titre ? `<div class="h1row"><h1 class="h1">${esc(titre)}</h1></div>` : '');
+  if (!groups.length) return h + '<div class="empty">Aucun score pour l’instant.</div>';
   return h + (titre ? '' : '<h3>Records et courbes</h3>') + groups.map(g => {
     const days = bestPerDay(g.rs, g.type), b = bestOf(g.rs, g.type);
     return `<a class="card pcard" href="${base}/${encodeURIComponent(g.key)}"><div class="grow"><div class="title" style="margin:0">${esc(g.nom)}</div>
@@ -3356,11 +3373,11 @@ function saveUI(patch) {
 }
 const lbl = k => (uiCfg().labels || {})[k] || LBL_DEF[k] || k;
 function vReglages() {
-  const row = (href, k) => `<a class="card erow" href="${href}" data-lpe="lblEdit" data-k="${k}"><div class="grow"><div class="t">${esc(lbl(k))}</div></div><div class="chev">›</div></a>`;
-  const brow = (act, k) => `<button class="card erow" data-act="${act}" data-lpe="lblEdit" data-k="${k}" style="width:100%;text-align:left"><div class="grow"><div class="t">${esc(lbl(k))}</div></div><div class="chev">›</div></button>`;
+  const row = (href, k) => `<a class="card scard rerow" href="${href}" data-lpe="lblEdit" data-k="${k}"><span class="title grow">${esc(lbl(k))}</span><div class="chev">›</div></a>`;
+  const brow = (act, k) => `<button class="card scard rerow" data-act="${act}" data-lpe="lblEdit" data-k="${k}"><span class="title grow">${esc(lbl(k))}</span><div class="chev">›</div></button>`;
   return `
     ${row('#/reglages/modeles', 'modeles')}${row('#/reglages/exercices', 'exercices').replace('<div class="chev">', (biblio().propositions || []).length ? `<span class="badge" style="margin-right:6px">${(biblio().propositions || []).length} à valider</span><div class="chev">` : '<div class="chev">')}${row('#/reglages/categories', 'categories')}${row('#/eleves', 'eleves')}
-    <h3 data-lpe="lblEdit" data-k="sauvegarde">${esc(lbl('sauvegarde'))}</h3>
+    <div class="dayhead" data-lpe="lblEdit" data-k="sauvegarde" style="margin-top:18px">${esc(lbl('sauvegarde'))}</div>
     ${brow('expData', 'export')}${brow('impData', 'import')}`;
 }
 function exportText() {
@@ -3458,13 +3475,13 @@ function propagateExo(old, o) {
 function vCats() {
   const C = biblio().cats, L = biblio().exercices;
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('categories'))}</h1><button class="plus" data-act="catForm" aria-label="Nouvelle catégorie">+</button></div>
-    ${catTops().flatMap(t => [[t, 0]].concat(catSubs(t.id).map(c => [c, 1]))).map(([c, sub]) => swipe(`<div class="card erow" data-act="catForm" data-id="${esc(c.id)}" data-lpe="catForm" style="${sub ? 'margin-left:22px' : ''}"><div class="grow"><div class="t">${esc(c.nom)}</div><div class="m">${L.filter(e => catsOf(e).includes(c.id)).length} exercices</div></div></div>`, 'catSwipe', `data-id="${esc(c.id)}"`)).join('')}
+    ${catTops().flatMap(t => [[t, 0]].concat(catSubs(t.id).map(c => [c, 1]))).map(([c, sub]) => swipe(`<div class="card scard rerow ${sub ? 'subcat' : ''}" data-act="catForm" data-id="${esc(c.id)}" data-lpe="catForm"><span class="title grow">${esc(c.nom)}</span>${sub ? `<span class="meta">${L.filter(e => catsOf(e).includes(c.id)).length}</span>` : ''}<span class="chev">›</span></div>`, 'catSwipe', `data-id="${esc(c.id)}"`)).join('')}
     ${tagLabelsHtml()}
     `;
 }
 function tagLabelsHtml() {
   const G = [['Format', ['fx_solo', 'fx_bsim', 'fx_balt']], ['Qualités', ['qu_force', 'qu_explo']]];
-  return '<h3>Étiquettes</h3>' + G.map(([t, ks]) => `<div class="card tccard" style="padding:4px 16px;margin-bottom:10px"><div class="m" style="padding:10px 0 2px;font-weight:800">${t}</div>${ks.map(k => `<button class="lrow rerow" data-act="lblEdit" data-k2="${k}" style="background:none;border:0"><span class="t grow" style="font-size:15px">${esc(lbl(k))}</span><span class="chev">›</span></button>`).join('')}</div>`).join('');
+  return G.map(([t, ks]) => `<div class="dayhead" style="margin-top:18px">${t}</div>${ks.map(k => `<button class="card scard rerow" data-act="lblEdit" data-k2="${k}"><span class="title grow">${esc(lbl(k))}</span><span class="chev">›</span></button>`).join('')}`).join('');
 }
 function vLibFormats() {
   const ed = EDIT === 'libformats', F = sortF(biblio().formats);
@@ -3527,7 +3544,7 @@ function vModeles() {
   for (let d = 1; d <= 7; d++) { const L = sortM(all.filter(m => (m.jours || []).map(Number).includes(d))); curD = d; if (L.length) body += `<div class="dayhead soon">${JN[d - 1]}</div>` + L.map(card).join(''); }
   curD = 0; const none = sortM(all.filter(m => !(m.jours || []).length)); if (none.length) body += `<div class="pasthead">Sans jour</div>` + none.map(card).join('');
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('modeles'))}</h1><button class="plus" data-act="newModele" aria-label="Nouvelle séance type">+</button></div>
-    ${all.length ? body : '<div class="empty">Aucune séance type.<br>Crée tes séances habituelles une fois pour toutes.</div>'}
+    ${all.length ? body : '<div class="empty">Aucune séance type.</div>'}
     ${ed ? '<button class="addtile" data-act="newModele">＋ Nouvelle séance type</button>' : ''}
     ${ed ? '' : weekAnalysis(all)}`;
 }
@@ -3545,12 +3562,11 @@ function vEleves() {
   S.viewing = null;
   const ed = EDIT === 'eleves';
   const E = (S.data.eleves || []).slice().sort((a, b) => (a.role === 'coach' ? -1 : b.role === 'coach' ? 1 : 0) || (a.actif === b.actif ? 0 : a.actif === 'oui' ? -1 : 1) || a.prenom.localeCompare(b.prenom, 'fr'));
-  const row = e => `<div class="erow"><div class="grow"><div class="t">${esc((e.prenom + ' ' + (e.nom || '')).trim())} ${e.role === 'coach' ? '<span class="badge acc">Coach</span>' : e.actif !== 'oui' ? '<span class="badge">Désactivé</span>' : ''}</div><div class="m">${esc(e.email)} · ${e.nb || 0} séries${pdcNum(e.pdc) ? ' · ' + fmtKg(pdcNum(e.pdc)) + ' kg' : ''}</div></div>${ed ? '' : '<div class="chev">›</div>'}</div>`;
+  const row = e => `<div class="rerow"><span class="title grow">${esc((e.prenom + ' ' + (e.nom || '')).trim())}</span>${e.role === 'coach' ? '<span class="badge acc">Coach</span>' : e.actif !== 'oui' ? '<span class="badge">Désactivé</span>' : ''}${pdcNum(e.pdc) ? `<span class="meta">${fmtKg(pdcNum(e.pdc))} kg</span>` : ''}${ed ? '' : '<div class="chev">›</div>'}</div>`;
   return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('eleves'))}</h1><button class="plus" data-act="eleveForm" aria-label="Ajouter un élève">+</button></div>
-    <div class="sub">${E.filter(e => e.actif === 'oui').length} actifs</div>
     ${E.map(e => ed
-      ? `<div class="card jig ${e.actif === 'oui' ? '' : 'off'}" data-act="eleveForm" data-e="${esc(e.email)}">${e.role !== 'coach' && e.actif === 'oui' ? xdel('eleveOffQ', `data-e="${esc(e.email)}"`) : ''}${row(e)}</div>`
-      : (c => e.role !== 'coach' && e.actif === 'oui' ? swipe(c, 'eleveSwipe', `data-e="${esc(e.email)}"`) : c)(`<a class="card ${e.actif === 'oui' ? '' : 'off'}" data-lpe="eleveForm" data-e="${esc(e.email)}" href="#/eleve/${encodeURIComponent(e.email)}">${row(e)}</a>`)).join('')}
+      ? `<div class="card scard jig ${e.actif === 'oui' ? '' : 'off'}" data-act="eleveForm" data-e="${esc(e.email)}">${e.role !== 'coach' && e.actif === 'oui' ? xdel('eleveOffQ', `data-e="${esc(e.email)}"`) : ''}${row(e)}</div>`
+      : (c => e.role !== 'coach' && e.actif === 'oui' ? swipe(c, 'eleveSwipe', `data-e="${esc(e.email)}"`) : c)(`<a class="card scard ${e.actif === 'oui' ? '' : 'off'}" data-lpe="eleveForm" data-e="${esc(e.email)}" href="#/eleve/${encodeURIComponent(e.email)}">${row(e)}</a>`)).join('')}
     ${ed ? '<button class="addtile" data-act="eleveForm">＋ Ajouter un élève</button>' : lpHint('appui long pour modifier · glisse vers la gauche pour désactiver.')}`;
 }
 function eleveForm(email) {

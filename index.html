@@ -475,7 +475,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-11-229';
+const APP_V = '2026-12-12-230';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -609,10 +609,10 @@ function newAC() {
   AC = new (window.AudioContext || window.webkitAudioContext)();
   AC.onstatechange = () => { if (AC && AC.state !== 'running' && AC.state !== 'closed' && (AUDRUN || document.visibilityState === 'visible')) { try { AC.resume().catch(() => {}); } catch (e) {} } };
 }
-let AUDSTALE = false;
+let AUDSTALE = false, AUDBACK = false;
 /* iOS : après un passage en arrière-plan, un écran verrouillé ou un changement de sortie (enceinte Bluetooth, écouteurs),
    le contexte audio peut se dire « en marche » tout en restant muet. On le recrée alors au toucher suivant. */
-function freshAudio() { try { setAudType(); newAC(); AUDSTALE = false; const p = AC.resume(); if (p) p.catch(() => {}); const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); src.start(0); loadSounds(); unlockEls(); if (KEEP) { try { KEEP.o.stop(); } catch (e) {} KEEP = null; } if (AUDRUN) keepAudio(true); } catch (e) {} }
+function freshAudio() { try { setAudType(); newAC(); AUDSTALE = false; AUDBACK = false; const p = AC.resume(); if (p) p.catch(() => {}); const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); src.start(0); loadSounds(); unlockEls(); if (KEEP) { try { KEEP.o.stop(); } catch (e) {} KEEP = null; } if (AUDRUN) keepAudio(true); } catch (e) {} }
 function unlockAudio(g) {
   try {
     setAudType();
@@ -628,8 +628,8 @@ function unlockAudio(g) {
   } catch (e) {}
 }
 ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, () => unlockAudio(true), { capture: true, passive: true }));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') AUDSTALE = true; if (document.visibilityState === 'visible') { if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} } if (AUDRUN) keepAudio(true); } });
-try { if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { AUDSTALE = true; }); } catch (e) {}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') AUDSTALE = true; if (document.visibilityState === 'visible') { if (AUDSTALE) AUDBACK = true; if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} } if (AUDRUN) keepAudio(true); } });
+try { if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { AUDSTALE = true; AUDBACK = true; }); } catch (e) {}
 window.addEventListener('pageshow', () => { if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} } });
 // signal inaudible pendant un chrono (dans le contexte audio, donc mélangé à la musique)
 let KEEP = null;
@@ -700,6 +700,9 @@ function loadSounds() {
   ['bell', 'end', 'clapper', 'bip'].forEach(k => fetch('sons/' + k + '.mp3?v=' + APP_V).then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { SND[k] = buf; }).catch(() => { SNDL = false; }));
 }
 function playSnd(k, vol) {
+  // retour d'arrière-plan sans toucher l'écran : le contexte audio peut être muet sur iOS, on passe par les éléments <audio>
+  if (AUDBACK) { const a = SEL[k];
+    if (a && !/^data:/.test(a.src)) { try { a.volume = 1; a.muted = false; a.currentTime = 0; const p = a.play(); if (p) p.catch(() => { AUDBACK = false; playSnd(k, vol); }); return true; } catch (e) {} } }
   if (AC && AC.state !== 'running' && AC.state !== 'closed') { try { AC.resume().catch(() => {}); } catch (e) {} }
   if (!AC || AC.state !== 'running') return playEl(k) || false;
   if (!SND[k]) return false;

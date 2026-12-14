@@ -34,6 +34,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Uniformité : un même geste a le même bouton et le même nom partout (ex. « Valider », jamais « Valider le circuit »).
 - Pas de titre de page qui répète le nom de l'onglet du bas. La page Séances (cartes compactes sur une ligne) est le modèle de propreté.
 - Filtres : pas de bouton « Tout/Tous » ; re-toucher un bouton jaune le désélectionne, rien de sélectionné = tout. Exception : Musculation / Cardio, toujours un sélectionné.
+- Page d'une séance : en bas, Démarrer puis Valider (on démarre d'abord, on valide ensuite), tous deux en gros bouton ; « Modifier » en haut à droite du titre.
 - Plusieurs séances le même jour : le jour une seule fois, les séances dessous.
 - Listes à choix (ex. modes de chrono de la roue) : en ordre alphabétique.
 

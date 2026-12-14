@@ -145,6 +145,9 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .exo.done .num{background:var(--ok);color:#06210f}
 .exo .body{flex:1;min-width:0}
 .exo .title{font-size:17px;margin:0}
+a.card.exo,div.card.exo{padding:14px 18px;gap:12px}
+.card.exo .num{width:24px;height:24px;font-size:13px}
+.card.exo .chev{line-height:24px}
 .exo .sets{font-size:13px;color:var(--ok);margin-top:4px}
 .exo .prev{font-size:13px;color:var(--mute);margin-top:4px}
 .chev{color:var(--mute);font-size:24px}
@@ -397,7 +400,10 @@ svg.ico{display:block;margin:0 auto;height:1.2em;width:1.2em}
 .rkc.me .pos{color:var(--acc)}
 .rkc .who{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rkc small{color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap}
-.rkc .rmv{font-size:19px;font-weight:900;color:var(--acc);min-width:70px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rkc{padding:14px 18px;line-height:24px}
+.rkc>*{line-height:24px;max-height:24px}
+.rkc .rmv .rpdc{display:inline-block;min-width:92px;text-align:right;margin-left:6px;line-height:24px}
+.rkc .rmv{line-height:24px;font-size:19px;font-weight:900;color:var(--acc);min-width:70px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rank .sc small{display:block;font-weight:600;color:var(--mute);font-size:12px}
 .hint{font-size:13px;color:var(--mute);margin:8px 2px 14px}
 
@@ -488,7 +494,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-15-240';
+const APP_V = '2026-12-15-241';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2036,9 +2042,9 @@ function vSeance(id) {
     ${cards || (s.libre || can ? '' : '<div class="empty">Pas encore d’exercice dans cette séance.</div>')}
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
+    ${own && s.exercices.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     ${s.exercices.length && !ed && (own || isIn) ? (() => { const allDone = s.exercices.every(x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id));
       return `<button class="btn big ${allDone ? 'ghost' : 'ok'}" data-act="seanceVal" data-s="${esc(s.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`; })() : ''}
-    ${own && s.exercices.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     ${target && !s.libre && !ed ? (isIn ? ''
       : `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/seance/${encodeURIComponent(s.id)}">Rejoindre la séance</button>`) : ''}
     ${can && s.exercices.length && !ed ? lpHint(TIP) : ''}`}`;
@@ -2057,7 +2063,7 @@ function vCirc(sid, gid) {
   return `${back}<h1 class="h1">${esc(circTitle(g.c))}</h1>
     <div class="sub">${esc(circLabel(g.c, g.items.length))}<span class="dur">≈ ${fmtDur(circDur(g.c, g.items.length))}</span></div>
     ${items}
-    ${own ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
+    ${own ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     <button class="btn big ${allDone ? 'ghost' : 'ok'}" data-act="circVal" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`;
 }
 function vConsult(sid) {
@@ -3339,7 +3345,7 @@ function vClassement(key) {
     const main = farm ? fmtKg(num(r.poids)) + ' kg' : g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : lest ? fmtKg(num(r.poids)) + ' kg' : num(r.reps) + ' reps';
     const small = farm ? `× ${num(r.reps)}` : g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : lest ? `× ${num(r.reps)} reps` : g.type === 'reps' ? 'Sans lest' : '';
     const em = isCoach() ? perfEmail(r) : '';
-    return `<div class="rank rkc ${r.moi ? 'me' : ''}" ${em ? `data-act="perfEdit" data-e="${esc(em)}" data-k="${esc(g.key)}" style="cursor:pointer"` : ''}><div class="pos">${i + 1}</div><div class="who">${esc(r.prenom)}</div>${small ? `<small>${esc(small)}</small>` : ''}<div class="rmv">${esc(main)}${rtag}</div></div>`;
+    return `<div class="rank rkc ${r.moi ? 'me' : ''}" ${em ? `data-act="perfEdit" data-e="${esc(em)}" data-k="${esc(g.key)}" style="cursor:pointer"` : ''}><div class="pos">${i + 1}</div><div class="who">${esc(r.prenom)}</div>${small && !(rtag && g.type === 'charge') ? `<small>${esc(small)}</small>` : ''}<div class="rmv">${esc(main)}${rtag}</div></div>`;
   }).join('');
   const lab = farm ? 'Charge la plus lourde' : g.type === 'charge' ? '1RM estimé' : lestG ? 'Lest le plus lourd' : '';
   return h + chips + (lab ? `<div class="rkhead">${lab}</div>` : '') + rows;

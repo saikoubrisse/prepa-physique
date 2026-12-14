@@ -347,6 +347,15 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .rrun .rphase{font-size:24px}
 .rrun .rnext{font-size:15px;min-height:20px;margin-top:14px}
 .rcard.paused .rtime{opacity:.45}
+/* cadran sans cadre : chiffres blancs sur le fond, seuls le titre et la barre prennent la couleur de la phase */
+.rrun .rcard,.rrun .rcard.work,.rrun .rcard.warn,.rrun .rcard.rest,.rrun .rcard.prep{background:transparent;border-color:transparent}
+.rrun .rbar{background:#1f232a}
+.rrun .rbar i{background:#f2f4f7}
+.rrun .rcard.work .rbar i{background:#4be08b}
+.rrun .rcard.warn .rbar i{background:#ffd21f}
+.rrun .rcard.rest .rbar i{background:#ff6b6b}
+.rrun .rcard.prep .rbar i{background:#7db4ff}
+.rrun .rnext{color:#8a919c}
 .rrun .btn{margin:0}
 svg.ico{display:block;margin:0 auto;height:1.2em;width:1.2em}
 .rmain svg.ico{height:1.45em;width:1.45em;margin:-0.1em auto}
@@ -478,7 +487,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-14-236';
+const APP_V = '2026-12-14-237';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;

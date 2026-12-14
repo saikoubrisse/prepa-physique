@@ -494,7 +494,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-15-241';
+const APP_V = '2026-12-15-242';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2487,11 +2487,11 @@ function vExo(sid, eid) {
   else if (x.type === 'reps') inputs = stepper('Répétitions', 'reps', W.reps, 'reps', 1) + stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5, true);
   else if (circOf(x)) inputs = stepper('Durée', 'duree', W.duree, 's', 5, true);
   else inputs = `<div class="chronobox"><div class="h" id="ic-h">${num(x.reps) ? 'Objectif ' + fmtTime(num(x.reps)) : 'Chrono'}</div><div class="t" id="ic-t">${fmtTime(IC.run ? IC.el : 0)}</div>
-      <button class="btn ${IC.run ? 'ghost' : 'ok'}" data-act="inlineChrono" id="ic-b">${IC.run ? 'Stop' : 'Lancer le chrono'}</button>
-      ${own && N > mine.length && num(x.reps) ? `<button class="btn ghost" data-act="exoRounds">Démarrer · ${N - mine.length} série${N - mine.length > 1 ? 's' : ''} de ${fmtTime(num(x.reps))}</button>` : ''}</div>` + stepper('Durée tenue', 'duree', W.duree, 's', 5, true);
+      <button class="btn ${IC.run ? 'ghost' : ''}" data-act="inlineChrono" id="ic-b">${IC.run ? 'Stop' : 'Lancer le chrono'}</button>
+      ${own && N > mine.length && num(x.reps) ? `<button class="btn" data-act="exoRounds">Démarrer · ${N - mine.length} série${N - mine.length > 1 ? 's' : ''} de ${fmtTime(num(x.reps))}</button>` : ''}</div>` + stepper('Durée tenue', 'duree', W.duree, 's', 5, true);
 
   const t = targetLabel(x);
-  const cycBtn = own && num(x.cycle) ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="exoCycle" style="margin-top:12px">${RD.run ? 'Timer en cours' : 'Démarrer · ' + Math.max(1, N) + ' cycle' + (N > 1 ? 's' : '') + ' de ' + fmtTime(num(x.cycle))}</button>` : '';
+  const cycBtn = own && num(x.cycle) ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="exoCycle">${RD.run ? 'Timer en cours' : 'Démarrer · ' + Math.max(1, N) + ' cycle' + (N > 1 ? 's' : '') + ' de ' + fmtTime(num(x.cycle))}</button>` : '';
   const val = mine.length > 0;
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <div class="kicker">${idx + 1} / ${s.exercices.length}</div>
@@ -2500,10 +2500,7 @@ function vExo(sid, eid) {
     ${x.notes ? `<div class="card note" style="margin-top:10px">${esc(x.notes)}</div>` : ''}
     <div class="card">${inputs}</div>
     ${cycBtn}
-    <button class="btn big ${val ? 'ok' : 'ghost'} ${POP === 'exo' ? 'pop' : ''}" data-act="exoVal" id="exoval">${val ? 'Annuler la validation' : 'Valider'}</button>
-    ${num(x.cycle) || circOf(x) ? '' : `<div class="reposrow"><button class="mini" data-act="reposAdj" data-d="-15" aria-label="moins de repos">−</button>
-      <button class="reposgo" data-act="reposGo">Repos<b id="rp">${fmtTime(W.repos)}</b></button>
-      <button class="mini" data-act="reposAdj" data-d="15" aria-label="plus de repos">+</button></div>`}`;
+    ${num(x.cycle) || circOf(x) ? '' : `<button class="btn big" data-act="reposGo">Repos <span id="rp">${fmtTime(W.repos)}</span></button>`}`;
 }
 
 function updPlates() { const el = $('#plates'); if (!el || !W) return; const x = findExo(findSeance(W.sid), W.eid); const p = x ? plates(x, W.poids) : ''; el.textContent = p ? '= ' + p : ''; }
@@ -2533,6 +2530,12 @@ function propagateCharge(s, x, poids) {
   if (isCoach()) { let mc = false; biblio().modeles.forEach(m => (m.exercices || []).forEach(e => { if (fix(e)) mc = true; })); if (mc) saveBiblio('modeles'); }
 }
 let POP = '';
+// page d'un exercice : plus de bouton Valider (on valide depuis la séance) ; si l'exercice est déjà validé, une correction est enregistrée toute seule
+let EXSAVE = null;
+function exoAutoSave() { clearTimeout(EXSAVE); const sid = W.sid, eid = W.eid; EXSAVE = setTimeout(() => { if (!W || W.sid !== sid || W.eid !== eid) return; const s = findSeance(sid), x = findExo(s, eid); if (!x) return;
+  if (!allResults().some(r => r.seance_id === s.id && r.exercice_id === x.id)) return;
+  if (x.type === 'temps' ? !(W.duree > 0) : !(W.reps > 0) || (x.type === 'charge' && !(W.poids > 0))) return;
+  exoResult(s, x, { poids: W.poids, reps: W.reps, duree: W.duree }); }, 900); }
 async function validerSerie() {
   const s = findSeance(W.sid), x = findExo(s, W.eid); if (!x) return;
   stopInline(false);
@@ -3996,7 +3999,7 @@ document.addEventListener('input', ev => {
   if (t.dataset.w) {
     const f = t.dataset.w;
     if (['work', 'rest', 'rounds'].includes(f)) { TC[f] = Math.max(f === 'rounds' ? 1 : 0, Math.round(num(t.value))); saveTC(); }
-    else if (W) { W[f] = Math.max(0, num(t.value)); pvSet(W.sid, W.eid, { [f]: W[f] }); updPlates(); const b = $('#exoval'); if (b && b.classList.contains('ok')) { W.chg = true; b.classList.remove('ok'); b.classList.add('ghost'); b.textContent = 'Mettre à jour'; } }
+    else if (W) { W[f] = Math.max(0, num(t.value)); pvSet(W.sid, W.eid, { [f]: W[f] }); updPlates(); exoAutoSave(); }
   }
   else if (t.id === 'lb-nom') {
     const k = knownType(t.value);

@@ -348,8 +348,8 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .rrun .rnext{font-size:15px;min-height:20px;margin-top:14px}
 .rcard.paused .rtime{opacity:.45}
 .rrun .btn{margin:0}
-.rmain{padding:24px;font-size:22px;border-radius:18px}
-.rsub{display:flex;gap:10px}.rsub .btn{flex:1;padding:14px;font-size:16px}
+.btn.big.rmain{padding:28px 20px;font-size:26px;border-radius:20px}
+.rsub{display:flex;gap:10px}.rsub .btn{flex:1;padding:24px 14px;font-size:21px;border-radius:20px}
 .rsub .btn.ghost{border:1px solid transparent}
 .rsub .rstop{flex:1;background:var(--red);color:#fff;border-color:var(--red)}.rsub .rstop.ask{background:#b3172a;border-color:#b3172a}
 .btnrow{display:flex;gap:10px;margin-top:14px}
@@ -476,7 +476,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-14-234';
+const APP_V = '2026-12-14-235';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;

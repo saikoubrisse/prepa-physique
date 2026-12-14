@@ -475,7 +475,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-13-231';
+const APP_V = '2026-12-14-232';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2716,7 +2716,7 @@ function startRounds(cfg, link, stay, hint) {
     for (let i = 1; i <= n; i++) { ph.push({ k: 'work', d: cfg.work, r: i, n: inf ? 0 : n }); if (cfg.rest > 0 && i < n) ph.push({ k: 'rest', d: cfg.rest, r: i }); }
   }
   Object.assign(RD, { run: true, paused: false, phases: ph, idx: 0, end: Date.now() + ph[0].d * 1000, rem: ph[0].d, fin: false, warned: -1, link: link || null, rounds: inf ? 0 : cfg.rounds, kind: cfg.kind || 'rounds', boxe: !!cfg.boxe || !link && cfg.kind === 'rounds' && !cfg.phases && !cfg.blocks && TC.kind === 'rounds' && cfg === TC_LAST, infinite: inf, iwork: cfg.work, irest: cfg.kind === 'cycle' ? 0 : num(cfg.rest), hint: hint || 0 });
-  RD.bip = bipI; RD.bipN = 0; RD.bipIdx = 0;
+  RD.bip = bipI; RD.bipN = 0; RD.bipIdx = 0; RD.blk = !!cfg.blocks;
   if (ph[0].k !== 'prep') bellStart();
   keepAwake(true);
   if (stay) { render(); toast(cfg.blocks ? 'C’est parti : ' + cfg.blocks[0].nom : cfg.phases ? 'Circuit lancé' : 'Cycle lancé : il se relance tout seul'); } else if (isTimerView()) render(); else location.hash = '#/timer';
@@ -2735,13 +2735,11 @@ function tickRounds() {
     if (RD.idx >= RD.phases.length && RD.infinite) RD.phases.push(prev.k === 'work' && RD.irest > 0 ? { k: 'rest', d: RD.irest, r: prev.r } : { k: 'work', d: RD.iwork || prev.d, r: (prev.r || 0) + 1 });
     if (RD.idx >= RD.phases.length) { RD.run = false; RD.fin = true; bellEnd(); buzz([400, 150, 400]); roundsDone(); if (isTimerView()) render(); else drawMini(); return; }
     const nx = RD.phases[RD.idx];
-    const circ = RD.kind === 'circuit';
-    if (nx.k === 'wait') { if (circ) bellStart(); else bellEnd(); buzz([300, 120, 300]); RD.rem = 0; if (isTimerView()) render(); else { drawMini(); toast('Pause : installe ' + nx.ex + ', puis dans l’en-tête', 4000); } return; }
+    // 3 dings seulement quand un exercice est entièrement terminé ; sinon un seul ding à chaque passage
+    if (nx.k === 'wait') { bellEnd(); buzz([300, 120, 300]); RD.rem = 0; if (isTimerView()) render(); else { drawMini(); toast('Pause : installe ' + nx.ex + ', puis dans l’en-tête', 4000); } return; }
     RD.end += nx.d * 1000; RD.rem = (RD.end - Date.now()) / 1000;
-    if (circ) { if (prev.k !== 'prep' || nx.k === 'work') bellStart(); buzz(300); }
-    else if (nx.k === 'work' && prev.k === 'work') { bellEnd(); buzz([200, 100, 200]); }
-    else if (nx.k === 'work') { bellStart(); buzz(300); }
-    else if (prev.k === 'work') { bellEnd(); buzz([200, 100, 200]); }
+    if (RD.blk && nx.k === 'work' && prev.k === 'work' && nx.ex !== prev.ex) { bellEnd(); buzz([200, 100, 200]); }
+    else if (prev.k !== 'prep' || nx.k === 'work') { bellStart(); buzz(300); }
   }
   if (isTimerView()) drawTimer();
   drawMini();

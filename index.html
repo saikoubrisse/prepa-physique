@@ -487,7 +487,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-14-237';
+const APP_V = '2026-12-15-238';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2035,6 +2035,8 @@ function vSeance(id) {
     ${cards || (s.libre || can ? '' : '<div class="empty">Pas encore d’exercice dans cette séance.</div>')}
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
+    ${s.exercices.length && !ed && (own || isIn) ? (() => { const allDone = s.exercices.every(x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id));
+      return `<button class="btn big ${allDone ? 'ok' : 'ghost'}" data-act="seanceVal" data-s="${esc(s.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`; })() : ''}
     ${own && s.exercices.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     ${target && !s.libre && !ed ? (isIn ? `<a class="btn big ok" href="#/scores/${encodeURIComponent(s.id)}">Consulter mes performances</a>`
       : `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/seance/${encodeURIComponent(s.id)}">Rejoindre la séance</button>`) : ''}
@@ -3722,6 +3724,19 @@ const ACT = {
     const g = (S.data.ensemble || {})[sid]; if (g) S.data.ensemble[sid] = g.filter(p => p.email !== em); S.data.classement = (S.data.classement || []).filter(r => !(r.seance_id === sid && r.email === em));
     LS.set('data', S.data); sendOut('retirerParticipant', { seance_id: sid, email: em }, 'p:' + sid + ':' + em); haptic(); render(); if (PARTDRAW) PARTDRAW(); },
   histDel: async el => { if (!(await ask('Supprimer tes perfs de ' + el.dataset.n + ' pour cette séance ?', 'Supprimer'))) return; exoResult({ id: el.dataset.sid }, { id: el.dataset.eid }, null); render(); },
+  // valide d'un coup tous les exercices de la séance qui ne le sont pas encore, avec les valeurs prévues
+  seanceVal: async el => { const s = findSeance(el.dataset.s); if (!s) return;
+    const R = allResults(), has = x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id);
+    if (s.exercices.every(has)) { if (!(await ask('Annuler la validation de toute la séance ?', 'Annuler la validation'))) return; s.exercices.forEach(x => exoResult(s, x, null)); toast('Validation annulée'); render(); return; }
+    const miss = [];
+    groupItems(s.exercices).forEach(g => (g.c ? g.items.map(it => it.x) : [g.x || s.exercices[g.i]]).forEach(x0 => { if (!x0 || has(x0)) return; const x = effX(s, x0), pv = pvGet(s.id, x.id) || {};
+      // à défaut de valeurs prévues, on reprend ta dernière série sur cet exercice
+      const last = R.filter(r => r.email === (S.data.me || {}).email && keyOf(r.exercice || '') === keyOf(x.nom) && r.seance_id !== s.id).sort((a, b) => String(b.date).localeCompare(String(a.date)) || num(b.poids) - num(a.poids))[0] || {};
+      const duree = num(pv.duree) || num(x.reps) || (g.c ? num(g.c.work) : 0) || num(last.duree), reps = num(pv.reps) || parseInt(x.reps, 10) || num(last.reps), poids = num(pv.poids) || (ownS(s) ? parseKg(x.charge) : 0) || num(last.poids);
+      if (x.type === 'temps' ? !(duree > 0) : !(reps > 0) || (x.type === 'charge' && !(poids > 0))) { miss.push(x.nom); return; }
+      exoResult(s, x, { duree, reps, poids }); }));
+    if (miss.length) { toast('Ouvre ' + miss.join(', ') + ' pour noter tes perfs', 3500); render(); return; }
+    toast('Séance validée'); render(); },
   circVal: el => { const s = findSeance(el.dataset.s); if (!s) return; const g = groupItems(s.exercices).find(g => g.c && g.c.id === el.dataset.g); if (!g) return;
     const R = allResults(), has = x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id);
     if (g.items.every(it => has(it.x))) { g.items.forEach(it => exoResult(s, it.x, null)); toast('Validation annulée'); render(); return; }

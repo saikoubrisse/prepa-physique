@@ -461,6 +461,7 @@ button.card.rerow{font:inherit;color:inherit}
 .subwrap{margin:0 0 8px 14px;padding-left:12px;border-left:2px solid var(--line)}
 .subcat{padding-top:11px;padding-bottom:11px}.subcat .title{font-size:15px;font-weight:600}
 .h1row{margin-bottom:12px}
+.btn.hedit{width:auto;flex:none;margin:0;padding:10px 16px;font-size:16px;border-radius:14px}
 .swwrap:has(>.scard){margin-bottom:8px;border-radius:var(--r)}.swwrap>.scard{margin-bottom:0}
 .exlist .exi{line-height:24px}.exlist .exi .chev{font-size:22px;line-height:1}
 .exlist{background:none;border:0;border-radius:0;overflow:visible;margin-bottom:0}
@@ -487,7 +488,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-15-239';
+const APP_V = '2026-12-15-240';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2025,7 +2026,7 @@ function vSeance(id) {
   const addForm = s.libre && s.date === today() && !ed ? `<h3>Ajouter un exercice</h3><div class="wrapchips">${biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(e => `<button class="chip" data-act="libreAdd" data-id="${esc(e.id)}" ${isCoach() ? 'data-lpe="libExoForm"' : ''}>${esc(e.nom)}</button>`).join('')}<button class="chip addtile" data-act="exForm" data-i="-1">＋ Autre</button></div>` : '';
   const editTitle = ed && !s.libre;
   return `<a class="back" href="#/seances">Séances</a>
-    <h1 class="h1 ${editTitle ? 'edtitle' : ''}" ${editTitle ? 'data-act="seanceSettings"' : can && !s.libre ? 'data-lpe="seanceSettings"' : ''}>${esc(s.titre)}</h1>
+    <div class="h1row" style="margin-bottom:0"><h1 class="h1 ${editTitle ? 'edtitle' : ''}" ${editTitle ? 'data-act="seanceSettings"' : can && !s.libre ? 'data-lpe="seanceSettings"' : ''}>${esc(s.titre)}</h1>${can && !s.libre && !ed ? `<button class="btn ghost hedit" data-act="editSeanceFull" data-id="${esc(s.id)}">Modifier</button>` : ''}</div>
     <div class="sub"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span>${s.heure ? ' · ' + esc(s.heure) : ''}${s.publiee !== 'oui' && !isMine(s) ? ' · masquée' : ''}${s.exercices.length ? `<span class="dur">≈ ${fmtDur(dureeSeance(s.exercices))}</span>` : ''}</div>
     ${!s.libre && !isMine(s) ? `<div class="parts" ${isCoach() && G.some(p => !p.moi) ? `data-act="partsSheet" data-id="${esc(s.id)}" style="cursor:pointer"` : ''}>${(() => { const names = G.map(p => p.moi ? 'Toi' : p.prenom); if (isIn && !G.some(p => p.moi)) names.push('Toi'); return names.length ? '<b>' + names.length + '</b> · ' + esc(names.join(', ')) : 'Personne n’a encore rejoint'; })()}${isIn ? ' <span class="joined">Tu fais partie de la séance ✓</span>' : ''}${isCoach() && G.some(p => !p.moi) ? ' <span class="chev">›</span>' : ''}</div>` : ''}
     ${lock ? `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/seance/${encodeURIComponent(s.id)}">Rejoindre la séance</button>` : `
@@ -2040,7 +2041,6 @@ function vSeance(id) {
     ${own && s.exercices.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     ${target && !s.libre && !ed ? (isIn ? ''
       : `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/seance/${encodeURIComponent(s.id)}">Rejoindre la séance</button>`) : ''}
-    ${can && !s.libre && !ed ? `<button class="btn ghost" data-act="editSeanceFull" data-id="${esc(s.id)}">Modifier la séance</button>` : ''}
     ${can && s.exercices.length && !ed ? lpHint(TIP) : ''}`}`;
 }
 function vCirc(sid, gid) {

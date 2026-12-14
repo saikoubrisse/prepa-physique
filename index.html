@@ -487,7 +487,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-15-238';
+const APP_V = '2026-12-15-239';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2036,9 +2036,9 @@ function vSeance(id) {
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
     ${s.exercices.length && !ed && (own || isIn) ? (() => { const allDone = s.exercices.every(x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id));
-      return `<button class="btn big ${allDone ? 'ok' : 'ghost'}" data-act="seanceVal" data-s="${esc(s.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`; })() : ''}
+      return `<button class="btn big ${allDone ? 'ghost' : 'ok'}" data-act="seanceVal" data-s="${esc(s.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`; })() : ''}
     ${own && s.exercices.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
-    ${target && !s.libre && !ed ? (isIn ? `<a class="btn big ok" href="#/scores/${encodeURIComponent(s.id)}">Consulter mes performances</a>`
+    ${target && !s.libre && !ed ? (isIn ? ''
       : `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/seance/${encodeURIComponent(s.id)}">Rejoindre la séance</button>`) : ''}
     ${can && !s.libre && !ed ? `<button class="btn ghost" data-act="editSeanceFull" data-id="${esc(s.id)}">Modifier la séance</button>` : ''}
     ${can && s.exercices.length && !ed ? lpHint(TIP) : ''}`}`;
@@ -2058,7 +2058,7 @@ function vCirc(sid, gid) {
     <div class="sub">${esc(circLabel(g.c, g.items.length))}<span class="dur">≈ ${fmtDur(circDur(g.c, g.items.length))}</span></div>
     ${items}
     ${own ? `<button class="btn ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
-    <button class="btn big ${allDone ? 'ok' : 'ghost'}" data-act="circVal" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`;
+    <button class="btn big ${allDone ? 'ghost' : 'ok'}" data-act="circVal" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`;
 }
 function vConsult(sid) {
   const s = findSeance(sid);

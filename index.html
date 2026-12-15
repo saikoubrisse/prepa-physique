@@ -495,7 +495,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-15-246';
+const APP_V = '2026-12-15-247';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2424,7 +2424,7 @@ function initSC(s) {
     const b = mine.length ? bestOf(mine, x.type) : null;
     const ls = lastSet(x.nom), pv = pvGet(s.id, x.id) || {}, has = k => pv[k] !== undefined;
     SC.v[x.id] = b ? { poids: num(b.poids), reps: num(b.reps), duree: num(b.duree), had: true, on: true }
-      : { poids: num(pv.poids) > 0 ? pv.poids : '', reps: num(pv.reps) > 0 ? pv.reps : '', duree: num(pv.duree) > 0 ? pv.duree : '', had: false, on: true };
+      : { poids: num(pv.poids) > 0 ? pv.poids : '', reps: num(pv.reps) > 0 ? pv.reps : parseInt(x.reps, 10) > 0 ? parseInt(x.reps, 10) : '', duree: num(pv.duree) > 0 ? pv.duree : '', had: false, on: true };
   });
 }
 function vScores(sid) {
@@ -2497,7 +2497,7 @@ function initW(s, x) {
   W = {
     sid: s.id, eid: x.id,
     poids: last ? num(last.poids) : pv && num(pv.poids) > 0 ? num(pv.poids) : '',
-    reps: last ? num(last.reps) : pv && num(pv.reps) > 0 ? num(pv.reps) : '',
+    reps: last ? num(last.reps) : pv && num(pv.reps) > 0 ? num(pv.reps) : x.type !== 'temps' && parseInt(x.reps, 10) > 0 ? parseInt(x.reps, 10) : '',
     duree: last ? num(last.duree) : pv && num(pv.duree) > 0 ? num(pv.duree) : '',
     repos: reposPerso != null ? reposPerso : (num(x.repos) || 90)
   };
@@ -2572,7 +2572,7 @@ function propagateCharge(s, x, poids) {
 let POP = '';
 // page d'un exercice : plus de bouton Valider (on valide depuis la séance) ; si l'exercice est déjà validé, une correction est enregistrée toute seule
 function todayScore(s, x, c) {
-  const pv = pvGet(s.id, x.id) || {}, reps = num(pv.reps), poids = num(pv.poids), duree = num(pv.duree);
+  const pv = pvGet(s.id, x.id) || {}, reps = num(pv.reps) > 0 ? num(pv.reps) : parseInt(x.reps, 10) || 0, poids = num(pv.poids), duree = num(pv.duree);
   if (x.type === 'temps') { const d = duree > 0 ? duree : c && c.mode === 'temps' ? num(c.work) : 0; return d > 0 ? { duree: d, reps: 0, poids: 0 } : null; }
   if (!(reps > 0) || (x.type === 'charge' && !(poids > 0))) return null;
   return { reps, poids, duree: 0 };

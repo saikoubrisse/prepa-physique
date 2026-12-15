@@ -114,7 +114,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .crow b{flex:1}
 .homeseg{margin:6px 0 4px}.homeseg a{font-size:14px}
 .scard{padding:14px 18px;margin-bottom:8px}
-.sansl{display:flex;justify-content:center;margin:2px 0 6px}
+.lpill .chip{margin-left:auto;min-width:96px;padding:7px 10px;text-align:center}.fpill.lpill .tfield{margin-left:0}#lestbox label{display:flex;align-items:center;justify-content:space-between}#lestbox label .chip{width:auto;height:auto;min-width:104px;font-size:14px;font-weight:700;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-transform:none;letter-spacing:0}#lestbox label .chip.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}#lestbox.sl .ctl{visibility:hidden}
 .lastperf{display:flex;align-items:baseline;gap:8px;margin:0 2px 10px;font-size:15px;color:var(--mute)}.lastperf b{color:var(--txt);font-weight:800}.lastperf span{margin-left:auto;font-size:13px;display:inline-block}.lastperf span::first-letter{text-transform:uppercase}.scard .title{font-size:17px}
 .navrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
 .navt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);color:var(--mute);font-weight:700;font-size:14px;line-height:1.25;text-decoration:none;background:transparent}
@@ -496,7 +496,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-15-250';
+const APP_V = '2026-12-15-251';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1674,6 +1674,7 @@ function fieldHtml(x, v) {
   if (x.type === 'colors') return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="swatches">${x.opts.map(c => `<button class="swatch ${val === c ? 'on' : (x.taken || []).includes(c) ? 'taken' : ''}" data-act="fcol" data-k="${x.k}" data-v="${c}" style="background:${c}" aria-label="Couleur"></button>`).join('')}</div></div>`;
   if (x.type === 'tpill') return `<div class="switch fpill"><b>${esc(fLabel(x, v))}</b>${tfield('form', x.k, val)}</div>`;
   if (x.type === 'npill') return `<div class="switch fpill"><b>${esc(fLabel(x, v))}</b><span class="tfield"><input class="tin wide" data-ff="${x.k}" inputmode="${x.decimal ? 'decimal' : 'numeric'}" placeholder="0" value="${esc(String(val == null ? '' : val).replace('.', ','))}">${x.unit ? `<i>${x.unit}</i>` : ''}</span></div>`;
+  if (x.type === 'lpill') { const sl = !!v[x.k2]; return `<div class="switch fpill lpill"><b>${esc(fLabel(x, v))}</b><button class="chip ${sl ? '' : 'on'}" data-act="flest" data-k="${x.k}" data-k2="${x.k2}">${sl ? 'Sans lest' : 'Avec lest'}</button><span class="tfield" style="${sl ? 'visibility:hidden' : ''}"><input class="tin wide" data-ff="${x.k}" inputmode="decimal" placeholder="0" value="${esc(String(val == null ? '' : val).replace('.', ','))}"><i>kg</i></span></div>`; }
   if (x.type === 'toggle') return `<div class="switch"><b>${esc(fLabel(x, v))}</b><button class="tog ${val ? 'on' : ''}" data-act="ftog" data-k="${x.k}"></button></div>`;
   return '';
 }
@@ -2524,7 +2525,7 @@ function vExo(sid, eid) {
 
   let inputs;
   if (x.type === 'charge') inputs = stepper('Poids', 'poids', W.poids, 'kg', 2.5) + `<div class="plates" id="plates">${plates(x, W.poids) ? '= ' + plates(x, W.poids) : ''}</div>` + stepper('Répétitions', 'reps', W.reps, 'reps', 1);
-  else if (x.type === 'reps') inputs = stepper('Répétitions', 'reps', W.reps, 'reps', 1) + (lestable(x) ? stepper('Lest', 'poids', W.poids, 'kg', 2.5, true) + `<div class="sansl"><button class="chip ${(pvGet(s.id, x.id) || {}).sl ? 'on' : ''}" data-act="sansLest" id="sansl">Sans lest</button></div>` : stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5, true));
+  else if (x.type === 'reps') inputs = stepper('Répétitions', 'reps', W.reps, 'reps', 1) + (lestable(x) ? (() => { const sl = !!(pvGet(s.id, x.id) || {}).sl; return stepper('Lest', 'poids', W.poids, 'kg', 2.5, true).replace('<div class="stepper small', `<div id="lestbox" class="lestbox ${sl ? 'sl' : ''} stepper small`).replace('<label>Lest</label>', `<label>Lest<button class="chip ${sl ? '' : 'on'}" data-act="sansLest" id="sansl">${sl ? 'Sans lest' : 'Avec lest'}</button></label>`); })() : stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5, true));
   else if (circOf(x)) inputs = stepper('Durée', 'duree', W.duree, 's', 5, true);
   else inputs = `<div class="chronobox"><div class="h" id="ic-h">${num(x.reps) ? 'Objectif ' + fmtTime(num(x.reps)) : 'Chrono'}</div><div class="t" id="ic-t">${fmtTime(IC.run ? IC.el : 0)}</div>
       <button class="btn ${IC.run ? 'ghost' : ''}" data-act="inlineChrono" id="ic-b">${IC.run ? 'Stop' : 'Lancer le chrono'}</button>
@@ -2585,8 +2586,9 @@ function askPerfs(s, L, again) {
     if (x.type === 'temps') { F.push({ k: 'd_' + id, type: 'tpill', label: x.nom }); V['d_' + id] = num(pv.duree); return; }
     const rF = () => { F.push({ k: 'r_' + id, type: 'npill', label: x.nom, unit: 'reps' }); V['r_' + id] = num(pv.reps) > 0 ? num(pv.reps) : ''; };
     if (!tg && lestable(x)) rF();
-    if (x.type === 'charge' || lestable(x)) { F.push({ k: 'p_' + id, type: 'npill', label: x.nom + (tg ? ' · ' + parseInt(x.reps, 10) + ' reps' : ''), unit: x.type === 'charge' ? 'kg' : 'kg de lest', decimal: true }); V['p_' + id] = num(pv.poids) > 0 ? num(pv.poids) : ''; }
-    if (lestable(x)) { F.push({ k: 'n_' + id, type: 'toggle', label: 'Sans lest' }); V['n_' + id] = !!pv.sl; }
+    const lb = x.nom + (tg ? ' · ' + parseInt(x.reps, 10) + ' reps' : '');
+    if (lestable(x)) { F.push({ k: 'p_' + id, k2: 'n_' + id, type: 'lpill', label: lb }); V['p_' + id] = num(pv.poids) > 0 ? num(pv.poids) : ''; V['n_' + id] = !!pv.sl; }
+    else if (x.type === 'charge') { F.push({ k: 'p_' + id, type: 'npill', label: lb, unit: 'kg', decimal: true }); V['p_' + id] = num(pv.poids) > 0 ? num(pv.poids) : ''; }
     if (!tg && !lestable(x)) rF(); });
   openForm({ title: 'Tes perfs du jour', saveLabel: 'Valider', saveOk: true, vals: V, fields: F,
     onSave: v => { const miss = [];
@@ -3931,7 +3933,7 @@ const ACT = {
   drUpG: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); const first = L.indexOf(its[0]);
     const G = groupItems(L), k = G.findIndex(e => e.c && e.c.id === g); if (k < 1) return; const prev = G[k - 1], start = prev.c ? prev.items[0].i : prev.i;
     L.splice(first, its.length); L.splice(start, 0, ...its); haptic(); render(); },
-  sansLest: () => { if (!W) return; const on = !(pvGet(W.sid, W.eid) || {}).sl; pvSet(W.sid, W.eid, on ? { sl: true, poids: 0 } : { sl: false }); if (on) { W.poids = ''; const i = document.querySelector('[data-w="poids"]'); if (i) i.value = ''; } const b = $('#sansl'); if (b) b.classList.toggle('on', on); haptic(); exoAutoSave(); },
+  sansLest: () => { if (!W) return; const on = !(pvGet(W.sid, W.eid) || {}).sl; pvSet(W.sid, W.eid, on ? { sl: true, poids: 0 } : { sl: false }); if (on) { W.poids = ''; const i = document.querySelector('[data-w="poids"]'); if (i) i.value = ''; } const b = $('#sansl'); if (b) { b.classList.toggle('on', !on); b.textContent = on ? 'Sans lest' : 'Avec lest'; } const lb = $('#lestbox'); if (lb) lb.classList.toggle('sl', on); haptic(); exoAutoSave(); },
   optPick: el => { const s = findSeance(el.dataset.s); if (!s) return; const m = LS.get('optSel', {}) || {}; m[s.id] = el.dataset.o; LS.set('optSel', m); LS.set('optLast', el.dataset.o); render(); },
   drNewOpt: () => { if (!DRAFT) return; const O = optsOf(DRAFT.exercices); let k = O.length + 1; while (O.includes('Option ' + k)) k++; ACT.drAddBlock({ dataset: { o: 'Option ' + k } }); DROPTAUTO = true; },
   drOpt: el => { if (!DRAFT) return; const o = el.dataset.o, L = DRAFT.exercices, its = L.filter(x => optName(x) === o); if (!its.length) return; haptic();
@@ -4055,6 +4057,7 @@ const ACT = {
   pickExo: el => { const e = biblio().exercices.find(x => x.id === el.dataset.id); const fn = PICK; closeSheet(); if (e && fn) fn(e); },
   pickNewExo: () => { const fn = PICK; closeSheet(); if (isCoach()) libExoForm(null, e => fn && fn(e)); else openForm({ title: 'Autre exercice', vals: { nom: '', type: 'charge' }, fields: [{ k: 'nom', type: 'text', label: 'Exercice', autofocus: true }, { k: 'type', type: 'chips', label: 'Type', opts: [['charge', 'Avec charge'], ['reps', 'Poids du corps']] }], onSave: v => { if (!String(v.nom).trim()) { toast('Donne un nom'); return false; } fn && fn({ nom: String(v.nom).trim(), type: v.type, muscles: [] }); } }); },
   fchip: el => { const f = FORM.fields.find(x => x.k === el.dataset.k); const old = FORM.vals[f.k]; FORM.vals[f.k] = el.dataset.v; if (f.onChange) f.onChange(FORM.vals, old); drawForm(); },
+  flest: el => { const k2 = el.dataset.k2, sl = !FORM.vals[k2]; FORM.vals[k2] = sl; if (sl) FORM.vals[el.dataset.k] = ''; haptic(); drawForm(); },
   ftog: el => { FORM.vals[el.dataset.k] = !FORM.vals[el.dataset.k]; drawForm(); },
   formSave: async el => { if (!FORM || el.disabled) return; el.disabled = true; const f = FORM; const r = await f.onSave(f.vals); if (r === false) { el.disabled = false; return; } if (FORM === f) closeForm(); },
   formDel: el => { if (!FORM._armed) { FORM._armed = true; el.textContent = 'Appuie encore pour confirmer'; return; } const fn = FORM.onDelete; closeForm(); fn(); },
@@ -4072,7 +4075,7 @@ document.addEventListener('input', ev => {
   if (t.dataset.w) {
     const f = t.dataset.w;
     if (['work', 'rest', 'rounds'].includes(f)) { TC[f] = Math.max(f === 'rounds' ? 1 : 0, Math.round(num(t.value))); saveTC(); }
-    else if (W) { W[f] = Math.max(0, num(t.value)); pvSet(W.sid, W.eid, Object.assign({ [f]: W[f] }, f === 'poids' && W[f] > 0 ? { sl: false } : {})); if (f === 'poids' && W[f] > 0) { const b = $('#sansl'); if (b) b.classList.remove('on'); } updPlates(); exoAutoSave(); }
+    else if (W) { W[f] = Math.max(0, num(t.value)); pvSet(W.sid, W.eid, Object.assign({ [f]: W[f] }, f === 'poids' && W[f] > 0 ? { sl: false } : {}));  updPlates(); exoAutoSave(); }
   }
   else if (t.id === 'lb-nom') {
     const k = knownType(t.value);

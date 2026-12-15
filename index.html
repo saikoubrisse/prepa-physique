@@ -496,7 +496,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-15-251';
+const APP_V = '2026-12-15-252';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1304,6 +1304,7 @@ function autoJoin(s) {
   const g = (S.data.ensemble = S.data.ensemble || {})[s.id] = groupe(s.id).slice(); g.push({ prenom: S.data.me.prenom, moi: true, sets: {} }); LS.set('data', S.data);
   api('rejoindre', { seance_id: s.id }).catch(() => {});
 }
+const runS = s => ownS(s) || (!!s && joined(s));
 function joined(s) { return isMine(s) || (isCoach() && !s.auteur) || groupe(s.id).some(p => p.moi) || allResults().some(r => r.seance_id === s.id); }
 function bestOfSets(sets, type) { let b = null; (sets || []).forEach(r => { r.type = type; if (!b || scoreOf(r, type) > scoreOf(b, type)) b = r; }); return b; }
 async function rejoindre(s, go) {
@@ -2069,7 +2070,7 @@ function vSeance(id) {
     ${cards || (s.libre || can ? '' : '<div class="empty">Pas encore d’exercice dans cette séance.</div>')}
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
-    ${own && V.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
+    ${runS(s) && V.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     ${s.exercices.length && !ed && (own || isIn) ? (() => { const allDone = V.every(x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id));
       return `<button class="btn big ${allDone ? 'ghost' : 'ok'}" data-act="seanceVal" data-s="${esc(s.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`; })() : ''}
     ${target && !s.libre && !ed ? (isIn ? ''
@@ -2090,7 +2091,7 @@ function vCirc(sid, gid) {
   return `${back}<h1 class="h1">${esc(circTitle(g.c))}</h1>
     <div class="sub">${esc(circLabel(g.c, g.items.length))}<span class="dur">≈ ${fmtDur(circDur(g.c, g.items.length))}</span></div>
     ${items}
-    ${own ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
+    ${runS(s) ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     <button class="btn big ${allDone ? 'ghost' : 'ok'}" data-act="circVal" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`;
 }
 function vConsult(sid) {
@@ -2529,10 +2530,10 @@ function vExo(sid, eid) {
   else if (circOf(x)) inputs = stepper('Durée', 'duree', W.duree, 's', 5, true);
   else inputs = `<div class="chronobox"><div class="h" id="ic-h">${num(x.reps) ? 'Objectif ' + fmtTime(num(x.reps)) : 'Chrono'}</div><div class="t" id="ic-t">${fmtTime(IC.run ? IC.el : 0)}</div>
       <button class="btn ${IC.run ? 'ghost' : ''}" data-act="inlineChrono" id="ic-b">${IC.run ? 'Stop' : 'Lancer le chrono'}</button>
-      ${own && N > mine.length && num(x.reps) ? `<button class="btn" data-act="exoRounds">Démarrer · ${N - mine.length} série${N - mine.length > 1 ? 's' : ''} de ${fmtTime(num(x.reps))}</button>` : ''}</div>` + stepper('Durée tenue', 'duree', W.duree, 's', 5, true);
+      ${runS(s) && N > mine.length && num(x.reps) ? `<button class="btn" data-act="exoRounds">Démarrer · ${N - mine.length} série${N - mine.length > 1 ? 's' : ''} de ${fmtTime(num(x.reps))}</button>` : ''}</div>` + stepper('Durée tenue', 'duree', W.duree, 's', 5, true);
 
   const t = targetLabel(x);
-  const cycBtn = own && num(x.cycle) ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="exoCycle">${RD.run ? 'Timer en cours' : 'Démarrer · ' + Math.max(1, N) + ' cycle' + (N > 1 ? 's' : '') + ' de ' + fmtTime(num(x.cycle))}</button>` : '';
+  const cycBtn = runS(s) && num(x.cycle) ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="exoCycle">${RD.run ? 'Timer en cours' : 'Démarrer · ' + Math.max(1, N) + ' cycle' + (N > 1 ? 's' : '') + ' de ' + fmtTime(num(x.cycle))}</button>` : '';
   const val = mine.length > 0;
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <div class="kicker">${idx + 1} / ${XV.length}</div>

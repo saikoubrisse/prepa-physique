@@ -37,6 +37,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Page d'une séance : en bas, Démarrer puis Valider (on démarre d'abord, on valide ensuite), tous deux en gros bouton ; « Modifier » en haut à droite du titre.
 - Options d'une séance : une séance peut avoir plusieurs options (ex. Triset / Superset), chacune avec ses exercices ; les exercices hors option sont communs. Chaque élève choisit son option en haut de la séance (barre de choix, dernier choix pré-sélectionné) ; Démarrer, Valider et « Faite » ne comptent que l'option choisie. Dans l'éditeur : « Ajouter une option », nom renommable par appui long.
 - Page d'un exercice : pas de bouton Valider (on valide depuis la séance) ; une correction sur un exercice déjà validé s'enregistre toute seule.
+- Perfs du jour : les cases poids / reps / durée sont vides au départ (jamais pré-remplies avec la dernière fois ou la charge prévue) ; « Dernière fois : 92,5 kg × 6 » s'affiche au-dessus. Valider (séance, circuit, Mes performances) est refusé tant qu'une perf du jour manque, avec la liste des exercices manquants.
 - Plusieurs séances le même jour : le jour une seule fois, les séances dessous.
 - Listes à choix (ex. modes de chrono de la roue) : en ordre alphabétique.
 

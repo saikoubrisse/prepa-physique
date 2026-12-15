@@ -35,6 +35,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Pas de titre de page qui répète le nom de l'onglet du bas. La page Séances (cartes compactes sur une ligne) est le modèle de propreté.
 - Filtres : pas de bouton « Tout/Tous » ; re-toucher un bouton jaune le désélectionne, rien de sélectionné = tout. Exception : Musculation / Cardio, toujours un sélectionné.
 - Page d'une séance : en bas, Démarrer puis Valider (on démarre d'abord, on valide ensuite), tous deux en gros bouton ; « Modifier » en haut à droite du titre.
+- Options d'une séance : une séance peut avoir plusieurs options (ex. Triset / Superset), chacune avec ses exercices ; les exercices hors option sont communs. Chaque élève choisit son option en haut de la séance (barre de choix, dernier choix pré-sélectionné) ; Démarrer, Valider et « Faite » ne comptent que l'option choisie. Dans l'éditeur : « Ajouter une option », nom renommable par appui long.
 - Page d'un exercice : pas de bouton Valider (on valide depuis la séance) ; une correction sur un exercice déjà validé s'enregistre toute seule.
 - Plusieurs séances le même jour : le jour une seule fois, les séances dessous.
 - Listes à choix (ex. modes de chrono de la roue) : en ordre alphabétique.

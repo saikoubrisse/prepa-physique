@@ -23,7 +23,7 @@ const DUREE_CODE_MIN = 15;         // un code email est valable 15 minutes
 const TABLES = {
   Eleves:     ['email', 'prenom', 'role', 'actif', 'ajoute_le', 'nom', 'pdc', 'pdc_le'],
   Seances:    ['id', 'date', 'titre', 'notes', 'publiee', 'maj_le', 'modele_id', 'cycle', 'heure', 'auteur'],
-  Exercices:  ['id', 'seance_id', 'ordre', 'nom', 'type', 'series', 'reps', 'charge', 'repos', 'notes', 'muscles', 'cycle', 'materiel', 'circuit', 'alts'],
+  Exercices:  ['id', 'seance_id', 'ordre', 'nom', 'type', 'series', 'reps', 'charge', 'repos', 'notes', 'muscles', 'cycle', 'materiel', 'circuit', 'alts', 'opt'],
   Bibliotheque: ['cle', 'valeur'],
   Participants: ['seance_id', 'email', 'prenom', 'rejoint_le'],
   Resultats:  ['id', 'date', 'email', 'prenom', 'seance_id', 'exercice_id', 'exercice', 'type', 'serie', 'reps', 'poids', 'duree', 'saisi_le'],
@@ -324,7 +324,7 @@ function programmer(biblio) {
       ajouter('Seances', { id: sid, date: date, titre: txt(m.titre, 120) || 'Séance', notes: txt(m.notes, 1000), publiee: 'oui', maj_le: new Date().toISOString(), modele_id: m.id, cycle: nombre(m.cycle, 0, 3600), heure: heureTxt(m.heure) });
       ajouterPlusieurs('Exercices', (m.exercices || []).slice(0, 50).map(function (x, i) {
         return { id: Utilities.getUuid(), seance_id: sid, ordre: String(i + 1), nom: txt(x.nom, 80) || 'Exercice', type: TYPES.indexOf(x.type) >= 0 ? x.type : 'charge',
-          series: nombre(x.series, 0, 50), reps: txt(x.reps, 30), charge: txt(x.charge, 40), repos: nombre(x.repos, 0, 3600), notes: txt(x.notes, 300), muscles: (x.muscles || []).join(','), cycle: nombre(x.cycle, 0, 3600), materiel: txt(x.materiel, 20), circuit: circuitTxt(x.circuit), alts: altsTxt(x.alts) };
+          series: nombre(x.series, 0, 50), reps: txt(x.reps, 30), charge: txt(x.charge, 40), repos: nombre(x.repos, 0, 3600), notes: txt(x.notes, 300), muscles: (x.muscles || []).join(','), cycle: nombre(x.cycle, 0, 3600), materiel: txt(x.materiel, 20), circuit: circuitTxt(x.circuit), alts: altsTxt(x.alts), opt: txt(x.opt, 40) };
       }));
     });
   } finally { lock.releaseLock(); }
@@ -489,7 +489,8 @@ function enregistrerSeance(s, moi) {
         cycle: nombre(x.cycle, 0, 3600),
         materiel: txt(x.materiel, 20),
         circuit: circuitTxt(x.circuit),
-        alts: altsTxt(x.alts)
+        alts: altsTxt(x.alts),
+        opt: txt(x.opt, 40)
       };
     });
     ajouterPlusieurs('Exercices', exos);

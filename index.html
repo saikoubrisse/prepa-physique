@@ -114,6 +114,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .crow b{flex:1}
 .homeseg{margin:6px 0 4px}.homeseg a{font-size:14px}
 .scard{padding:14px 18px;margin-bottom:8px}
+.sansl{display:flex;justify-content:center;margin:2px 0 6px}
 .lastperf{display:flex;align-items:baseline;gap:8px;margin:0 2px 10px;font-size:15px;color:var(--mute)}.lastperf b{color:var(--txt);font-weight:800}.lastperf span{margin-left:auto;font-size:13px;display:inline-block}.lastperf span::first-letter{text-transform:uppercase}.scard .title{font-size:17px}
 .navrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
 .navt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);color:var(--mute);font-weight:700;font-size:14px;line-height:1.25;text-decoration:none;background:transparent}
@@ -495,7 +496,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-15-248';
+const APP_V = '2026-12-15-250';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2523,7 +2524,7 @@ function vExo(sid, eid) {
 
   let inputs;
   if (x.type === 'charge') inputs = stepper('Poids', 'poids', W.poids, 'kg', 2.5) + `<div class="plates" id="plates">${plates(x, W.poids) ? '= ' + plates(x, W.poids) : ''}</div>` + stepper('Répétitions', 'reps', W.reps, 'reps', 1);
-  else if (x.type === 'reps') inputs = stepper('Répétitions', 'reps', W.reps, 'reps', 1) + stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5, true);
+  else if (x.type === 'reps') inputs = stepper('Répétitions', 'reps', W.reps, 'reps', 1) + (lestable(x) ? stepper('Lest', 'poids', W.poids, 'kg', 2.5, true) + `<div class="sansl"><button class="chip ${(pvGet(s.id, x.id) || {}).sl ? 'on' : ''}" data-act="sansLest" id="sansl">Sans lest</button></div>` : stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5, true));
   else if (circOf(x)) inputs = stepper('Durée', 'duree', W.duree, 's', 5, true);
   else inputs = `<div class="chronobox"><div class="h" id="ic-h">${num(x.reps) ? 'Objectif ' + fmtTime(num(x.reps)) : 'Chrono'}</div><div class="t" id="ic-t">${fmtTime(IC.run ? IC.el : 0)}</div>
       <button class="btn ${IC.run ? 'ghost' : ''}" data-act="inlineChrono" id="ic-b">${IC.run ? 'Stop' : 'Lancer le chrono'}</button>
@@ -2571,22 +2572,26 @@ function propagateCharge(s, x, poids) {
 }
 let POP = '';
 // page d'un exercice : plus de bouton Valider (on valide depuis la séance) ; si l'exercice est déjà validé, une correction est enregistrée toute seule
+function lestable(x) { if (!x || x.type !== 'reps') return false; const e = libFind(x.nom) || {}; return matOf(x) === 'lest' || (e.cats || []).includes('avecpoids') || e.cat === 'avecpoids'; }
 function todayScore(s, x, c) {
   const pv = pvGet(s.id, x.id) || {}, reps = num(pv.reps) > 0 ? num(pv.reps) : parseInt(x.reps, 10) || 0, poids = num(pv.poids), duree = num(pv.duree);
   if (x.type === 'temps') { const d = duree > 0 ? duree : c && c.mode === 'temps' ? num(c.work) : 0; return d > 0 ? { duree: d, reps: 0, poids: 0 } : null; }
-  if (!(reps > 0) || (x.type === 'charge' && !(poids > 0))) return null;
-  return { reps, poids, duree: 0 };
+  if (!(reps > 0) || (x.type === 'charge' && !(poids > 0)) || (lestable(x) && !(poids > 0) && !pv.sl)) return null;
+  return { reps, poids: pv.sl ? 0 : poids, duree: 0 };
 }
 function askPerfs(s, L, again) {
   const F = [], V = {};
   L.forEach(([x, c]) => { const pv = pvGet(s.id, x.id) || {}, id = x.id, tg = parseInt(x.reps, 10) > 0;
     if (x.type === 'temps') { F.push({ k: 'd_' + id, type: 'tpill', label: x.nom }); V['d_' + id] = num(pv.duree); return; }
-    if (x.type === 'charge') { F.push({ k: 'p_' + id, type: 'npill', label: x.nom + (tg ? ' · ' + parseInt(x.reps, 10) + ' reps' : ''), unit: 'kg', decimal: true }); V['p_' + id] = num(pv.poids) > 0 ? num(pv.poids) : ''; }
-    if (!tg) { F.push({ k: 'r_' + id, type: 'npill', label: x.nom, unit: 'reps' }); V['r_' + id] = num(pv.reps) > 0 ? num(pv.reps) : ''; } });
+    const rF = () => { F.push({ k: 'r_' + id, type: 'npill', label: x.nom, unit: 'reps' }); V['r_' + id] = num(pv.reps) > 0 ? num(pv.reps) : ''; };
+    if (!tg && lestable(x)) rF();
+    if (x.type === 'charge' || lestable(x)) { F.push({ k: 'p_' + id, type: 'npill', label: x.nom + (tg ? ' · ' + parseInt(x.reps, 10) + ' reps' : ''), unit: x.type === 'charge' ? 'kg' : 'kg de lest', decimal: true }); V['p_' + id] = num(pv.poids) > 0 ? num(pv.poids) : ''; }
+    if (lestable(x)) { F.push({ k: 'n_' + id, type: 'toggle', label: 'Sans lest' }); V['n_' + id] = !!pv.sl; }
+    if (!tg && !lestable(x)) rF(); });
   openForm({ title: 'Tes perfs du jour', saveLabel: 'Valider', saveOk: true, vals: V, fields: F,
     onSave: v => { const miss = [];
       L.forEach(([x, c]) => { const id = x.id, o = {};
-        if ('d_' + id in v) o.duree = num(v['d_' + id]); if ('p_' + id in v) o.poids = num(String(v['p_' + id]).replace(',', '.')); if ('r_' + id in v) o.reps = num(v['r_' + id]);
+        if ('d_' + id in v) o.duree = num(v['d_' + id]); if ('p_' + id in v) o.poids = num(String(v['p_' + id]).replace(',', '.')); if ('r_' + id in v) o.reps = num(v['r_' + id]); if ('n_' + id in v) { o.sl = !!v['n_' + id] && !(o.poids > 0); }
         pvSet(s.id, id, o); if (!todayScore(s, x, c)) miss.push(x.nom); });
       if (miss.length) { toast('Il manque : ' + miss.join(', '), 3000); return false; }
       setTimeout(again, 0); } });
@@ -3926,6 +3931,7 @@ const ACT = {
   drUpG: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); const first = L.indexOf(its[0]);
     const G = groupItems(L), k = G.findIndex(e => e.c && e.c.id === g); if (k < 1) return; const prev = G[k - 1], start = prev.c ? prev.items[0].i : prev.i;
     L.splice(first, its.length); L.splice(start, 0, ...its); haptic(); render(); },
+  sansLest: () => { if (!W) return; const on = !(pvGet(W.sid, W.eid) || {}).sl; pvSet(W.sid, W.eid, on ? { sl: true, poids: 0 } : { sl: false }); if (on) { W.poids = ''; const i = document.querySelector('[data-w="poids"]'); if (i) i.value = ''; } const b = $('#sansl'); if (b) b.classList.toggle('on', on); haptic(); exoAutoSave(); },
   optPick: el => { const s = findSeance(el.dataset.s); if (!s) return; const m = LS.get('optSel', {}) || {}; m[s.id] = el.dataset.o; LS.set('optSel', m); LS.set('optLast', el.dataset.o); render(); },
   drNewOpt: () => { if (!DRAFT) return; const O = optsOf(DRAFT.exercices); let k = O.length + 1; while (O.includes('Option ' + k)) k++; ACT.drAddBlock({ dataset: { o: 'Option ' + k } }); DROPTAUTO = true; },
   drOpt: el => { if (!DRAFT) return; const o = el.dataset.o, L = DRAFT.exercices, its = L.filter(x => optName(x) === o); if (!its.length) return; haptic();
@@ -4066,7 +4072,7 @@ document.addEventListener('input', ev => {
   if (t.dataset.w) {
     const f = t.dataset.w;
     if (['work', 'rest', 'rounds'].includes(f)) { TC[f] = Math.max(f === 'rounds' ? 1 : 0, Math.round(num(t.value))); saveTC(); }
-    else if (W) { W[f] = Math.max(0, num(t.value)); pvSet(W.sid, W.eid, { [f]: W[f] }); updPlates(); exoAutoSave(); }
+    else if (W) { W[f] = Math.max(0, num(t.value)); pvSet(W.sid, W.eid, Object.assign({ [f]: W[f] }, f === 'poids' && W[f] > 0 ? { sl: false } : {})); if (f === 'poids' && W[f] > 0) { const b = $('#sansl'); if (b) b.classList.remove('on'); } updPlates(); exoAutoSave(); }
   }
   else if (t.id === 'lb-nom') {
     const k = knownType(t.value);

@@ -495,7 +495,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-15-247';
+const APP_V = '2026-12-15-248';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1672,7 +1672,7 @@ function fieldHtml(x, v) {
   if (x.type === 'chips') return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="typechips" style="margin:0">${x.opts.map(o => `<button data-act="fchip" data-k="${x.k}" data-v="${o[0]}" class="${val === o[0] ? 'on' : ''}">${o[1]}</button>`).join('')}</div></div>`;
   if (x.type === 'colors') return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="swatches">${x.opts.map(c => `<button class="swatch ${val === c ? 'on' : (x.taken || []).includes(c) ? 'taken' : ''}" data-act="fcol" data-k="${x.k}" data-v="${c}" style="background:${c}" aria-label="Couleur"></button>`).join('')}</div></div>`;
   if (x.type === 'tpill') return `<div class="switch fpill"><b>${esc(fLabel(x, v))}</b>${tfield('form', x.k, val)}</div>`;
-  if (x.type === 'npill') return `<div class="switch fpill"><b>${esc(fLabel(x, v))}</b><input class="tin wide" data-ff="${x.k}" inputmode="numeric" value="${esc(String(val == null ? '' : val))}"></div>`;
+  if (x.type === 'npill') return `<div class="switch fpill"><b>${esc(fLabel(x, v))}</b><span class="tfield"><input class="tin wide" data-ff="${x.k}" inputmode="${x.decimal ? 'decimal' : 'numeric'}" placeholder="0" value="${esc(String(val == null ? '' : val).replace('.', ','))}">${x.unit ? `<i>${x.unit}</i>` : ''}</span></div>`;
   if (x.type === 'toggle') return `<div class="switch"><b>${esc(fLabel(x, v))}</b><button class="tog ${val ? 'on' : ''}" data-act="ftog" data-k="${x.k}"></button></div>`;
   return '';
 }
@@ -1690,7 +1690,7 @@ function drawForm() {
   sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(f.title)}</b><button class="iconbtn" data-act="closeForm">✕</button></div>
     ${f.fields.some(x => x.list) ? exoDatalist() : ''}
     ${f.fields.filter(x => !x.when || x.when(v)).map(x => fieldHtml(x, v)).join('')}
-    <div style="height:6px"></div><button class="btn" data-act="formSave">${f.saveLabel || 'Enregistrer'}</button>
+    <div style="height:6px"></div><button class="btn ${f.saveOk ? 'ok' : ''}" data-act="formSave">${f.saveLabel || 'Enregistrer'}</button>
     ${(f.extra || []).map((b, i) => `<button class="btn ghost" data-act="formExtra" data-n="${i}">${esc(b.label)}</button>`).join('')}
     ${f.onDelete ? `<button class="btn danger" data-act="formDel">${esc(f.delLabel || 'Supprimer')}</button>` : ''}</div>`;
   if (same) { sh.scrollTop = ks; const ni = sh.querySelector('.in'); if (ni) ni.scrollTop = ki; }
@@ -2576,6 +2576,20 @@ function todayScore(s, x, c) {
   if (x.type === 'temps') { const d = duree > 0 ? duree : c && c.mode === 'temps' ? num(c.work) : 0; return d > 0 ? { duree: d, reps: 0, poids: 0 } : null; }
   if (!(reps > 0) || (x.type === 'charge' && !(poids > 0))) return null;
   return { reps, poids, duree: 0 };
+}
+function askPerfs(s, L, again) {
+  const F = [], V = {};
+  L.forEach(([x, c]) => { const pv = pvGet(s.id, x.id) || {}, id = x.id, tg = parseInt(x.reps, 10) > 0;
+    if (x.type === 'temps') { F.push({ k: 'd_' + id, type: 'tpill', label: x.nom }); V['d_' + id] = num(pv.duree); return; }
+    if (x.type === 'charge') { F.push({ k: 'p_' + id, type: 'npill', label: x.nom + (tg ? ' · ' + parseInt(x.reps, 10) + ' reps' : ''), unit: 'kg', decimal: true }); V['p_' + id] = num(pv.poids) > 0 ? num(pv.poids) : ''; }
+    if (!tg) { F.push({ k: 'r_' + id, type: 'npill', label: x.nom, unit: 'reps' }); V['r_' + id] = num(pv.reps) > 0 ? num(pv.reps) : ''; } });
+  openForm({ title: 'Tes perfs du jour', saveLabel: 'Valider', saveOk: true, vals: V, fields: F,
+    onSave: v => { const miss = [];
+      L.forEach(([x, c]) => { const id = x.id, o = {};
+        if ('d_' + id in v) o.duree = num(v['d_' + id]); if ('p_' + id in v) o.poids = num(String(v['p_' + id]).replace(',', '.')); if ('r_' + id in v) o.reps = num(v['r_' + id]);
+        pvSet(s.id, id, o); if (!todayScore(s, x, c)) miss.push(x.nom); });
+      if (miss.length) { toast('Il manque : ' + miss.join(', '), 3000); return false; }
+      setTimeout(again, 0); } });
 }
 function lastPerfTxt(x, sid) {
   const p = lastSession(x, sid); if (!p || !p.length) return '';
@@ -3789,8 +3803,8 @@ const ACT = {
     if (V.every(has)) { if (!(await ask('Annuler la validation de toute la séance ?', 'Annuler la validation'))) return; V.forEach(x => exoResult(s, x, null)); toast('Validation annulée'); render(); return; }
     const miss = [], todo = [];
     groupItems(V).forEach(g => (g.c ? g.items.map(it => it.x) : [g.x]).forEach(x0 => { if (!x0 || has(x0)) return; const x = effX(s, x0), v = todayScore(s, x, g.c);
-      if (v) todo.push([x, v]); else miss.push(x.nom); }));
-    if (miss.length) { toast('Rentre ta perf du jour : ' + miss.join(', '), 3500); return; }
+      if (v) todo.push([x, v]); else miss.push([x, g.c]); }));
+    if (miss.length) return askPerfs(s, miss, () => ACT.seanceVal(el));
     todo.forEach(([x, v]) => exoResult(s, x, v));
     if (miss.length) { toast('Ouvre ' + miss.join(', ') + ' pour noter tes perfs', 3500); render(); return; }
     toast('Séance validée'); render(); },
@@ -3798,8 +3812,8 @@ const ACT = {
     const R = allResults(), has = x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id);
     if (g.items.every(it => has(it.x))) { g.items.forEach(it => exoResult(s, it.x, null)); toast('Validation annulée'); render(); return; }
     const miss = [], todo = [];
-    g.items.forEach(it => { const x = effX(s, it.x); if (has(x)) return; const v = todayScore(s, x, g.c); if (v) todo.push([x, v]); else miss.push(x.nom); });
-    if (miss.length) { toast('Rentre ta perf du jour : ' + miss.join(', '), 3500); return; }
+    g.items.forEach(it => { const x = effX(s, it.x); if (has(x)) return; const v = todayScore(s, x, g.c); if (v) todo.push([x, v]); else miss.push([x, g.c]); });
+    if (miss.length) return askPerfs(s, miss, () => ACT.circVal(el));
     todo.forEach(([x, v]) => exoResult(s, x, v));
     toast('Circuit validé'); location.hash = '#/seance/' + encodeURIComponent(s.id); },
   matPick: el => { const s = findSeance(el.dataset.s), x0 = s && s.exercices.find(e => e.id === el.dataset.e); if (!x0) return;

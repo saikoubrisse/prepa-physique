@@ -500,7 +500,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-274';
+const APP_V = '2026-12-17-275';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -906,6 +906,8 @@ function zoneHtml(list, fn, G, gOf) {
 let EXF = Object.assign({ top: 'muscu', sub: '', zone: '', fx: '' }, LS.get('exf', {}) || {});
 // une catégorie dont les exos ont un format (Solo / Duo / Relais) se filtre par format au lieu de la zone du corps
 function fxTop(id) { const fam = [id].concat(catSubs(id).map(c => c.id)), L = biblio().exercices.filter(e => catsOf(e).some(c => fam.includes(c))); return L.length > 0 && L.filter(e => Array.isArray(e.fmt) && e.fmt.length).length * 2 > L.length; }
+// Exercices cardio (catégorie au format Solo / Duo / Relais) : une seule liste alphabétique, sans groupes de muscles
+function isFx(e, all) { const fam = new Set(catTops().filter(t => fxTop(t.id)).flatMap(t => [t.id].concat(catSubs(t.id).map(c => c.id)))), cs = catsOf(e); return cs.length > 0 && (all ? cs.every(c => fam.has(c)) : cs.some(c => fam.has(c))); }
 function byZone(list, fn, plus) {
   const tops = catTops(); if (!tops.some(t => t.id === EXF.top)) { EXF.top = tops[0] ? tops[0].id : ''; EXF.sub = ''; }
   const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="Rechercher un exo" autocomplete="off" style="margin:4px 0 8px">`;
@@ -915,7 +917,7 @@ function byZone(list, fn, plus) {
   const zone = `<div class="chips wrap exzone" style="${fx ? 'display:none' : ''}">${[['haut', 'Haut du corps'], ['bas', 'Bas du corps'], ['entier', 'Corps entier']].map(([z, n]) => `<button class="chip ${EXF.zone === z ? 'on' : ''}" data-act="exZone" data-z="${z}">${n}</button>`).join('')}</div>`
     + `<div class="chips wrap exzone exfx" style="${fx ? '' : 'display:none'}">${EXFMT().map(([f, n]) => `<button class="chip ${EXF.fx === f ? 'on' : ''}" data-act="exFx" data-f="${f}">${esc(n)}</button>`).join('')}</div>`;
   const ph = `<div class="chips wrap exsub exph" style="visibility:hidden;${EXF.top ? 'display:none' : ''}"><button class="chip">-</button><button class="chip">-</button></div>`;
-  return `<div class="bz">${plus ? `<div class="segrow exsrow">${search.replace('margin:4px 0 8px', 'margin:0')}${plus}</div>` : search}${topSeg}${subs}${ph}${zone}<div class="bzm">${zoneHtml(list, fn, GROUPS, groupOf)}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
+  return `<div class="bz">${plus ? `<div class="segrow exsrow">${search.replace('margin:4px 0 8px', 'margin:0')}${plus}</div>` : search}${topSeg}${subs}${ph}${zone}<div class="bzm">${zoneHtml(list.filter(e => !isFx(e, true)), fn, GROUPS, groupOf)}${(F => F.length ? `<div class="zgrp" data-z="fx"><div class="cgrp">${fn(F)}</div></div>` : '')(list.filter(e => isFx(e)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')))}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
 }
 const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function exFilter(inp) { exApply(inp.closest('.bz')); }
@@ -928,7 +930,7 @@ function exApply(root) {
   const okCat = e => { if (!e || !EXF.top) return true; const cs = catsOf(e); if (fx && EXF.fx && !(Array.isArray(e.fmt) && e.fmt.includes(EXF.fx))) return false; return EXF.sub ? cs.includes(EXF.sub) : cs.some(c => fam.includes(c)); };
   root.querySelectorAll('.minilab').forEach(m => { m.style.display = 'none'; });
   let any = false;
-  root.querySelectorAll('.zgrp').forEach(z => { const zok = fx || !EXF.zone || z.dataset.z === EXF.zone; let zv = false;
+  root.querySelectorAll('.zgrp').forEach(z => { const zok = z.dataset.z === 'fx' ? fx : !fx && (!EXF.zone || z.dataset.z === EXF.zone); let zv = false;
     z.querySelectorAll('.cgrp').forEach(g => { let vis = 0;
       [...g.querySelectorAll('.chip[data-id], [data-n]')].map(c => c.closest('.swwrap') || c).forEach(w => {
         const c = w.matches('.chip[data-id], [data-n]') ? w : (w.querySelector('[data-n]') || w);

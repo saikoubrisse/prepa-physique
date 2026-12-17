@@ -502,7 +502,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-280';
+const APP_V = '2026-12-17-281';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1721,7 +1721,7 @@ function drawForm() {
   const f = FORM, v = f.vals, sh = $('#sheet'), oi = sh.querySelector('.in'), ks = sh.scrollTop, ki = oi ? oi.scrollTop : 0, same = drawForm.last === f;
   drawForm.last = f;
   setTimeout(() => { if (!same) return; sh.scrollTop = ks; const ni = sh.querySelector('.in'); if (ni) ni.scrollTop = ki; }, 0);
-  sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(f.title)}</b><button class="iconbtn" data-act="closeForm">✕</button></div>
+  sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(f.title)}</b>${f.lock ? '' : '<button class="iconbtn" data-act="closeForm">✕</button>'}</div>
     ${f.fields.some(x => x.list) ? exoDatalist() : ''}
     ${f.fields.filter(x => !x.when || x.when(v)).map(x => fieldHtml(x, v)).join('')}
     <div style="height:6px"></div><button class="btn ${f.saveOk ? 'ok' : ''}" data-act="formSave">${f.saveLabel || 'Enregistrer'}</button>
@@ -1857,7 +1857,7 @@ function renderLogin() {
   let body;
   if (L.step === 'email' || L.step === 'prenom') {
     body = `<div class="field"><label>Ton adresse email</label><input class="inp" id="lemail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="prenom@email.com" value="${esc(L.email)}"></div>
-      ${L.step === 'prenom' ? `<div class="field"><label>Ton prénom</label><input class="inp" id="lprenom" autocomplete="given-name" placeholder="Prénom" value="${esc(L.prenom)}"></div><div class="field"><label>Ton nom</label><input class="inp" id="lnom" autocomplete="family-name" placeholder="Nom" value="${esc(L.nom || '')}"></div>` : ''}
+      ${L.step === 'prenom' ? `<div class="field"><label>Ton prénom</label><input class="inp" id="lprenom" autocomplete="given-name" placeholder="Prénom" value="${esc(L.prenom)}"></div><div class="field"><label>Ton nom</label><input class="inp" id="lnom" autocomplete="family-name" placeholder="Nom" value="${esc(L.nom || '')}"></div><div class="field"><label>Ton poids de corps (kg)</label><input class="inp" id="lpdc" inputmode="decimal" autocomplete="off" placeholder="kg" value="${esc(L.pdc || '')}"></div>` : ''}
       <button class="btn" data-act="reqCode" ${L.busy ? 'disabled' : ''}>${L.busy ? 'Envoi…' : L.step === 'prenom' ? 'Créer mon compte' : 'Recevoir mon code'}</button>`;
   } else {
     body = `<div class="ok-msg">Code envoyé à <b>${esc(L.email)}</b>${DEMO ? ' (démo : 123456)' : ' — pense à regarder dans les spams.'}</div>
@@ -1871,7 +1871,7 @@ function renderLogin() {
 async function reqCode() {
   L.email = ($('#lemail').value || '').trim().toLowerCase(); L.err = '';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(L.email)) { L.err = 'Adresse email invalide.'; renderLogin(); return; }
-  if (L.step === 'prenom') { L.prenom = ($('#lprenom') ? $('#lprenom').value : '').trim(); L.nom = ($('#lnom') ? $('#lnom').value : '').trim(); if (!L.prenom) { L.err = 'Indique ton prénom.'; renderLogin(); return; } if (!L.nom) { L.err = 'Indique ton nom.'; renderLogin(); return; } }
+  if (L.step === 'prenom') { L.prenom = ($('#lprenom') ? $('#lprenom').value : '').trim(); L.nom = ($('#lnom') ? $('#lnom').value : '').trim(); if (!L.prenom) { L.err = 'Indique ton prénom.'; renderLogin(); return; } if (!L.nom) { L.err = 'Indique ton nom.'; renderLogin(); return; } L.pdc = ($('#lpdc') ? $('#lpdc').value : '').trim(); const p = pdcNum(L.pdc); if (p < 30 || p > 300) { L.err = 'Indique ton poids de corps en kg.'; renderLogin(); return; } LS.set('pdcPend', p); }
   L.busy = true; renderLogin();
   try { await api('demanderCode', { email: L.email, prenom: L.step === 'prenom' ? L.prenom : '' }); L.step = 'code'; }
   catch (e) { if (e.code === 'INSCRIPTION') { L.step = 'prenom'; L.err = ''; L.msg = ''; } else L.err = e.message; }
@@ -1890,9 +1890,11 @@ let PDCASK = false;
 function askPdc(tries) {
   const me = S.data && S.data.me;
   if (PDCASK || !me || !('pdc_le' in me) || (pdcNum(me.pdc) && me.pdc_le === moisCour())) return;
-  if (!$('#sheet').classList.contains('hidden') || FORM) { if ((tries || 0) < 20) setTimeout(() => askPdc((tries || 0) + 1), 3000); return; }
+  const pend = pdcNum(LS.get('pdcPend', 0));
+  if (pend) { PDCASK = true; api('monPoids', { pdc: pend }).then(r => { LS.set('pdcPend', 0); me.pdc = r.pdc; me.pdc_le = r.pdc_le; LS.set('data', S.data); }).catch(() => { PDCASK = false; setTimeout(askPdc, 5000); }); return; }
+  if (!$('#sheet').classList.contains('hidden') || FORM) { setTimeout(() => askPdc((tries || 0) + 1), 3000); return; }
   PDCASK = true;
-  openForm({ title: 'Ton poids de corps au 1er ' + new Date().toLocaleString('fr-FR', { month: 'long' }), saveLabel: 'Enregistrer', vals: { pdc: pdcNum(me.pdc) ? String(me.pdc).replace('.', ',') : '' }, fields: [{ k: 'pdc', type: 'text', label: 'Poids de corps (kg)', ph: 'kg', decimal: true, autofocus: true }],
+  openForm({ title: 'Ton poids de corps au 1er ' + new Date().toLocaleString('fr-FR', { month: 'long' }), saveLabel: 'Enregistrer', lock: true, vals: { pdc: pdcNum(me.pdc) ? String(me.pdc).replace('.', ',') : '' }, fields: [{ k: 'pdc', type: 'text', label: 'Poids de corps (kg)', ph: 'kg', decimal: true, autofocus: true }],
     onSave: async v => { const p = pdcNum(v.pdc); if (p < 30 || p > 300) { toast('Indique ton poids en kg'); return false; }
       try { const r = await api('monPoids', { pdc: p }); me.pdc = r.pdc; me.pdc_le = r.pdc_le; } catch (e) { toast(e.offline ? 'Pas de connexion' : e.message); return false; }
       LS.set('data', S.data); toast('Enregistré'); refresh(); } });
@@ -1900,7 +1902,7 @@ function askPdc(tries) {
 let NOMASK = false;
 function askNom() {
   if (NOMASK || DEMO || !S.data || !S.data.me || !('nom' in S.data.me) || S.data.me.nom || !$('#sheet').classList.contains('hidden')) return; NOMASK = true;
-  openForm({ title: 'Ton nom', saveLabel: 'Enregistrer', vals: { nom: '' }, fields: [{ k: 'nom', type: 'text', label: 'Nom de famille', ph: 'Nom', autofocus: true }],
+  openForm({ title: 'Ton nom', saveLabel: 'Enregistrer', lock: true, vals: { nom: '' }, fields: [{ k: 'nom', type: 'text', label: 'Nom de famille', ph: 'Nom', autofocus: true }],
     onSave: async v => { const nom = String(v.nom || '').trim(); if (!nom) { toast('Indique ton nom'); return false; }
       try { await api('monNom', { nom }); } catch (e) { toast(e.offline ? 'Pas de connexion' : e.message); return false; }
       S.data.me.nom = nom; LS.set('data', S.data); toast('Enregistré'); refresh(); } });
@@ -4172,7 +4174,7 @@ const ACT = {
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]');
   if (el && !el.disabled && ACT[el.dataset.act]) { ev.preventDefault(); ev.stopPropagation(); ACT[el.dataset.act](el); }
-  else if (ev.target.id === 'sheet') closeSheet();
+  else if (ev.target.id === 'sheet' && !(FORM && FORM.lock)) closeSheet();
   else if (EDIT && ev.isTrusted && !ev.target.closest('.jig,.addtile,#sheet,input,select,textarea,a,button,label,#nav,#top,#overlay')) exitEdit();
 });
 document.addEventListener('input', ev => {

@@ -499,7 +499,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-258';
+const APP_V = '2026-12-17-259';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1000,7 +1000,7 @@ const EXSPEC = {
   'extension de cou au harnais': ['', 'cou,trapezes'], 'flexion de cou au harnais': ['', 'cou'], 'flexion laterale de cou au harnais': ['', 'cou,trapezes'], 'rotation de cou au harnais': ['', 'cou'],
   'isometrie de cou au harnais': ['', 'cou,trapezes'], 'shrugs avec harnais de cou': ['', 'trapezes,cou,avant_bras'] };
 DEFAULT_LIB.forEach(d => { const x = EXSPEC[keyOf(d[0])]; if (x) d[2] = x[1]; });
-const LIB_V = 22;
+const LIB_V = 23;
 const NEW_V9 = ['extension de cou au harnais', 'flexion de cou au harnais', 'flexion laterale de cou au harnais', 'rotation de cou au harnais', 'isometrie de cou au harnais', 'shrugs avec harnais de cou'];
 const DEFAULT_CIRCUITS = [{ nom: 'Circuit training', mode: 'circuit', cmode: 'temps', series: 6, travail: 45, repos: 15, trest: 15, cycle: 180 }, { nom: 'Tabata', mode: 'circuit', cmode: 'temps', series: 8, travail: 20, repos: 10, trest: 10, cycle: 180 }, { nom: 'Enchaînement', mode: 'circuit', cmode: 'reps', series: 4, travail: 45, repos: 0, trest: 0, cycle: 180 }];
 function fixCycles(list, gc) {
@@ -1126,9 +1126,9 @@ function migrateLib() {
     const k = keyOf('Tractions L-sit');
     if (!b.exercices.some(e => [k, keyOf('Traction L-sit'), keyOf('Tractions Lsit')].includes(keyOf(e.nom)))) { b.exercices.push({ id: uid(), nom: 'Tractions L-sit', type: 'reps', muscles: ['dos', 'biceps', 'avant_bras', 'abdos', 'quadriceps', 'epaules'], formatId: '', cat: 'avecpoids', cats: ['avecpoids', 'sanspoids'], barre: true, qual: ['force'], perf: false, zone: 'haut', full: false }); ch.exercices = true; }
   }
-  if (v < 22) {
+  if (v < 23 && v >= 22) {
     const GD = ['releve en conservant le single leg', 'deplacement en single leg', 'front kick contre le mur', 'low kick en chaine'].map(keyOf);
-    b.exercices.forEach(e => { if (typeof e.gd === 'boolean') return; if (GD.includes(keyOf(e.nom))) { e.gd = true; ch.exercices = true; } });
+    b.exercices.forEach(e => { if (e.gd && GD.includes(keyOf(e.nom))) { delete e.gd; ch.exercices = true; } });
   }
   Object.keys(ch).forEach(k => { if (ch[k]) saveBiblio(k); });
   saveUI({ libV: LIB_V }); LS.set('libV', LIB_V);

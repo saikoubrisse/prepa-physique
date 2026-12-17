@@ -238,7 +238,8 @@ a.card.exo,div.card.exo{padding:14px 18px;gap:12px}
 .chip.addtile{width:auto;padding:8px 16px;border-radius:99px;margin:0;font-size:14px;border-width:1.5px}
 #donebtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 78px);z-index:30;border:0;background:var(--acc);color:var(--on-acc);font-weight:900;font-size:16px;padding:14px 38px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.55);cursor:pointer}
 .h1row{display:flex;align-items:center;gap:10px}
-.segrow{display:flex;align-items:center;gap:10px;margin-bottom:16px}.bz .exsrow{margin:0 0 14px}.bz .exsrow .exsearch{flex:1;height:48px;margin:0!important}.segrow .seg{flex:1;margin:0}.segrow .plus{width:48px;height:48px}.segrow .seg a{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px}.segrow .homeseg{display:grid;grid-template-columns:1fr 1.4fr 1fr}.segrow .homeseg a{min-width:0}@media(max-width:360px){.segrow .homeseg a{font-size:12px;padding-left:2px;padding-right:2px}}
+.segrow{display:flex;align-items:center;gap:10px;margin-bottom:16px}.bz .exsrow{margin:0 0 14px}
+.bzhead{position:sticky;top:calc(var(--st) + 86px);z-index:10;background:var(--bg);margin:-16px -16px 0;padding:16px 16px 2px}.bz .exsrow .exsearch{flex:1;height:48px;margin:0!important}.segrow .seg{flex:1;margin:0}.segrow .plus{width:48px;height:48px}.segrow .seg a{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px}.segrow .homeseg{display:grid;grid-template-columns:1fr 1.4fr 1fr}.segrow .homeseg a{min-width:0}@media(max-width:360px){.segrow .homeseg a{font-size:12px;padding-left:2px;padding-right:2px}}
 .h1row .h1{flex:1}
 .plus{width:42px;height:42px;border-radius:50%;border:0;background:var(--acc);color:var(--on-acc);font-size:26px;font-weight:700;line-height:1;display:grid;place-items:center;flex:none;cursor:pointer}
 .edtitle{cursor:pointer}
@@ -500,7 +501,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-277';
+const APP_V = '2026-12-17-278';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -908,7 +909,7 @@ let EXF = Object.assign({ top: 'muscu', sub: '', zone: '', fx: '' }, LS.get('exf
 function fxTop(id) { const fam = [id].concat(catSubs(id).map(c => c.id)), L = biblio().exercices.filter(e => catsOf(e).some(c => fam.includes(c))); return L.length > 0 && L.filter(e => Array.isArray(e.fmt) && e.fmt.length).length * 2 > L.length; }
 // Exercices cardio (catégorie au format Solo / Duo / Relais) : une seule liste alphabétique, sans groupes de muscles
 function isFx(e, all) { const fam = new Set(catTops().filter(t => fxTop(t.id)).flatMap(t => [t.id].concat(catSubs(t.id).map(c => c.id)))), cs = catsOf(e); return cs.length > 0 && (all ? cs.every(c => fam.has(c)) : cs.some(c => fam.has(c))); }
-function byZone(list, fn, plus) {
+function byZone(list, fn, plus, pre, mid) {
   const tops = catTops(); if (!tops.some(t => t.id === EXF.top)) { EXF.top = tops[0] ? tops[0].id : ''; EXF.sub = ''; }
   const search = `<input class="inp exsearch" data-exsearch type="search" placeholder="Rechercher un exo" autocomplete="off" style="margin:4px 0 8px">`;
   const topSeg = `<div class="seg exseg extop">${tops.map(t => `<button class="${EXF.top === t.id ? 'on' : ''}" data-act="exTop" data-t="${esc(t.id)}">${esc(t.nom)}</button>`).join('')}</div>`;
@@ -917,7 +918,8 @@ function byZone(list, fn, plus) {
   const zone = `<div class="chips wrap exzone" style="${fx ? 'display:none' : ''}">${[['haut', 'Haut du corps'], ['bas', 'Bas du corps'], ['entier', 'Corps entier']].map(([z, n]) => `<button class="chip ${EXF.zone === z ? 'on' : ''}" data-act="exZone" data-z="${z}">${n}</button>`).join('')}</div>`
     + `<div class="chips wrap exzone exfx" style="${fx ? '' : 'display:none'}">${EXFMT().map(([f, n]) => `<button class="chip ${EXF.fx === f ? 'on' : ''}" data-act="exFx" data-f="${f}">${esc(n)}</button>`).join('')}</div>`;
   const ph = `<div class="chips wrap exsub exph" style="visibility:hidden;${EXF.top ? 'display:none' : ''}"><button class="chip">-</button><button class="chip">-</button></div>`;
-  return `<div class="bz">${plus ? `<div class="segrow exsrow">${search.replace('margin:4px 0 8px', 'margin:0')}${plus}</div>` : search}${topSeg}${subs}${ph}${zone}<div class="bzm">${zoneHtml(list.filter(e => !isFx(e, true)), fn, GROUPS, groupOf)}${(F => F.length ? `<div class="zgrp" data-z="fx"><div class="cgrp">${fn(F)}</div></div>` : '')(list.filter(e => isFx(e)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')))}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
+  const head = `${pre || ''}${plus ? `<div class="segrow exsrow">${search.replace('margin:4px 0 8px', 'margin:0')}${plus}</div>` : search}${topSeg}${subs}${ph}${zone}`;
+  return `<div class="bz">${pre !== undefined ? `<div class="bzhead">${head}</div>${mid || ''}` : head}<div class="bzm">${zoneHtml(list.filter(e => !isFx(e, true)), fn, GROUPS, groupOf)}${(F => F.length ? `<div class="zgrp" data-z="fx"><div class="cgrp">${fn(F)}</div></div>` : '')(list.filter(e => isFx(e)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')))}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
 }
 const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function exFilter(inp) { exApply(inp.closest('.bz')); }
@@ -3616,8 +3618,8 @@ function vLibExos() {
   const L = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), P = biblio().propositions || [];
   const props = P.length ? `<h3 style="margin-top:4px">${isCoach() ? 'À valider' : 'En attente de validation'}</h3>` + P.map(p => `<${isCoach() ? `button data-act="propOpen" data-id="${esc(p.id)}"` : 'div'} class="card scard rerow"><span class="title grow">${esc((p.exo || {}).nom || '')}</span>${isCoach() ? `<span class="meta">${esc(p.prenom || '')}</span><span class="chev">›</span>` : '<span class="badge">En attente</span>'}</${isCoach() ? 'button' : 'div'}>`).join('') + `<h3>${esc(lbl('exercices'))}</h3>` : '';
   const plusB = '<button class="plus" data-act="libExoForm" aria-label="Nouvel exercice">+</button>';
-  return `${isCoach() ? `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('exercices'))}</h1>${plusB}</div>` : ''}${props}
-    <div class="exlib">${byZone(L, G => `<div class="exlist">${G.map(e => { const c = `<div class="exi ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed || !isCoach() ? '' : 'data-lpe="exLP"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}<span class="grow">${esc(e.nom)}</span><span class="chev">›</span></div>`; return ed || !isCoach() ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join('')}</div>`, isCoach() ? '' : plusB)}</div>
+  return `${isCoach() ? `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a>` : ''}
+    <div class="exlib">${byZone(L, G => `<div class="exlist">${G.map(e => { const c = `<div class="exi ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed || !isCoach() ? '' : 'data-lpe="exLP"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}<span class="grow">${esc(e.nom)}</span><span class="chev">›</span></div>`; return ed || !isCoach() ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join('')}</div>`, isCoach() ? '' : plusB, isCoach() ? `<div class="h1row"><h1 class="h1">${esc(lbl('exercices'))}</h1>${plusB}</div>` : '', props)}</div>
     ${ed ? '<button class="addtile" data-act="libExoForm">＋ Nouvel exercice</button>' : ''}`;
 }
 // « Avec charges » ou « Sans charges » choisi en catégorie : le type en découle, pas besoin de le redemander

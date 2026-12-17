@@ -42,7 +42,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Fiche d'un exercice Cardio : pas de type, matériel, muscles ni « Rangé dans » (seulement nom, catégorie, compté en, format, gauche et droite). Nouvel exercice : toujours pré-rempli avec les filtres sélectionnés sur la page Exercices (Musculation/Cardio, catégorie, Solo/Duo/Relais) ; ce qui est tapé est gardé si on quitte sans enregistrer.
 - Plusieurs séances le même jour : le jour une seule fois, les séances dessous.
 - Listes à choix (ex. modes de chrono de la roue) : en ordre alphabétique.
-- Roue, activité Cartes : un chrono général (20 min par défaut, 15 à 30 au choix) ; « Exo suivant » tire un exercice Solo au hasard avec un nombre de reps (10 à 40 par défaut, réglable dans l'activité) ou une durée pour les exos en temps.
+- Roue, activité Cartes : un chrono général (20 min par défaut, 15 à 30 au choix) ; « Exo suivant » tire un exercice Solo au hasard avec un nombre de reps (10 à 50 par défaut, réglable dans l'activité) ou 40 s pour les exos en temps ; jamais le même exo deux fois d'affilée, mais il peut retomber plus tard.
 - Roue : un exercice marqué « Gauche et droite » (fiche exercice) est tiré deux fois d'affilée (· gauche puis · droite), comptant pour 2 des exercices tirés. Pendant un chrono, le bouton « Exercices » affiche la liste de tous les exercices, celui en cours en jaune.
 
 **Données et classements**

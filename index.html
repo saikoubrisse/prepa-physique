@@ -499,7 +499,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-262';
+const APP_V = '2026-12-17-263';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -750,7 +750,7 @@ function clap(delay) {
     src.connect(bp); bp.connect(g); g.connect(volOut(AC)); src.start(t);
   } catch (e) {}
 }
-function bipWarn() { if (!playSnd('bip')) { beep(1760, 0.13, 0.3); beep(1760, 0.13, 0.3); } }
+function bipWarn() { if (!playSnd('bip')) { beep(2400, 0.18, 0.6); beep(2400, 0.18, 0.6); } }
 function clapWarn() { if (!playSnd('clapper')) { clap(0); clap(0.16); } }
 const buzz0 = p => buzz(p), bellStart0 = () => bellStart(), bellEnd0 = () => bellEnd();
 function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }

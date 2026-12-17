@@ -41,6 +41,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Perfs du jour : le nombre de répétitions est celui prévu dans la séance (déjà rempli, sauf « max ») ; le poids et la durée sont vides au départ (jamais pré-remplis avec la dernière fois ou la charge prévue) ; « Dernière fois : 92,5 kg × 6 » s'affiche au-dessus. Quand on touche Valider (séance, circuit) et qu'une perf du jour manque, une fenêtre « Tes perfs du jour » s'ouvre avec une case par exercice manquant (pas de message d'erreur) ; rien n'est validé tant que tout n'est pas rempli. Exercices lestables (tractions, dips, muscle-up… : poids du corps rangés aussi dans « Avec charges ») : le lest est demandé comme une perf, dans la case de l'exercice : un seul bouton qui passe de « Avec lest » (case kg) à « Sans lest » (pas de case kg), sans ligne en plus.
 - Plusieurs séances le même jour : le jour une seule fois, les séances dessous.
 - Listes à choix (ex. modes de chrono de la roue) : en ordre alphabétique.
+- Roue : un exercice marqué « Gauche et droite » (fiche exercice) est tiré deux fois d'affilée (· gauche puis · droite), comptant pour 2 des exercices tirés. Pendant un chrono, le bouton « Exercices » affiche la liste de tous les exercices, celui en cours en jaune.
 
 **Données et classements**
 - Garder ses noms d'exercices (HSPU, Hanging, Esgrime, Touché de main, Touché de genou…) : ce sont ses termes, pas des fautes ; et ne jamais remettre un exercice qu'il a supprimé.

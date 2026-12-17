@@ -365,6 +365,7 @@ a.card.exo,div.card.exo{padding:14px 18px;gap:12px}
 svg.ico{display:block;margin:0 auto;height:1.2em;width:1.2em}
 .rmain svg.ico{height:1.45em;width:1.45em;margin:-0.1em auto}
 @media (max-height:700px){.rrun .rtime{font-size:min(26vw,96px);margin:4px 0 8px}.rrun .rcard{padding:6px 14px}.rrun .rnext{margin-top:6px}.rrun .rmain{padding:16px 20px}.rrun .rsub .btn{padding:18px 14px}}
+.rexo{flex:none;margin:0}.rexrow{cursor:default;display:flex;align-items:center;gap:12px}.rexrow .rexn{min-width:22px;color:var(--mute);font-weight:800}.rexrow.on{border-color:var(--acc);background:#221e0b}.rexrow.on .rexn{color:var(--acc)}
 .rrun .rvol{display:flex;align-items:center;min-height:44px;padding:0 4px;color:var(--mute);border:0}.rvol b{font-size:15px}
 .btn.big.rmain{padding:28px 20px;font-size:26px;border-radius:20px}
 .rsub{display:flex;gap:10px}.rsub .btn{flex:1;padding:24px 14px;font-size:21px;border-radius:20px}
@@ -498,7 +499,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-257';
+const APP_V = '2026-12-17-258';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -999,7 +1000,7 @@ const EXSPEC = {
   'extension de cou au harnais': ['', 'cou,trapezes'], 'flexion de cou au harnais': ['', 'cou'], 'flexion laterale de cou au harnais': ['', 'cou,trapezes'], 'rotation de cou au harnais': ['', 'cou'],
   'isometrie de cou au harnais': ['', 'cou,trapezes'], 'shrugs avec harnais de cou': ['', 'trapezes,cou,avant_bras'] };
 DEFAULT_LIB.forEach(d => { const x = EXSPEC[keyOf(d[0])]; if (x) d[2] = x[1]; });
-const LIB_V = 21;
+const LIB_V = 22;
 const NEW_V9 = ['extension de cou au harnais', 'flexion de cou au harnais', 'flexion laterale de cou au harnais', 'rotation de cou au harnais', 'isometrie de cou au harnais', 'shrugs avec harnais de cou'];
 const DEFAULT_CIRCUITS = [{ nom: 'Circuit training', mode: 'circuit', cmode: 'temps', series: 6, travail: 45, repos: 15, trest: 15, cycle: 180 }, { nom: 'Tabata', mode: 'circuit', cmode: 'temps', series: 8, travail: 20, repos: 10, trest: 10, cycle: 180 }, { nom: 'Enchaînement', mode: 'circuit', cmode: 'reps', series: 4, travail: 45, repos: 0, trest: 0, cycle: 180 }];
 function fixCycles(list, gc) {
@@ -1124,6 +1125,10 @@ function migrateLib() {
   if (v < 21) {
     const k = keyOf('Tractions L-sit');
     if (!b.exercices.some(e => [k, keyOf('Traction L-sit'), keyOf('Tractions Lsit')].includes(keyOf(e.nom)))) { b.exercices.push({ id: uid(), nom: 'Tractions L-sit', type: 'reps', muscles: ['dos', 'biceps', 'avant_bras', 'abdos', 'quadriceps', 'epaules'], formatId: '', cat: 'avecpoids', cats: ['avecpoids', 'sanspoids'], barre: true, qual: ['force'], perf: false, zone: 'haut', full: false }); ch.exercices = true; }
+  }
+  if (v < 22) {
+    const GD = ['releve en conservant le single leg', 'deplacement en single leg', 'front kick contre le mur', 'low kick en chaine'].map(keyOf);
+    b.exercices.forEach(e => { if (typeof e.gd === 'boolean') return; if (GD.includes(keyOf(e.nom))) { e.gd = true; ch.exercices = true; } });
   }
   Object.keys(ch).forEach(k => { if (ch[k]) saveBiblio(k); });
   saveUI({ libV: LIB_V }); LS.set('libV', LIB_V);
@@ -2903,6 +2908,13 @@ function circDefaults(mode) {
   if (src) ['tours', 'work', 'rest', 'trest', 'cycle', 'prep'].forEach(k => { if (src[k] != null && src[k] !== '') base[k] = num(src[k]); });
   return base;
 }
+function rdExos() { const L = []; (RD.phases || []).forEach(p => { if (p.k !== 'work' || !p.ex) return; String(p.ex).split(' → ').forEach(n => { if (!L.includes(n)) L.push(n); }); }); return L; }
+function openRdList() {
+  const L = rdExos(), ph = RD.phases[RD.idx] || {}, cur = ph.k === 'work' ? ph.ex : ((RD.phases.slice(RD.idx).find(p => p.k === 'work') || {}).ex);
+  FORM = null; const sh = $('#sheet');
+  sh.innerHTML = `<div class="in"><div class="fhead"><b>Exercices</b><button class="iconbtn" data-act="closeSheet">✕</button></div>${L.map((n, i) => `<div class="card scard rexrow ${n === cur ? 'on' : ''}"><span class="rexn">${i + 1}</span><span class="title grow">${esc(n)}</span></div>`).join('')}</div>`;
+  sh.classList.remove('hidden');
+}
 function vTimer() {
   syncTCFromSeances();
   if (RD.run || RD.fin) {
@@ -2911,7 +2923,7 @@ function vTimer() {
     const btns = RD.fin ? '<button class="btn big rmain" data-act="rdStop">Terminé</button>'
       : wait ? `<button class="btn big rmain" data-act="rdResume">C’est parti</button><div class="rsub">${stopB}</div>`
       : `<button class="btn big rmain ${RD.paused ? 'res' : ''}" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button><div class="rsub"><button class="btn ghost" data-act="rdSkip">Passer</button>${stopB}</div>`;
-    return `<div class="rrun ${TFROM && !RD.fin ? 'hasback' : ''}">${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : ''}<div class="rcard ${RD.paused ? 'paused' : ''}" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>${btns}${RD.fin ? '' : `<div class="trw rvol"><b>Volume</b><input type="range" class="volr" data-vol min="0" max="200" step="10" value="${VOL}"><span class="volv" id="volv">${VOL} %</span></div>`}</div>`;
+    return `<div class="rrun ${TFROM && !RD.fin ? 'hasback' : ''}">${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : ''}<div class="rcard ${RD.paused ? 'paused' : ''}" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>${btns}${RD.fin ? '' : `<div class="trw rvol">${rdExos().length > 1 ? '<button class="chip rexo" data-act="rdList">Exercices</button>' : ''}<b>Volume</b><input type="range" class="volr" data-vol min="0" max="200" step="10" value="${VOL}"><span class="volv" id="volv">${VOL} %</span></div>`}</div>`;
   }
   const chips = TC.presets.map((p, i) => EDIT === 'presets'
     ? `<button class="chip jig" data-act="presetForm" data-i="${i}">${xdel('presetDel', `data-i="${i}"`)}${esc(p.n)}</button>`
@@ -3009,9 +3021,13 @@ function rouePool() {
   const f = a.src === 'balt' ? 'balt' : roueFx();
   return E.filter(e => inSrc(e) && fmtOfE(e).includes(f)).map(e => e.nom);
 }
+const GD_RE = / · (gauche|droite)$/, gdBase = s => String(s).replace(GD_RE, ''), isGD = nom => !!(libFind(nom) || {}).gd;
 function rouePick(pool, n, keep) {
-  const out = (keep || []).slice(0, n); let bag = rShuffle(pool.filter(x => !out.includes(x)));
-  while (out.length < n && pool.length) { if (!bag.length) bag = rShuffle(pool.slice()); out.push(bag.pop()); }
+  const out = (keep || []).slice(0, n); if (out.length && / · gauche$/.test(out[out.length - 1])) out.pop();
+  const used = new Set(out.map(gdBase)); let bag = rShuffle(pool.filter(x => !used.has(x))), tries = 0;
+  while (out.length < n && pool.length && tries++ < 500) { if (!bag.length) bag = rShuffle(pool.slice()); const x = bag.pop();
+    if (isGD(x)) { if (n - out.length >= 2) out.push(x + ' · gauche', x + ' · droite'); else if (pool.every(isGD)) out.push(x); }
+    else out.push(x); }
   return out;
 }
 const roueNex = () => { const a = ROUE.act; return a.mode === 'rounds' ? Math.max(1, num(TC.fx_k) || 1) : Math.max(1, num(TC.rw_cn) || 5); };
@@ -3545,7 +3561,7 @@ const effType = v => catType(v) || v.type;
 function libExoForm(id, after, prop) {
   const b = biblio(), coach = isCoach(), e0 = !prop && id && b.exercices.find(x => x.id === id), e = coach ? e0 : null, src = prop ? prop.exo : e0, isNew = !e;
   if (!coach && e0) return;
-  openForm({ title: prop ? 'Proposé par ' + (prop.prenom || 'un élève') : isNew ? (coach ? 'Nouvel exercice' : 'Proposer un exercice') : e.nom, saveLabel: prop ? 'Valider' : coach ? null : 'Proposer', vals: (o => { const ct = catType(o); if (src && ct && ct !== o.type) o._free = 1; return o; })((e => ({ zone: e ? zoneOf(e) : '', perf: !!(e && e.perf), materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', tops: e ? [...new Set(catsOf(e).map(c => { const k = biblio().cats.find(z => z.id === c); return k && k.parent ? k.parent : c; }))] : [], cats: e ? catsOf(e).slice() : [], full: e ? zoneOf(e) === 'entier' : false, muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '', fmt: e ? (e.fmt || []).slice() : ['solo'], mit: e && e.mit ? e.mit.slice() : ['sans'], qual: e && e.qual ? e.qual.slice() : [], barre: !!(e && e.barre) }))(src)),
+  openForm({ title: prop ? 'Proposé par ' + (prop.prenom || 'un élève') : isNew ? (coach ? 'Nouvel exercice' : 'Proposer un exercice') : e.nom, saveLabel: prop ? 'Valider' : coach ? null : 'Proposer', vals: (o => { const ct = catType(o); if (src && ct && ct !== o.type) o._free = 1; return o; })((e => ({ zone: e ? zoneOf(e) : '', perf: !!(e && e.perf), gd: !!(e && e.gd), materiel: e ? matOf(e) : 'barre', nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', tops: e ? [...new Set(catsOf(e).map(c => { const k = biblio().cats.find(z => z.id === c); return k && k.parent ? k.parent : c; }))] : [], cats: e ? catsOf(e).slice() : [], full: e ? zoneOf(e) === 'entier' : false, muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '', fmt: e ? (e.fmt || []).slice() : ['solo'], mit: e && e.mit ? e.mit.slice() : ['sans'], qual: e && e.qual ? e.qual.slice() : [], barre: !!(e && e.barre) }))(src)),
     fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew && !prop },
       { k: 'tops', type: 'multi', label: 'Exercice de', opts: catTops().map(t => [t.id, t.nom]) },
       { k: 'cats', type: 'multi', label: 'Catégorie', opts: v => (v.tops || []).flatMap(t => catSubs(t).map(c => [c.id, c.nom])), when: v => (v.tops || []).some(t => catSubs(t).length) },
@@ -3553,6 +3569,7 @@ function libExoForm(id, after, prop) {
       { k: 'mesure', type: 'chips', label: 'Compté en', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => (v.tops || []).length && effType(v) !== 'charge' },
       { k: 'materiel', type: 'chips', label: 'Matériel', opts: MATS, when: v => (v.tops || []).length && effType(v) === 'charge' },
       { k: 'fmt', type: 'multi', label: 'Format', opts: EXFMT(), when: v => (v.cats || []).some(c => c === 'combat' || c === 'crossfit') },
+      { k: 'gd', type: 'toggle', label: 'Gauche et droite', when: v => (v.cats || []).some(c => c === 'combat' || c === 'crossfit') },
       { k: 'qual', type: 'multi', label: 'Qualités', opts: EXQUAL(), when: v => (v.tops || []).includes('muscu') },
       { k: 'barre', type: 'toggle', label: 'Besoin d’une barre ou d’anneaux', when: v => (v.tops || []).length && effType(v) !== 'charge' },
       { k: '_bp', type: 'bodyprev', when: v => (v.tops || []).length }, { k: 'muscles', type: 'multi', label: 'Muscles travaillés', opts: MUSCLES, when: v => (v.tops || []).length }, { k: 'zone', type: 'chips', label: 'Rangé dans', opts: ZONES, when: v => (v.tops || []).length },
@@ -3568,6 +3585,7 @@ function libExoForm(id, after, prop) {
       const o = Object.assign(e || { id: prop ? prop.exo.id || uid() : uid() }, { nom, type: ty, cats: cs, cat: cs[0], muscles: v.muscles || [], formatId: '', materiel: ET === 'charge' ? v.materiel : 'aucun' });
       if ((cs.includes('combat') || cs.includes('crossfit')) && (v.fmt || []).length) o.fmt = v.fmt.slice(); else delete o.fmt; delete o.mit;
       if ((v.qual || []).length) o.qual = v.qual.slice(); else delete o.qual;
+      if ((cs.includes('combat') || cs.includes('crossfit')) && v.gd) o.gd = true; else delete o.gd;
       if (ty !== 'charge' && v.barre) o.barre = true; else delete o.barre;
       if (coach && !prop) o.perf = !!v.perf;
       if (v.zone) { o.zone = v.zone; o.full = v.zone === 'entier'; } else { delete o.zone; delete o.full; }
@@ -3982,6 +4000,7 @@ const ACT = {
   xImp: () => { let o = null; try { o = JSON.parse($('#xtxt').value.trim()); } catch (e) {} if (!o || o.app !== 'prepa') { toast('Ce texte n’est pas un export de l’appli'); return; } importData(o); },
   draftDrop: () => { DRAFT = null; persistUI(); haptic(); render(); },
   clKey: el => { LS.set('clKey', el.dataset.k); haptic(); render(); },
+  rdList: () => { haptic(); openRdList(); },
   clSum: el => { haptic(); openClSum(+el.dataset.i); },
   lblEdit: el => { if (!isCoach()) return; const k = el.dataset.k2 || el.dataset.k; haptic();
     openForm({ title: 'Renommer', vals: { nom: lbl(k) }, fields: [{ k: 'nom', type: 'text', label: 'Nom', autofocus: true }],

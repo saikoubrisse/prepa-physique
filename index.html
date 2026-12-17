@@ -502,7 +502,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-283';
+const APP_V = '2026-12-17-284';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -682,10 +682,26 @@ function unlockEls() {
   if (SELU) return; SELU = true;
   // déblocage avec un son vide (rien d'audible), puis on charge le vrai fichier dans le même élément
   ['bell', 'end', 'clapper', 'bip'].forEach(k => { try { const a = new Audio(SILENT); a.setAttribute('playsinline', ''); a.muted = true; a.volume = 0;
-    const real = () => { try { a.pause(); a.src = 'sons/' + k + '.mp3?v=' + APP_V; a.preload = 'auto'; a.load(); a.volume = 1; a.muted = false; } catch (e) {} };
+    const real = () => { try { a.pause(); a.src = 'sons/' + k + '.mp3?v=' + APP_V; a.preload = 'auto'; a.load(); a.volume = 1; a.muted = false; selVol(k); } catch (e) {} };
     const p = a.play(); if (p) p.then(real).catch(real); else real(); SEL[k] = a; } catch (e) {} });
 }
-function playEl(k) { const a = SEL[k]; if (!a || /^data:/.test(a.src)) return false; try { a.volume = Math.min(1, VOL / 100); a.muted = false; a.currentTime = 0; const p = a.play(); if (p) p.catch(() => {}); return true; } catch (e) { return false; } }
+// iPhone : le volume d'un <audio> ne se règle pas ; on lui donne donc un fichier déjà au bon volume (fabriqué à partir du son décodé)
+function wavURL(buf, g) {
+  const n = buf.length, ch = buf.numberOfChannels, sr = buf.sampleRate, d = new DataView(new ArrayBuffer(44 + n * 2)), C = [];
+  for (let c = 0; c < ch; c++) C.push(buf.getChannelData(c));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) d.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, sr, true); d.setUint32(28, sr * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { let x = 0; for (let c = 0; c < ch; c++) x += C[c][i]; x = x / ch * g; if (g > 1) x = Math.tanh(x); x = Math.max(-1, Math.min(1, x)); d.setInt16(44 + i * 2, x * 32767, true); }
+  return URL.createObjectURL(new Blob([d], { type: 'audio/wav' }));
+}
+const SELV = {};
+function selVol(k) {
+  const a = SEL[k], b = SND[k], g = Math.round(volG() * 100) / 100; if (!a || !b || /^data:/.test(a.src) || (SELV[k] && SELV[k].g === g)) return;
+  try { const u = wavURL(b, g); if (SELV[k]) URL.revokeObjectURL(SELV[k].u); SELV[k] = { g, u }; a.src = u; a.preload = 'auto'; a.load(); } catch (e) {}
+}
+const selVolAll = () => ['bell', 'end', 'clapper', 'bip'].forEach(selVol);
+function playEl(k) { const a = SEL[k]; if (!a || /^data:/.test(a.src)) return false; selVol(k); try { a.volume = Math.min(1, VOL / 100); a.muted = false; a.currentTime = 0; const p = a.play(); if (p) p.catch(() => {}); return true; } catch (e) { return false; } }
 function beep(freq, dur, vol) {
   if (!AC) return;
   try {
@@ -729,12 +745,12 @@ function bell(delay, vol) {
 const SND = {}; let SNDL = false;
 function loadSounds() {
   if (SNDL || !AC) return; SNDL = true;
-  ['bell', 'end', 'clapper', 'bip'].forEach(k => fetch('sons/' + k + '.mp3?v=' + APP_V).then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { SND[k] = buf; }).catch(() => { SNDL = false; }));
+  ['bell', 'end', 'clapper', 'bip'].forEach(k => fetch('sons/' + k + '.mp3?v=' + APP_V).then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { SND[k] = buf; selVol(k); }).catch(() => { SNDL = false; }));
 }
 function playSnd(k, vol) {
   // retour d'arrière-plan sans toucher l'écran : le contexte audio peut être muet sur iOS, on passe par les éléments <audio>
   if (AUDBACK) { const a = SEL[k];
-    if (a && !/^data:/.test(a.src)) { try { a.volume = Math.min(1, volG()); a.muted = false; a.currentTime = 0; const p = a.play(); if (p) p.catch(() => { AUDBACK = false; playSnd(k, vol); }); return true; } catch (e) {} } }
+    if (a && !/^data:/.test(a.src)) { selVol(k); try { a.volume = Math.min(1, volG()); a.muted = false; a.currentTime = 0; const p = a.play(); if (p) p.catch(() => { AUDBACK = false; playSnd(k, vol); }); return true; } catch (e) {} } }
   if (AC && AC.state !== 'running' && AC.state !== 'closed') { try { AC.resume().catch(() => {}); } catch (e) {} }
   if (!AC || AC.state !== 'running') return playEl(k) || false;
   if (!SND[k]) return false;
@@ -1830,7 +1846,7 @@ const tcTotalTxt = () => tcInf() ? ['Durée totale', '∞'] : TC.kind === 'circu
 const tcTotal = () => { if (TC.kind === 'roue') return roueChanged(); const t = $('#tc-total'); if (t) t.textContent = tcTotalTxt()[1]; };
 const needAwake = () => timerRunning() || RT.on || (location.hash || '').startsWith('#/exo/');
 
-document.addEventListener('change', ev => { const t = ev.target; if (!t.hasAttribute || !t.hasAttribute('data-vol')) return; LS.set('vol', VOL); try { t.blur(); } catch (e) {} if (RD.run) return; try { unlockAudio(true); } catch (e) {} setTimeout(() => bellStart(), 60); });
+document.addEventListener('change', ev => { const t = ev.target; if (!t.hasAttribute || !t.hasAttribute('data-vol')) return; LS.set('vol', VOL); selVolAll(); try { t.blur(); } catch (e) {} if (RD.run) return; try { unlockAudio(true); } catch (e) {} setTimeout(() => bellStart(), 60); });
 const SCROLLS = {}; let lastHash = location.hash;
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#nav a, a.back, #hback'); if (a && a.getAttribute('href') === location.hash) window.scrollTo(0, 0); }, true);
 window.addEventListener('hashchange', () => {

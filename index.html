@@ -502,7 +502,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-281';
+const APP_V = '2026-12-17-282';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1894,7 +1894,7 @@ function askPdc(tries) {
   if (pend) { PDCASK = true; api('monPoids', { pdc: pend }).then(r => { LS.set('pdcPend', 0); me.pdc = r.pdc; me.pdc_le = r.pdc_le; LS.set('data', S.data); }).catch(() => { PDCASK = false; setTimeout(askPdc, 5000); }); return; }
   if (!$('#sheet').classList.contains('hidden') || FORM) { setTimeout(() => askPdc((tries || 0) + 1), 3000); return; }
   PDCASK = true;
-  openForm({ title: 'Ton poids de corps au 1er ' + new Date().toLocaleString('fr-FR', { month: 'long' }), saveLabel: 'Enregistrer', lock: true, vals: { pdc: pdcNum(me.pdc) ? String(me.pdc).replace('.', ',') : '' }, fields: [{ k: 'pdc', type: 'text', label: 'Poids de corps (kg)', ph: 'kg', decimal: true, autofocus: true }],
+  openForm({ title: 'Quel est ton poids au 1er ' + new Date().toLocaleString('fr-FR', { month: 'long', year: 'numeric' }) + ' ?', saveLabel: 'Enregistrer', lock: true, vals: { pdc: pdcNum(me.pdc) ? String(me.pdc).replace('.', ',') : '' }, fields: [{ k: 'pdc', type: 'text', label: 'Poids de corps (kg)', ph: 'kg', decimal: true, autofocus: true }],
     onSave: async v => { const p = pdcNum(v.pdc); if (p < 30 || p > 300) { toast('Indique ton poids en kg'); return false; }
       try { const r = await api('monPoids', { pdc: p }); me.pdc = r.pdc; me.pdc_le = r.pdc_le; } catch (e) { toast(e.offline ? 'Pas de connexion' : e.message); return false; }
       LS.set('data', S.data); toast('Enregistré'); refresh(); } });

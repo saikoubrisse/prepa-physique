@@ -43,7 +43,7 @@ a{color:inherit}
 .pfn{font-size:17px;font-weight:800;line-height:1.2}.pfs{font-size:14px;color:var(--mute);margin-top:4px}
 .pfv{font-size:30px;font-weight:900;letter-spacing:-.5px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}.pfc.on .pfv{color:var(--acc)}
 .pfv i{font-style:normal;font-size:14px;font-weight:700;margin-left:4px;color:var(--mute)}
-.card.exo.skipped>*{opacity:.45}.card.exo.skipped .title{text-decoration:line-through}
+.card.exo.skipped>*:not(.xskip){opacity:.45}.xskip{width:30px;height:30px;margin:-6px -4px -6px 0;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--mute);font-size:14px;font-weight:900;line-height:1;display:grid;place-items:center;flex:none;padding:0;cursor:pointer}.xskip.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.card.exo.skipped .title{text-decoration:line-through}
 .swaprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}.swaprow .chip{margin:0}
 .demo-band{background:#2b260c;color:#ffe27a;font-size:12px;text-align:center;padding:6px 12px;border-bottom:1px solid #4d4415}
 
@@ -503,7 +503,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-285';
+const APP_V = '2026-12-17-286';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1438,7 +1438,7 @@ function altChoice(s, x) {
 function swapBtn(s, x0, locked) {
   if (!s || !x0) return '';
   const cur = altChoice(s, x0), sw = keyOf(cur) !== keyOf(x0.nom) && !altsOf(x0).some(n => keyOf(n) === keyOf(cur));
-  return `<div class="swaprow">${sw ? `<span class="altline" style="margin:0">À la place de ${esc(x0.nom)}</span>` : ''}<button class="chip" data-act="${locked ? 'swapLocked' : 'swapExo'}" data-s="${esc(s.id)}" data-e="${esc(x0.id)}"${locked ? ' style="opacity:.45"' : ''}>${sw ? 'Revenir à ' + esc(x0.nom) : 'Changer d’exercice'}</button><button class="chip ${skipX(s, x0) ? 'on' : ''}" data-act="exoSkip" data-s="${esc(s.id)}" data-e="${esc(x0.id)}">Pas fait</button></div>`;
+  return `<div class="swaprow">${sw ? `<span class="altline" style="margin:0">À la place de ${esc(x0.nom)}</span>` : ''}<button class="chip" data-act="${locked ? 'swapLocked' : 'swapExo'}" data-s="${esc(s.id)}" data-e="${esc(x0.id)}"${locked ? ' style="opacity:.45"' : ''}>${sw ? 'Revenir à ' + esc(x0.nom) : 'Changer d’exercice'}</button><button class="chip ${skipX(s, x0) ? 'on' : ''}" data-act="exoSkip" data-s="${esc(s.id)}" data-e="${esc(x0.id)}">✕ Pas fait</button></div>`;
 }
 function effX(s, x) {
   if (!x || !s) return x; const nm = altChoice(s, x); const e = keyOf(nm) === keyOf(x.nom) ? x : altItem(x, altCfg(x, nm));
@@ -2101,7 +2101,7 @@ function vSeance(id) {
     const card = `<a class="card exo ${done ? 'done' : ''} ${sk ? 'skipped' : ''}" ${can ? `data-lpe="exForm" data-i="${i}"` : ''} href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}">
       <div class="num">${done ? '✓' : sk ? '–' : i + 1}</div>
       <div class="body"><div class="title" style="margin:0">${esc(effX(s, x).nom)}</div></div>
-      <div class="chev">›</div></a>`;
+      ${!done && (own || isIn) && !s.libre ? `<button class="xskip ${sk ? 'on' : ''}" data-act="exoSkip" data-s="${esc(s.id)}" data-e="${esc(x.id)}" aria-label="Pas fait">✕</button>` : '<div class="chev">›</div>'}</a>`;
     return can ? swipe(card, 'exSwipe', `data-i="${i}"`) : card;
   });
   const vis = new Set(visX(s)), V = s.exercices.filter(x => vis.has(x));

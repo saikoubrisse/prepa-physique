@@ -74,7 +74,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .thero span{font-size:11px;margin-bottom:3px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .thero b{font-size:34px;font-weight:900;line-height:1;color:var(--acc);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .trw{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--line)}
-.trw:last-child{border-bottom:0}.tsub .trw{min-height:52px}.volr{flex:1;margin:0 12px 0 16px;min-width:0;height:44px;background:transparent;-webkit-appearance:none;appearance:none;touch-action:none;cursor:pointer}.volr::-webkit-slider-runnable-track{height:12px;border-radius:99px;background:linear-gradient(to right,var(--acc) var(--p,50%),var(--line) var(--p,50%))}.volr::-moz-range-track{height:12px;border-radius:99px;background:var(--line)}.volr::-moz-range-progress{height:12px;border-radius:99px;background:var(--acc)}.volr::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:34px;height:34px;margin-top:-11px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5)}.volr::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:var(--acc);border:3px solid #fff}.volv{min-width:52px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.trw:last-child{border-bottom:0}.tsub .trw{min-height:52px}.volr{flex:1;margin:0 12px 0 16px;min-width:0;height:44px;background:transparent;-webkit-appearance:none;appearance:none;touch-action:none;cursor:pointer}.volr::-webkit-slider-runnable-track{height:12px;border-radius:99px;background:linear-gradient(to right,var(--acc) var(--p,50%),var(--line) var(--p,50%))}.volr::-moz-range-track{height:12px;border-radius:99px;background:var(--line)}.volr::-moz-range-progress{height:12px;border-radius:99px;background:var(--acc)}.volr::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:34px;height:34px;margin-top:-11px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5)}.volr::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:var(--acc);border:3px solid #fff}.volv{min-width:52px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .trw>b{flex:1;font-size:16px;font-weight:700}
 .tpage .tpill{display:inline-flex;align-items:center;justify-content:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;height:44px;width:96px;box-sizing:border-box}
 .tpage .tpill .tin{width:36px;height:100%;background:transparent;border:0;padding:0;font-size:20px;border-radius:0;line-height:1}
@@ -500,7 +500,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-269';
+const APP_V = '2026-12-17-270';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -703,7 +703,7 @@ function uiClick(force) {
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, a, [data-act], #rd-card'); if (!b) return;
   if (b.closest('#nav') || (b.closest('#top') && !b.closest('#hback'))) return;
-  if (b.closest('[data-act=rdGo], [data-act=exoRounds]')) return;
+  if (b.closest('[data-act=rdGo], [data-act=exoRounds], [data-act=rdCardGo]')) return;
   const running = (typeof RD !== 'undefined' && RD.run && (location.hash || '').startsWith('#/timer') && (b.closest('.rrun') || b.closest('#hback'))) || (typeof RT !== 'undefined' && RT.on && b.closest('#overlay')) || (typeof IC !== 'undefined' && IC.run && b.closest('[data-act=inlineChrono]'));
   if (running) setTimeout(uiClick, 0); }, true);
 let VOL = (() => { const v = LS.get('vol'); return v == null ? 100 : Math.max(0, Math.min(200, num(v))); })();
@@ -2851,6 +2851,7 @@ function tickRounds() {
   const cur = RD.phases[RD.idx];
   if (cur.k === 'wait') { if (isTimerView()) drawTimer(); drawMini(); return; }
   RD.rem = (RD.end - Date.now()) / 1000;
+  if (RD.cartes && RD.cards && RD.cards.length) { const c = RD.cards[RD.cards.length - 1]; if (c.st === 'go' && c.until != null && RD.rem <= c.until) { c.st = 'fait'; if (RD.rem > 0) bellStart(); if (isTimerView()) render(); } }
   if (TC.warn && RD.kind === 'rounds' && cur.k === 'work' && cur.d >= 20 && RD.rem > 0 && RD.rem <= 10 && RD.warned !== RD.idx) { RD.warned = RD.idx; clapWarn(); }
   if (RD.bip && cur.k === 'work' && RD.rem > 0) { if (RD.bipIdx !== RD.idx) { RD.bipIdx = RD.idx; RD.bipN = 0; }
     const el = cur.d - RD.rem, k = Math.floor(el / RD.bip); if (k > RD.bipN) { const at = k * RD.bip; if (at < cur.d - 0.5 && el - at < 2) bipWarn(); RD.bipN = k; } }
@@ -2931,7 +2932,7 @@ function cardNext() {
   const Q = C.pool.length > 1 ? C.pool.filter(n => n !== last) : C.pool, nom = Q[Math.floor(Math.random() * Q.length)];
   const e = libFind(nom) || {}, rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const q = e.type === 'temps' ? '40 s' : String(rnd(Math.min(C.rmin, C.rmax), Math.max(C.rmin, C.rmax)));
-  RD.cards.push({ nom, txt: q + ' · ' + nom + (e.gd ? ' · gauche et droite' : '') });
+  RD.cards.push({ nom, txt: q + ' · ' + nom + (e.gd ? ' · gauche et droite' : ''), sec: e.type === 'temps' ? 40 : 0, st: 'annonce' });
 }
 const cardTxt = c => c ? (typeof c === 'string' ? c : c.txt) : '';
 function rdExos() { if (RD.cartes && RD.cards) return RD.cards.map(cardTxt); const L = []; (RD.phases || []).forEach(p => { if (p.k !== 'work' || !p.ex) return; String(p.ex).split(' → ').forEach(n => { if (!L.includes(n)) L.push(n); }); }); return L; }
@@ -2948,7 +2949,7 @@ function vTimer() {
     const stopB = `<button class="btn danger rstop" data-act="rdStopAsk">Stop</button>`;
     const btns = RD.fin ? '<button class="btn big rmain" data-act="rdStop">Terminé</button>'
       : wait ? `<button class="btn big rmain" data-act="rdResume">C’est parti</button><div class="rsub">${stopB}</div>`
-      : RD.cartes && ph.cartes ? `<button class="btn big rmain" data-act="rdCard">Exo suivant</button><div class="rsub"><button class="btn ghost rpz" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button>${stopB}</div>`
+      : RD.cartes && ph.cartes ? `${(RD.cards && RD.cards.length && RD.cards[RD.cards.length - 1].st === 'annonce') ? '<button class="btn big rmain" data-act="rdCardGo">Démarrer</button>' : '<button class="btn big rmain" data-act="rdCard">Exo suivant</button>'}<div class="rsub"><button class="btn ghost rpz" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button>${stopB}</div>`
       : `<button class="btn big rmain ${RD.paused ? 'res' : ''}" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button><div class="rsub"><button class="btn ghost" data-act="rdSkip">Passer</button>${stopB}</div>`;
     return `<div class="rrun ${TFROM && !RD.fin ? 'hasback' : ''}">${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : ''}<div class="rcard ${RD.paused ? 'paused' : ''}" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>${btns}${RD.fin ? '' : `<div class="trw rvol">${rdExos().length > 1 || RD.cartes ? '<button class="chip rexo" data-act="rdList">Exercices</button>' : ''}<b>Volume</b><input type="range" class="volr" data-vol min="0" max="200" step="10" value="${VOL}" style="--p:${VOL / 2}%"><span class="volv" id="volv">${VOL} %</span></div>`}</div>`;
   }
@@ -3216,7 +3217,8 @@ function drawTimer() {
   $('#rd-t').style.fontSize = ''; $('#rd-t').style.letterSpacing = '';
   const warn = ph.k === 'work' && RD.kind === 'rounds' && TC.warn && ph.d >= 20 && rem <= 10;
   c.className = 'rcard ' + (warn ? 'warn' : ph.k) + (RD.paused ? ' paused' : '') + (ph.cartes ? ' cartes' : '');
-  if (ph.cartes && RD.cards) { const n = RD.cards.length; $('#rd-p').textContent = ph.k === 'prep' ? 'Préparation' : 'Carte ' + n; $('#rd-t').textContent = fmtTime(Math.ceil(Math.max(0, rem))); $('#rd-b').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / ph.d))) + '%'; $('#rd-n').textContent = cardTxt(RD.cards[n - 1]); return; }
+  if (ph.cartes && RD.cards) { const n = RD.cards.length, cc = RD.cards[n - 1] || {}; $('#rd-p').textContent = ph.k === 'prep' ? 'Préparation' : cc.st === 'annonce' ? 'En place' : 'Carte ' + n;
+    if (ph.k === 'work' && cc.sec && cc.until != null) { $('#rd-t').textContent = fmtTime(Math.ceil(Math.max(0, rem))); $('#rd-b').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / ph.d))) + '%'; $('#rd-n').textContent = (cc.st === 'fait' ? 'Fait' : fmtTime(Math.ceil(Math.max(0, rem - cc.until)))) + ' · ' + cc.nom; return; } $('#rd-t').textContent = fmtTime(Math.ceil(Math.max(0, rem))); $('#rd-b').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / ph.d))) + '%'; $('#rd-n').textContent = cardTxt(RD.cards[n - 1]); return; }
   $('#rd-p').textContent = (ph.ex ? ph.ex + ' · ' : '') + phaseName(ph);
   $('#rd-t').textContent = fmtTime(Math.ceil(Math.max(0, rem)));
   $('#rd-b').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / ph.d))) + '%';
@@ -3946,7 +3948,9 @@ const ACT = {
   roueDur: el => { TC.b_dur = num(el.dataset.v); baltCalc('b_w'); roueGen(true); saveTC(); roueRemember(); render(); },
   rouePre: el => { TC.rw_cw = num(el.dataset.w); TC.rw_cr = num(el.dataset.r); circCalc('rw_cw'); roueGen(true); saveTC(); roueRemember(); render(); },
   roueKDur: el => { TC.ca_dur = num(el.dataset.v); saveTC(); roueRemember(); render(); },
-  rdCard: () => { if (!RD.run || !RD.cartes) return; cardNext(); haptic(); drawTimer(); },
+  rdCard: () => { if (!RD.run || !RD.cartes) return; cardNext(); haptic(); render(); },
+  rdCardGo: () => { if (!RD.run || !RD.cartes || !RD.cards || !RD.cards.length) return; const c = RD.cards[RD.cards.length - 1]; if (c.st !== 'annonce') return;
+    c.st = 'go'; if (c.sec) { const r = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000; c.until = r - c.sec; } bellStart(); haptic(); render(); },
   roueCDur: el => { TC.rw_dur = num(el.dataset.v); circCalc('rw_dur'); roueGen(true); saveTC(); roueRemember(); render(); },
   propOpen: el => { const p = (biblio().propositions || []).find(x => x.id === el.dataset.id); if (p) libExoForm(null, null, p); },
   roueForm: el => roueForm(el && el.dataset ? el.dataset.id : null),

@@ -43,6 +43,7 @@ a{color:inherit}
 .pfn{font-size:17px;font-weight:800;line-height:1.2}.pfs{font-size:14px;color:var(--mute);margin-top:4px}
 .pfv{font-size:30px;font-weight:900;letter-spacing:-.5px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}.pfc.on .pfv{color:var(--acc)}
 .pfv i{font-style:normal;font-size:14px;font-weight:700;margin-left:4px;color:var(--mute)}
+.card.exo.skipped>*{opacity:.45}.card.exo.skipped .title{text-decoration:line-through}
 .swaprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}.swaprow .chip{margin:0}
 .demo-band{background:#2b260c;color:#ffe27a;font-size:12px;text-align:center;padding:6px 12px;border-bottom:1px solid #4d4415}
 
@@ -502,7 +503,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-284';
+const APP_V = '2026-12-17-285';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1222,7 +1223,9 @@ function optSel(s) {
 function visX(s) { const v = optSel(s); return v ? s.exercices.filter(x => !optName(x) || optName(x) === v) : (s ? s.exercices : []); }
 function optBar(s) { const O = optsOf(s.exercices); if (O.length < 2) return ''; const v = optSel(s);
   return `<div class="seg">${O.map(o => `<button class="${o === v ? 'on' : ''}" data-act="optPick" data-s="${esc(s.id)}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`; }
-function progOf(s, done) { const O = optsOf(s.exercices), cnt = L => ({ n: L.length, d: L.filter(x => done.has(x.id)).length });
+// exercice marqué « Pas fait » par l'élève (blessure…) : compte comme fait pour valider la séance, sans perf
+const skipX = (s, x) => !!(x && (pvGet(s.id, x.id) || {}).skip);
+function progOf(s, done) { const O = optsOf(s.exercices), cnt = L => ({ n: L.length, d: L.filter(x => done.has(x.id) || skipX(s, x)).length });
   if (O.length < 2) return cnt(s.exercices);
   const v = optSel(s), all = O.map(o => cnt(s.exercices.filter(x => !optName(x) || optName(x) === o)));
   return all.reduce((b, p, i) => p.d / (p.n || 1) > b.d / (b.n || 1) ? p : b, all[O.indexOf(v)]); }
@@ -1435,7 +1438,7 @@ function altChoice(s, x) {
 function swapBtn(s, x0, locked) {
   if (!s || !x0) return '';
   const cur = altChoice(s, x0), sw = keyOf(cur) !== keyOf(x0.nom) && !altsOf(x0).some(n => keyOf(n) === keyOf(cur));
-  return `<div class="swaprow">${sw ? `<span class="altline" style="margin:0">À la place de ${esc(x0.nom)}</span>` : ''}<button class="chip" data-act="${locked ? 'swapLocked' : 'swapExo'}" data-s="${esc(s.id)}" data-e="${esc(x0.id)}"${locked ? ' style="opacity:.45"' : ''}>${sw ? 'Revenir à ' + esc(x0.nom) : 'Changer d’exercice'}</button></div>`;
+  return `<div class="swaprow">${sw ? `<span class="altline" style="margin:0">À la place de ${esc(x0.nom)}</span>` : ''}<button class="chip" data-act="${locked ? 'swapLocked' : 'swapExo'}" data-s="${esc(s.id)}" data-e="${esc(x0.id)}"${locked ? ' style="opacity:.45"' : ''}>${sw ? 'Revenir à ' + esc(x0.nom) : 'Changer d’exercice'}</button><button class="chip ${skipX(s, x0) ? 'on' : ''}" data-act="exoSkip" data-s="${esc(s.id)}" data-e="${esc(x0.id)}">Pas fait</button></div>`;
 }
 function effX(s, x) {
   if (!x || !s) return x; const nm = altChoice(s, x); const e = keyOf(nm) === keyOf(x.nom) ? x : altItem(x, altCfg(x, nm));
@@ -2094,8 +2097,9 @@ function vSeance(id) {
     const t = targetLabel(x);
     if (ed) return `<div class="card exo jig" data-i="${i}" data-act="exForm">${xdel('exDelQ', `data-i="${i}"`)}
       <div class="num">${i + 1}</div><div class="body"><div class="title">${esc(x.nom)}</div>${targetHTML(x)}</div>${s.libre ? '' : '<div class="grip" aria-label="Déplacer">≡</div>'}</div>`;
-    const card = `<a class="card exo ${done ? 'done' : ''}" ${can ? `data-lpe="exForm" data-i="${i}"` : ''} href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}">
-      <div class="num">${done ? '✓' : i + 1}</div>
+    const sk = !done && skipX(s, x);
+    const card = `<a class="card exo ${done ? 'done' : ''} ${sk ? 'skipped' : ''}" ${can ? `data-lpe="exForm" data-i="${i}"` : ''} href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}">
+      <div class="num">${done ? '✓' : sk ? '–' : i + 1}</div>
       <div class="body"><div class="title" style="margin:0">${esc(effX(s, x).nom)}</div></div>
       <div class="chev">›</div></a>`;
     return can ? swipe(card, 'exSwipe', `data-i="${i}"`) : card;
@@ -2103,7 +2107,7 @@ function vSeance(id) {
   const vis = new Set(visX(s)), V = s.exercices.filter(x => vis.has(x));
   const cards = ed ? cardA.join('') : groupItems(s.exercices).filter(g => vis.has(g.c ? g.items[0].x : g.x)).map((g, k) => {
     if (!g.c) return cardA[g.i].replace(/<div class="num">(\d+)<\/div>/, '<div class="num">' + (k + 1) + '</div>');
-    const cdone = g.items.every(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id));
+    const cdone = g.items.every(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id) || skipX(s, it.x));
     return `<a class="card exo ${cdone ? 'done' : ''}" href="#/circ/${encodeURIComponent(s.id)}/${encodeURIComponent(g.c.id)}"><div class="num">${cdone ? '✓' : k + 1}</div><div class="body"><div class="title" style="margin:0">${g.items.map(it => esc(effX(s, it.x).nom)).join(' · ')}</div></div><div class="chev">›</div></a>`;
   }).join('');
   const target = next || s.exercices[0];
@@ -2122,7 +2126,7 @@ function vSeance(id) {
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
     ${runS(s) && V.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
-    ${s.exercices.length && !ed && (own || isIn) ? (() => { const allDone = V.every(x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id));
+    ${s.exercices.length && !ed && (own || isIn) ? (() => { const allDone = V.every(x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id) || skipX(s, x));
       return `<button class="btn big ${allDone ? 'ghost' : 'ok'}" data-act="seanceVal" data-s="${esc(s.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`; })() : ''}
     ${target && !s.libre && !ed ? (isIn ? ''
       : `<button class="btn big ok" data-act="joinSeance" data-id="${esc(s.id)}" data-go="#/seance/${encodeURIComponent(s.id)}">Rejoindre la séance</button>`) : ''}
@@ -3923,9 +3927,11 @@ const ACT = {
     LS.set('data', S.data); sendOut('retirerParticipant', { seance_id: sid, email: em }, 'p:' + sid + ':' + em); haptic(); render(); if (PARTDRAW) PARTDRAW(); },
   histDel: async el => { if (!(await ask('Supprimer tes perfs de ' + el.dataset.n + ' pour cette séance ?', 'Supprimer'))) return; exoResult({ id: el.dataset.sid }, { id: el.dataset.eid }, null); render(); },
   // valide d'un coup tous les exercices de la séance qui ne le sont pas encore, avec les valeurs prévues
+  exoSkip: el => { const s = findSeance(el.dataset.s), x = s && s.exercices.find(e => e.id === el.dataset.e); if (!x) return;
+    const on = !skipX(s, x); pvSet(s.id, x.id, { skip: on }); if (on && allResults().some(r => r.seance_id === s.id && r.exercice_id === x.id)) exoResult(s, x, null); haptic(); render(); },
   seanceVal: async el => { const s = findSeance(el.dataset.s); if (!s) return;
-    const R = allResults(), has = x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id), V = visX(s);
-    if (V.every(has)) { if (!(await ask('Annuler la validation de toute la séance ?', 'Annuler la validation'))) return; V.forEach(x => exoResult(s, x, null)); toast('Validation annulée'); render(); return; }
+    const R = allResults(), has = x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id) || skipX(s, x), V = visX(s);
+    if (V.every(has)) { if (!(await ask('Annuler la validation de toute la séance ?', 'Annuler la validation'))) return; V.forEach(x => { exoResult(s, x, null); pvSet(s.id, x.id, { skip: false }); }); toast('Validation annulée'); render(); return; }
     const miss = [], todo = [];
     groupItems(V).forEach(g => (g.c ? g.items.map(it => it.x) : [g.x]).forEach(x0 => { if (!x0 || has(x0)) return; const x = effX(s, x0), v = todayScore(s, x, g.c);
       if (v) todo.push([x, v]); else miss.push([x, g.c]); }));
@@ -3934,10 +3940,10 @@ const ACT = {
     if (miss.length) { toast('Ouvre ' + miss.join(', ') + ' pour noter tes perfs', 3500); render(); return; }
     toast('Séance validée'); render(); },
   circVal: el => { const s = findSeance(el.dataset.s); if (!s) return; const g = groupItems(s.exercices).find(g => g.c && g.c.id === el.dataset.g); if (!g) return;
-    const R = allResults(), has = x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id);
-    if (g.items.every(it => has(it.x))) { g.items.forEach(it => exoResult(s, it.x, null)); toast('Validation annulée'); render(); return; }
+    const R = allResults(), has = x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id) || skipX(s, x);
+    if (g.items.every(it => has(it.x))) { g.items.forEach(it => { exoResult(s, it.x, null); pvSet(s.id, it.x.id, { skip: false }); }); toast('Validation annulée'); render(); return; }
     const miss = [], todo = [];
-    g.items.forEach(it => { const x = effX(s, it.x); if (has(x)) return; const v = todayScore(s, x, g.c); if (v) todo.push([x, v]); else miss.push([x, g.c]); });
+    g.items.forEach(it => { const x = effX(s, it.x); if (has(x) || skipX(s, it.x)) return; const v = todayScore(s, x, g.c); if (v) todo.push([x, v]); else miss.push([x, g.c]); });
     if (miss.length) return askPerfs(s, miss, () => ACT.circVal(el));
     todo.forEach(([x, v]) => exoResult(s, x, v));
     toast('Circuit validé'); location.hash = '#/seance/' + encodeURIComponent(s.id); },

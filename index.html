@@ -115,7 +115,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .crow b{flex:1}
 .homeseg{margin:6px 0 4px}.homeseg a{font-size:14px}
 .scard{padding:14px 18px;margin-bottom:8px}
-.lpill .chip{margin-left:auto;min-width:96px;padding:7px 10px;text-align:center}.fpill.lpill .tfield{margin-left:0}#lestbox label{display:flex;align-items:center;justify-content:space-between}#lestbox label .chip{width:auto;height:auto;min-width:104px;font-size:14px;font-weight:700;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-transform:none;letter-spacing:0}#lestbox label .chip.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}#lestbox.sl .ctl{visibility:hidden}
+.lpill .chip{margin-left:auto;min-width:96px;padding:7px 10px;text-align:center}.fpill.lpill .tfield{margin-left:0}#lestbox label{display:flex;align-items:center;justify-content:space-between;height:18px;overflow:visible}#lestbox label .chip{width:auto;height:auto;min-width:104px;font-size:14px;font-weight:700;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-transform:none;letter-spacing:0}#lestbox label .chip.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}#lestbox.sl .ctl{visibility:hidden}
 .lastperf{display:flex;align-items:baseline;gap:8px;margin:0 2px 10px;font-size:15px;color:var(--mute)}.lastperf b{color:var(--txt);font-weight:800}.lastperf span{margin-left:auto;font-size:13px;display:inline-block}.lastperf span::first-letter{text-transform:uppercase}.scard .title{font-size:17px}
 .navrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
 .navt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);color:var(--mute);font-weight:700;font-size:14px;line-height:1.25;text-decoration:none;background:transparent}
@@ -503,7 +503,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-289';
+const APP_V = '2026-12-17-290';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2585,7 +2585,7 @@ function vExo(sid, eid) {
 
   let inputs;
   if (x.type === 'charge') inputs = stepper('Poids', 'poids', W.poids, 'kg', 2.5) + `<div class="plates" id="plates">${plates(x, W.poids) ? '= ' + plates(x, W.poids) : ''}</div>` + stepper('Répétitions', 'reps', W.reps, 'reps', 1);
-  else if (x.type === 'reps') inputs = stepper('Répétitions', 'reps', W.reps, 'reps', 1) + (lestable(x) ? (() => { const sl = !!(pvGet(s.id, x.id) || {}).sl; return stepper('Lest', 'poids', W.poids, 'kg', 2.5, true).replace('<div class="stepper small', `<div id="lestbox" class="lestbox ${sl ? 'sl' : ''} stepper small`).replace('<label>Lest</label>', `<label>Lest<button class="chip ${sl ? '' : 'on'}" data-act="sansLest" id="sansl">${sl ? 'Sans lest' : 'Avec lest'}</button></label>`); })() : stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5, true));
+  else if (x.type === 'reps') inputs = (lestable(x) ? (() => { const sl = !!(pvGet(s.id, x.id) || {}).sl; return stepper('Lest', 'poids', W.poids, 'kg', 2.5).replace('<div class="stepper ', `<div id="lestbox" class="lestbox ${sl ? 'sl' : ''} stepper `).replace('<label>Lest</label>', `<label>Lest<button class="chip ${sl ? '' : 'on'}" data-act="sansLest" id="sansl">${sl ? 'Sans lest' : 'Avec lest'}</button></label>`); })() : stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5)) + '<div class="plates"></div>' + stepper('Répétitions', 'reps', W.reps, 'reps', 1);
   else if (circOf(x)) inputs = stepper('Durée', 'duree', W.duree, 's', 5, true);
   else inputs = `<div class="chronobox"><div class="h" id="ic-h">${num(x.reps) ? 'Objectif ' + fmtTime(num(x.reps)) : 'Chrono'}</div><div class="t" id="ic-t">${fmtTime(IC.run ? IC.el : 0)}</div>
       <button class="btn ${IC.run ? 'ghost' : ''}" data-act="inlineChrono" id="ic-b">${IC.run ? 'Stop' : 'Lancer le chrono'}</button>

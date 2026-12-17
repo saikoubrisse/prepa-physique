@@ -499,7 +499,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-264';
+const APP_V = '2026-12-17-265';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -651,6 +651,7 @@ function unlockAudio(g) {
     if (AUDRUN) keepAudio(true);
   } catch (e) {}
 }
+document.addEventListener('beforeinput', e => { if (/^history(Undo|Redo)$/.test(e.inputType || '')) e.preventDefault(); }, true);
 ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, () => unlockAudio(true), { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') AUDSTALE = true; if (document.visibilityState === 'visible') { if (AUDSTALE) AUDBACK = true; if (AC && AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} } if (AUDRUN) keepAudio(true); } });
 try { if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { AUDSTALE = true; AUDBACK = true; }); } catch (e) {}
@@ -1809,7 +1810,7 @@ const tcTotalTxt = () => tcInf() ? ['Durée totale', '∞'] : TC.kind === 'circu
 const tcTotal = () => { if (TC.kind === 'roue') return roueChanged(); const t = $('#tc-total'); if (t) t.textContent = tcTotalTxt()[1]; };
 const needAwake = () => timerRunning() || RT.on || (location.hash || '').startsWith('#/exo/');
 
-document.addEventListener('change', ev => { const t = ev.target; if (!t.hasAttribute || !t.hasAttribute('data-vol')) return; LS.set('vol', VOL); if (RD.run) return; try { unlockAudio(true); } catch (e) {} setTimeout(() => bellStart(), 60); });
+document.addEventListener('change', ev => { const t = ev.target; if (!t.hasAttribute || !t.hasAttribute('data-vol')) return; LS.set('vol', VOL); try { t.blur(); } catch (e) {} if (RD.run) return; try { unlockAudio(true); } catch (e) {} setTimeout(() => bellStart(), 60); });
 const SCROLLS = {}; let lastHash = location.hash;
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#nav a, a.back, #hback'); if (a && a.getAttribute('href') === location.hash) window.scrollTo(0, 0); }, true);
 window.addEventListener('hashchange', () => {
@@ -2808,6 +2809,7 @@ const isTimerView = () => (location.hash || '').startsWith('#/timer');
 let TFROM = '';
 let TC_LAST = null;
 function startRounds(cfg, link, stay, hint) {
+  try { const ae = document.activeElement; if (ae && ae !== document.body && ae.blur) ae.blur(); } catch (e) {}
   freshAudio(); TFROM = isTimerView() ? '' : (location.hash || '');
   const bipI = !cfg && TC.kind === 'rounds' && TC.bipOn ? Math.max(5, num(TC.bipSec)) : 0;
   if (!cfg) TC_LAST = cfg = TC.kind === 'cycle' ? { kind: 'cycle', work: TC.cycle, rest: 0, rounds: TC.inf_cycle ? 0 : TC.cycles, prep: TC.prep, prepSec: TC.prepSec } : Object.assign({ kind: 'rounds' }, TC, { rounds: TC.inf_rounds ? 0 : TC.rounds });

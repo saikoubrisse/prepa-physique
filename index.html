@@ -345,7 +345,7 @@ a.card.exo,div.card.exo{padding:14px 18px;gap:12px}
 .phase.work{color:var(--ok)}.phase.rest{color:var(--blue)}.phase.prep{color:var(--gold)}.phase.fin{color:var(--acc)}
 .tcard{border-radius:22px;padding:22px 16px;transition:background .3s}
 .tcard.work{background:#0d2a1a;border-color:#1d5a37}.tcard.rest{background:#0e1d33;border-color:#1f3e66}.tcard.prep{background:#2a240c;border-color:#5a4b16}
-.rrun{display:flex;flex-direction:column;gap:12px;min-height:calc(100dvh - var(--st) - var(--sb) - 210px)}
+.rrun{display:flex;flex-direction:column;gap:12px;min-height:calc(100dvh - var(--st) - var(--sb) - 266px)}
 .rrun .back{margin:0}
 .rrun .rcard{flex:1;display:flex;flex-direction:column;justify-content:center;cursor:pointer;-webkit-user-select:none;user-select:none;padding:22px 14px}
 .rrun .rtime{font-size:min(34vw,168px);letter-spacing:-4px;margin:10px 0 18px}
@@ -364,6 +364,8 @@ a.card.exo,div.card.exo{padding:14px 18px;gap:12px}
 .rrun .btn{margin:0}
 svg.ico{display:block;margin:0 auto;height:1.2em;width:1.2em}
 .rmain svg.ico{height:1.45em;width:1.45em;margin:-0.1em auto}
+@media (max-height:700px){.rrun .rtime{font-size:min(26vw,96px);margin:4px 0 8px}.rrun .rcard{padding:6px 14px}.rrun .rnext{margin-top:6px}.rrun .rmain{padding:16px 20px}.rrun .rsub .btn{padding:18px 14px}}
+.rrun .rvol{display:flex;align-items:center;min-height:44px;padding:0 4px;color:var(--mute);border:0}.rvol b{font-size:15px}
 .btn.big.rmain{padding:28px 20px;font-size:26px;border-radius:20px}
 .rsub{display:flex;gap:10px}.rsub .btn{flex:1;padding:24px 14px;font-size:21px;border-radius:20px}
 .rsub .btn.ghost{border:1px solid transparent}
@@ -496,7 +498,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-256';
+const APP_V = '2026-12-17-257';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1802,7 +1804,7 @@ const tcTotalTxt = () => tcInf() ? ['Durée totale', '∞'] : TC.kind === 'circu
 const tcTotal = () => { if (TC.kind === 'roue') return roueChanged(); const t = $('#tc-total'); if (t) t.textContent = tcTotalTxt()[1]; };
 const needAwake = () => timerRunning() || RT.on || (location.hash || '').startsWith('#/exo/');
 
-document.addEventListener('change', ev => { const t = ev.target; if (!t.hasAttribute || !t.hasAttribute('data-vol')) return; LS.set('vol', VOL); try { unlockAudio(true); } catch (e) {} setTimeout(() => bellStart(), 60); });
+document.addEventListener('change', ev => { const t = ev.target; if (!t.hasAttribute || !t.hasAttribute('data-vol')) return; LS.set('vol', VOL); if (RD.run) return; try { unlockAudio(true); } catch (e) {} setTimeout(() => bellStart(), 60); });
 const SCROLLS = {}; let lastHash = location.hash;
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#nav a, a.back, #hback'); if (a && a.getAttribute('href') === location.hash) window.scrollTo(0, 0); }, true);
 window.addEventListener('hashchange', () => {
@@ -2909,7 +2911,7 @@ function vTimer() {
     const btns = RD.fin ? '<button class="btn big rmain" data-act="rdStop">Terminé</button>'
       : wait ? `<button class="btn big rmain" data-act="rdResume">C’est parti</button><div class="rsub">${stopB}</div>`
       : `<button class="btn big rmain ${RD.paused ? 'res' : ''}" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button><div class="rsub"><button class="btn ghost" data-act="rdSkip">Passer</button>${stopB}</div>`;
-    return `<div class="rrun ${TFROM && !RD.fin ? 'hasback' : ''}">${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : ''}<div class="rcard ${RD.paused ? 'paused' : ''}" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>${btns}</div>`;
+    return `<div class="rrun ${TFROM && !RD.fin ? 'hasback' : ''}">${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : ''}<div class="rcard ${RD.paused ? 'paused' : ''}" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>${btns}${RD.fin ? '' : `<div class="trw rvol"><b>Volume</b><input type="range" class="volr" data-vol min="0" max="200" step="10" value="${VOL}"><span class="volv" id="volv">${VOL} %</span></div>`}</div>`;
   }
   const chips = TC.presets.map((p, i) => EDIT === 'presets'
     ? `<button class="chip jig" data-act="presetForm" data-i="${i}">${xdel('presetDel', `data-i="${i}"`)}${esc(p.n)}</button>`

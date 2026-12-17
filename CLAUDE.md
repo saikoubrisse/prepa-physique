@@ -52,7 +52,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 
 **Son (condition absolue)**
 - Le son du timer doit marcher à chaque fois, sinon l'appli est inutilisable.
-- Volume des sons réglable dans le Timer (ligne « Volume », 0 à 200 %, gardé d'une fois sur l'autre) : il s'applique aux dings, aux 3 dings et au claquoir partout ; au-dessus de 100 % le son passe par un limiteur.
+- Volume des sons réglable dans le Timer et sur l'écran du chrono pendant un timer (ligne « Volume », 0 à 200 %, gardé d'une fois sur l'autre) : il s'applique aux dings, aux 3 dings et au claquoir partout ; au-dessus de 100 % le son passe par un limiteur.
 - Il met de la musique (iPhone, enceinte Bluetooth, écouteurs) : les sons se mélangent sans la couper. `navigator.audioSession.type = 'ambient'` ; ne jamais passer en `'playback'` (ça coupe sa musique). Son coupé en mode silencieux : accepté.
 - Robustesse en place : AudioContext recréé à chaque Démarrer et après arrière-plan, verrouillage ou changement de sortie audio (`freshAudio`, `AUDSTALE`), oscillateur inaudible pendant un timer, repli sur `<audio>` (`SEL` / `playEl`).
 - Bip de bouton (sinus ~4096 Hz) seulement sur les boutons pendant qu'un timer tourne, pas ailleurs. Jamais sur Démarrer : appuyer sur Démarrer ne fait entendre que le ding, sur toutes les pages.

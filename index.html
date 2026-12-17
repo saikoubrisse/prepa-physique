@@ -349,7 +349,7 @@ a.card.exo,div.card.exo{padding:14px 18px;gap:12px}
 .rrun{display:flex;flex-direction:column;gap:12px;min-height:calc(100dvh - var(--st) - var(--sb) - 266px)}
 .rrun .back{margin:0}
 .rrun .rcard{flex:1;display:flex;flex-direction:column;justify-content:center;cursor:pointer;-webkit-user-select:none;user-select:none;padding:22px 14px}
-.rrun .rtime{font-size:min(34vw,168px);letter-spacing:-4px;margin:10px 0 18px}
+.rrun .rtime{font-size:min(34vw,168px);letter-spacing:-4px;margin:10px 0 18px}.rrun .rtime.long{font-size:min(26vw,128px);letter-spacing:-3px}
 .rrun .rphase{font-size:24px}
 .rrun .rnext{font-size:15px;min-height:20px;margin-top:14px}
 .rcard.paused .rtime{opacity:.45}
@@ -365,7 +365,7 @@ a.card.exo,div.card.exo{padding:14px 18px;gap:12px}
 .rrun .btn{margin:0}
 svg.ico{display:block;margin:0 auto;height:1.2em;width:1.2em}
 .rmain svg.ico{height:1.45em;width:1.45em;margin:-0.1em auto}
-@media (max-height:700px){.rrun .rtime{font-size:min(26vw,96px);margin:4px 0 8px}.rrun .rcard{padding:6px 14px}.rrun .rnext{margin-top:6px}.rrun .rmain{padding:16px 20px}.rrun .rsub .btn{padding:18px 14px}}
+@media (max-height:700px){.rrun .rtime{font-size:min(26vw,96px);margin:4px 0 8px}.rrun .rtime.long{font-size:min(21vw,80px)}.rrun .rcard.cartes .rnext{font-size:22px;min-height:54px}.rrun .rcard{padding:6px 14px}.rrun .rnext{margin-top:6px}.rrun .rmain{padding:16px 20px}.rrun .rsub .btn{padding:18px 14px}}
 .rexo{flex:none;margin:0}.rexrow{cursor:default;display:flex;align-items:center;gap:12px}.rexrow .rexn{min-width:22px;color:var(--mute);font-weight:800}.rexrow.on{border-color:var(--acc);background:#221e0b}.rexrow.on .rexn{color:var(--acc)}
 .rrun .rvol{display:flex;align-items:center;min-height:64px;padding:0 4px;color:var(--mute);border:0}.rvol b{font-size:17px;flex:none}.rvol .volr{flex:1 1 auto}.rrun .rvol .volr{margin:0 14px}.rrun .rvol .volv{font-size:17px}
 .btn.big.rmain{padding:28px 20px;font-size:26px;border-radius:20px}
@@ -500,7 +500,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-272';
+const APP_V = '2026-12-17-273';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3209,7 +3209,8 @@ function roueForm(id) {
     },
     onDelete: isNew ? null : () => { saveUI({ roue: L.filter(a => a !== x) }); render(); }, delLabel: 'Supprimer l’activité' });
 }
-function drawTimer() {
+function drawTimer() { drawTimer0(); const e = $('#rd-t'); if (e) e.classList.toggle('long', e.textContent.length >= 5); }
+function drawTimer0() {
   const c = $('#rd-card'); if (!c) return;
   { const p0 = RD.phases[RD.idx] || {}, ann = RD.cartes && RD.cards && RD.cards.length && RD.cards[RD.cards.length - 1].st === 'annonce'; if (RD.fin) delete c.dataset.act; else c.dataset.act = p0.k === 'wait' ? 'rdResume' : ann ? 'rdCardGo' : 'rdPause'; }
   if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.cartes && RD.cards ? RD.cards.length + ' carte' + (RD.cards.length > 1 ? 's' : '') : RD.kind === 'circuit' ? 'Circuit terminé' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : RD.boxe ? ' round' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' || RD.boxe ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : ''); return; }

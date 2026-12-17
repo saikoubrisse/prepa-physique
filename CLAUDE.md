@@ -19,6 +19,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 **Gérer tout depuis l'appli, sans repasser par Claude.** Chaque donnée, type, étiquette, catégorie, sous-catégorie, activité doit pouvoir être ajoutée, renommée, modifiée et supprimée dans l'appli :
 - appui long = vibration + menu Renommer / Modifier / Supprimer ;
 - glisser vers la gauche = supprimer, partout où c'est possible.
+- page Réglages : appui long puis glisser = changer l'ordre des lignes (appui long sans bouger = Renommer).
 
 **Interface**
 - Toujours clean et homogène, à chaque modif : la page Séances est le modèle. Toutes les listes utilisent la même carte compacte (54 px, écart 8 px, titre 17 px), les titres de groupe sont en petit gris (comme « Aujourd'hui »), un seul niveau de titre, pas de gros blocs ni de lignes d'info inutiles. Garder le gros bouton Retour (demandé par lui).

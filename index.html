@@ -500,7 +500,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-276';
+const APP_V = '2026-12-17-277';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3553,13 +3553,33 @@ function saveUI(patch) {
   if (isCoach()) saveBiblio('ui');
 }
 const lbl = k => (uiCfg().labels || {})[k] || LBL_DEF[k] || k;
+// Réglages : appui long puis glisser = changer l'ordre ; appui long sans bouger = Renommer
+const RG_G1 = ['exercices', 'modeles', 'categories', 'eleves'], RG_G2 = ['export', 'import'];
+const rgOrd = (def, key) => { const o = (uiCfg()[key] || []).filter(k => def.includes(k)); return o.concat(def.filter(k => !o.includes(k))); };
+let RG = null;
+function rgMove(y) {
+  if (!RG) return; const it = RG.el;
+  const sib = d => { const x = d < 0 ? it.previousElementSibling : it.nextElementSibling; return x && x.dataset.k ? x : null; };
+  let dy = y - RG.y; const nx = sib(1), pv = sib(-1);
+  if (nx && dy > nx.offsetHeight / 2) { const b = it.offsetTop; RG.list.insertBefore(nx, it); RG.y += it.offsetTop - b; RG.moved = true; haptic(); }
+  else if (pv && dy < -pv.offsetHeight / 2) { const b = it.offsetTop; RG.list.insertBefore(it, pv); RG.y += it.offsetTop - b; RG.moved = true; haptic(); }
+  it.style.transform = `translateY(${y - RG.y}px) scale(1.02)`;
+}
+function rgEnd() {
+  if (!RG) return; const { el, list, moved, key } = RG; RG = null;
+  el.classList.remove('dragging'); el.style.transform = ''; suppressClick = Date.now() + 400;
+  if (moved) { saveUI({ [key]: [...list.children].map(x => x.dataset.k).filter(Boolean) }); render(); } else ACT.lblEdit(el);
+}
+document.addEventListener('pointermove', e => { if (RG) rgMove(e.clientY); });
+document.addEventListener('touchmove', e => { if (RG) { if (e.cancelable) e.preventDefault(); rgMove(e.touches[0].clientY); } }, { passive: false });
+document.addEventListener('pointerup', rgEnd); document.addEventListener('touchend', rgEnd); document.addEventListener('touchcancel', rgEnd);
 function vReglages() {
-  const row = (href, k) => `<a class="card scard rerow" href="${href}" data-lpe="lblEdit" data-k="${k}"><span class="title grow">${esc(lbl(k))}</span><div class="chev">›</div></a>`;
-  const brow = (act, k) => `<button class="card scard rerow" data-act="${act}" data-lpe="lblEdit" data-k="${k}"><span class="title grow">${esc(lbl(k))}</span><div class="chev">›</div></button>`;
+  const row = (href, k) => `<a class="card scard rerow" href="${href}" draggable="false" data-lpe="rgLP" data-k="${k}"><span class="title grow">${esc(lbl(k))}</span><div class="chev">›</div></a>`;
+  const brow = (act, k) => `<button class="card scard rerow" data-act="${act}" data-lpe="rgLP" data-k="${k}"><span class="title grow">${esc(lbl(k))}</span><div class="chev">›</div></button>`;
   return `
-    ${row('#/reglages/modeles', 'modeles')}${row('#/reglages/exercices', 'exercices').replace('<div class="chev">', (biblio().propositions || []).length ? `<span class="badge" style="margin-right:6px">${(biblio().propositions || []).length} à valider</span><div class="chev">` : '<div class="chev">')}${row('#/reglages/categories', 'categories')}${row('#/eleves', 'eleves')}
+    <div class="rglist" data-key="rgOrder" style="display:contents">${rgOrd(RG_G1, 'rgOrder').map(k => k === 'exercices' ? row('#/reglages/exercices', 'exercices').replace('<div class="chev">', (biblio().propositions || []).length ? `<span class="badge" style="margin-right:6px">${(biblio().propositions || []).length} à valider</span><div class="chev">` : '<div class="chev">') : row(k === 'eleves' ? '#/eleves' : '#/reglages/' + k, k)).join('')}</div>
     <div class="dayhead" data-lpe="lblEdit" data-k="sauvegarde" style="margin-top:18px">${esc(lbl('sauvegarde'))}</div>
-    ${brow('expData', 'export')}${brow('impData', 'import')}`;
+    <div class="rglist" data-key="rgOrder2" style="display:contents">${rgOrd(RG_G2, 'rgOrder2').map(k => brow(k === 'export' ? 'expData' : 'impData', k)).join('')}</div>`;
 }
 function exportText() {
   const b = biblio();
@@ -4055,6 +4075,7 @@ const ACT = {
   clKey: el => { LS.set('clKey', el.dataset.k); haptic(); render(); },
   rdList: () => { haptic(); openRdList(); },
   clSum: el => { haptic(); openClSum(+el.dataset.i); },
+  rgLP: el => { if (!isCoach()) return; const list = el.parentElement; RG = { el, list, key: list.dataset.key, y: LPZ.y, moved: false }; el.classList.add('dragging'); },
   lblEdit: el => { if (!isCoach()) return; const k = el.dataset.k2 || el.dataset.k; haptic();
     openForm({ title: 'Renommer', vals: { nom: lbl(k) }, fields: [{ k: 'nom', type: 'text', label: 'Nom', autofocus: true }],
       onSave: v => { const L = Object.assign({}, uiCfg().labels); const n = String(v.nom || '').trim(); if (n && n !== LBL_DEF[k]) L[k] = n; else delete L[k]; saveUI({ labels: L }); render(); },

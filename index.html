@@ -43,7 +43,7 @@ a{color:inherit}
 .pfn{font-size:17px;font-weight:800;line-height:1.2}.pfs{font-size:14px;color:var(--mute);margin-top:4px}
 .pfv{font-size:30px;font-weight:900;letter-spacing:-.5px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}.pfc.on .pfv{color:var(--acc)}
 .pfv i{font-style:normal;font-size:14px;font-weight:700;margin-left:4px;color:var(--mute)}
-.card.exo.skipped>*:not(.xskip){opacity:.45}.xskip{width:30px;height:30px;margin:-6px -4px -6px 0;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--mute);font-size:14px;font-weight:900;line-height:1;display:grid;place-items:center;flex:none;padding:0;cursor:pointer}.xskip.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.card.exo.skipped .title{text-decoration:line-through}
+.card.exo.skipped>*:not(.xskip){opacity:.45}.xskip{width:30px;height:30px;margin:-6px -4px -6px 0;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--mute);font-size:14px;font-weight:900;line-height:1;display:grid;place-items:center;flex:none;padding:0;cursor:pointer}.h1x{display:flex;align-items:center;gap:12px}.h1x>.h1,.h1x>.title{flex:1;min-width:0}.h1x .xskip{margin:0}.xskip.big{width:40px;height:40px;font-size:17px}.strike{text-decoration:line-through;opacity:.5}.xskip.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.card.exo.skipped .title{text-decoration:line-through}
 .swaprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}.swaprow .chip{margin:0}
 .demo-band{background:#2b260c;color:#ffe27a;font-size:12px;text-align:center;padding:6px 12px;border-bottom:1px solid #4d4415}
 
@@ -503,7 +503,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-288';
+const APP_V = '2026-12-17-289';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1336,7 +1336,7 @@ function plates(x, p) {
   const m = matOf(x); p = num(p); if (!(p > 0)) return '';
   const f = n => String(Math.round(n * 100) / 100).replace('.', ',');
   if ((m === 'barre' || m === 'trapbar') && p > 20) return f((p - 20) / 2) + ' kg de chaque côté + ' + (m === 'trapbar' ? 'trap bar' : 'barre') + ' de 20 kg';
-  if (m === 'halteres') return /snatch|arrache|zercher/.test(keyOf(x.nom || x.exercice || '')) ? '1 haltère de ' + f(p) + ' kg' : '2 haltères de ' + f(p / 2) + ' kg';
+  if (m === 'halteres') return /zercher/.test(keyOf(x.nom || x.exercice || '')) ? '1 haltère de ' + f(p) + ' kg' : '2 haltères de ' + f(p / 2) + ' kg';
   if (m === 'kettlebell') return /fente/.test(keyOf(x.nom || x.exercice || '')) ? '2 kettlebells de ' + f(p / 2) + ' kg' : '1 kettlebell de ' + f(p) + ' kg';
   return '';
 }
@@ -1439,8 +1439,9 @@ function altChoice(s, x) {
 function swapBtn(s, x0, locked) {
   if (!s || !x0) return '';
   const cur = altChoice(s, x0), sw = keyOf(cur) !== keyOf(x0.nom) && !altsOf(x0).some(n => keyOf(n) === keyOf(cur));
-  return `<div class="swaprow">${sw ? `<span class="altline" style="margin:0">À la place de ${esc(x0.nom)}</span>` : ''}<button class="chip" data-act="${locked ? 'swapLocked' : 'swapExo'}" data-s="${esc(s.id)}" data-e="${esc(x0.id)}"${locked ? ' style="opacity:.45"' : ''}>${sw ? 'Revenir à ' + esc(x0.nom) : 'Changer d’exercice'}</button><button class="chip ${skipX(s, x0) ? 'on' : ''}" data-act="exoSkip" data-s="${esc(s.id)}" data-e="${esc(x0.id)}">✕ Pas fait</button></div>`;
+  return `<div class="swaprow">${sw ? `<span class="altline" style="margin:0">À la place de ${esc(x0.nom)}</span>` : ''}<button class="chip" data-act="${locked ? 'swapLocked' : 'swapExo'}" data-s="${esc(s.id)}" data-e="${esc(x0.id)}"${locked ? ' style="opacity:.45"' : ''}>${sw ? 'Revenir à ' + esc(x0.nom) : 'Changer d’exercice'}</button></div>`;
 }
+const skipBtn = (s, x0, big) => `<button class="xskip ${big ? 'big' : ''} ${skipX(s, x0) ? 'on' : ''}" data-act="exoSkip" data-s="${esc(s.id)}" data-e="${esc(x0.id)}" aria-label="Pas fait">✕</button>`;
 function effX(s, x) {
   if (!x || !s) return x; const nm = altChoice(s, x); const e = keyOf(nm) === keyOf(x.nom) ? x : altItem(x, altCfg(x, nm));
   const m = matChoice(s, x, e); return m && m !== matOf(e) ? Object.assign({}, e, { materiel: m }) : e;
@@ -2501,7 +2502,7 @@ function vScores(sid) {
     else inp = `<div class="screw">${x.type === 'charge' || matOf(x) === 'lest' ? `<input class="tin big" data-sc="${esc(x.id)}" data-f="poids" inputmode="decimal" value="${kg(v.poids)}" placeholder="${kg(ph.poids) || '0'}"><i>kg ×</i>` : ''}
       <input class="tin big" data-sc="${esc(x.id)}" data-f="reps" inputmode="numeric" value="${v.reps || ''}" placeholder="${ph.reps || '0'}"><i>reps</i></div>
       ${x.type === 'charge' ? `<div class="plates" style="margin:8px 0 0" id="pl-${esc(x.id)}">${plates(x, v.poids || ph.poids) ? '= ' + plates(x, v.poids || ph.poids) : ''}</div>` : ''}`;
-    return `<div class="card ${v.on ? '' : 'off'}" id="scc-${esc(x0.id)}"><div class="row"><div class="grow"><div class="title" style="margin:0">${esc(x.nom)}</div>${altChips(s, x0, allResults().some(r => r.seance_id === s.id && r.exercice_id === x0.id))}${swapBtn(s, x0, allResults().some(r => r.seance_id === s.id && r.exercice_id === x0.id))}${targetHTML(x, !!circOf(x))}</div>
+    return `<div class="card ${v.on ? '' : 'off'}" id="scc-${esc(x0.id)}"><div class="row"><div class="grow"><div class="h1x"><div class="title ${skipX(s, x0) ? 'strike' : ''}" style="margin:0">${esc(x.nom)}</div>${skipBtn(s, x0)}</div>${altChips(s, x0, allResults().some(r => r.seance_id === s.id && r.exercice_id === x0.id))}${swapBtn(s, x0, allResults().some(r => r.seance_id === s.id && r.exercice_id === x0.id))}${targetHTML(x, !!circOf(x))}</div>
       <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : 'ghost'} sc1 ${POP === 'sc:' + x.id ? 'pop' : ''}" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? 'Annuler la validation' : 'Valider'}</button>` : ''}</div>`;
   }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
@@ -2595,7 +2596,7 @@ function vExo(sid, eid) {
   const val = mine.length > 0;
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
     <div class="kicker">${idx + 1} / ${XV.length}</div>
-    <h1 class="h1">${esc(x.nom)}</h1>${altChips(s, raw, mine.length)}${swapBtn(s, raw, mine.length)}
+    <div class="h1x"><h1 class="h1 ${skipX(s, raw) ? 'strike' : ''}">${esc(x.nom)}</h1>${skipBtn(s, raw, true)}</div>${altChips(s, raw, mine.length)}${swapBtn(s, raw, mine.length)}
     ${matChips(s, raw, x)}${cycBtn ? '<div style="height:10px"></div>' : `<div style="margin:2px 0 12px">${(() => { const h = HIDEKG; if (x.type !== 'temps') HIDEKG = true; const t = targetHTML(x); HIDEKG = h; return t; })()}</div>`}
     ${x.notes ? `<div class="card note" style="margin-top:10px">${esc(x.notes)}</div>` : ''}
     ${lastPerfTxt(x, s.id)}

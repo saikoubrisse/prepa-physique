@@ -503,7 +503,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-286';
+const APP_V = '2026-12-17-287';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1336,7 +1336,8 @@ function plates(x, p) {
   const m = matOf(x); p = num(p); if (!(p > 0)) return '';
   const f = n => String(Math.round(n * 100) / 100).replace('.', ',');
   if ((m === 'barre' || m === 'trapbar') && p > 20) return f((p - 20) / 2) + ' kg de chaque côté + ' + (m === 'trapbar' ? 'trap bar' : 'barre') + ' de 20 kg';
-  if (m === 'halteres') return '2 haltères de ' + f(p / 2) + ' kg';
+  if (m === 'halteres') return /snatch|arrache|zercher/.test(keyOf(x.nom || x.exercice || '')) ? '1 haltère de ' + f(p) + ' kg' : '2 haltères de ' + f(p / 2) + ' kg';
+  if (m === 'kettlebell') return /fente/.test(keyOf(x.nom || x.exercice || '')) ? '2 kettlebells de ' + f(p / 2) + ' kg' : '1 kettlebell de ' + f(p) + ' kg';
   return '';
 }
 function fmtDur(sec) { const m = Math.round(sec / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + pad(m % 60); }
@@ -1444,7 +1445,9 @@ function effX(s, x) {
   if (!x || !s) return x; const nm = altChoice(s, x); const e = keyOf(nm) === keyOf(x.nom) ? x : altItem(x, altCfg(x, nm));
   const m = matChoice(s, x, e); return m && m !== matOf(e) ? Object.assign({}, e, { materiel: m }) : e;
 }
-const MATOPTS = [[/kettlebell/, ['kettlebell', 'halteres']], [/deadlift|souleve de terre|rdl|roumain|shrug/, ['barre', 'trapbar', 'halteres', 'kettlebell']], [/farmer/, ['halteres', 'trapbar', 'kettlebell']],
+const MATOPTS = [[/kettlebell/, ['kettlebell', 'halteres']], [/zercher/, ['barre', 'kettlebell', 'halteres']], [/snatch|arrache|epaule-jete|clean/, ['barre', 'halteres', 'kettlebell']],
+  [/fente/, ['barre', 'halteres', 'kettlebell']], [/developpe militaire|overhead|press(e)? epaule|push press/, ['barre', 'halteres', 'kettlebell']], [/hip thrust|good morning/, ['barre', 'halteres', 'kettlebell']],
+  [/goblet/, ['kettlebell', 'halteres']], [/^curl/, ['barre', 'halteres', 'kettlebell']], [/extension triceps|triceps/, ['halteres', 'kettlebell']], [/thruster/, ['barre', 'halteres', 'kettlebell']], [/deadlift|souleve de terre|rdl|roumain|shrug/, ['barre', 'trapbar', 'halteres', 'kettlebell']], [/farmer/, ['halteres', 'trapbar', 'kettlebell']],
   [/developpe couche|^dc$|bench/, ['barre', 'halteres']], [/rowing/, ['barre', 'halteres', 'kettlebell']], [/^(back |front )?squat( barre| haltere.*)?$/, ['barre', 'halteres', 'kettlebell']]];
 function matOpts(e) { if (!e || e.type !== 'charge') return null; const k = keyOf(e.nom), f = MATOPTS.find(([re]) => re.test(k)); return f ? f[1] : null; }
 const mat3 = e => !!matOpts(e);

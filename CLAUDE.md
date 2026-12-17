@@ -32,6 +32,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Pas de boutons +/− : il tape les chiffres au clavier.
 - Timer : s'ouvre toujours sur Round avec Travail 3:00, Repos 1:00, Rounds ∞, Préparation désactivée, Alerte 10 s activée (exception à la règle du dernier réglage). « Bip toutes les » est juste sous Travail, désactivé à chaque ouverture, et se règle sur 1:00 quand il l'active.
 - Toujours pré-remplir le dernier réglage choisi.
+- Matériel : à chaque fois que c'est possible, un exercice avec charge propose Barre / Haltères / Kettlebell (ou Trap bar) en haut de sa page (ex. Zercher squat au kettlebell, Power snatch aux haltères) ; le calcul en dessous suit le matériel choisi.
 - Uniformité : un même geste a le même bouton et le même nom partout (ex. « Valider », jamais « Valider le circuit »).
 - Pas de titre de page qui répète le nom de l'onglet du bas, ni de gros titre sur les pages de liste (Exercices, Catégories, Séances types, Élèves, Roue…) : le bouton + est dans l'en-tête, à gauche du rond du compte. La page Séances (cartes compactes sur une ligne) est le modèle de propreté.
 - Filtres : pas de bouton « Tout/Tous » ; re-toucher un bouton jaune le désélectionne, rien de sélectionné = tout. Exception : Musculation / Cardio, toujours un sélectionné.

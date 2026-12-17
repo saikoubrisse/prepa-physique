@@ -37,7 +37,7 @@ a{color:inherit}
 @media (max-width:430px){.sync span{display:none}.sync{margin-left:auto}}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:none}.sync.wait i,.sync.off i{display:inline-block}
 .sync.wait i{background:var(--gold)}.sync.off i{background:var(--mute)}
-.avatar{width:42px;height:42px;font-size:17px;border-radius:50%;border:0;background:var(--card2);font-weight:800;color:var(--acc);display:grid;place-items:center}
+.hp{margin-right:2px}.avatar{width:42px;height:42px;font-size:17px;border-radius:50%;border:0;background:var(--card2);font-weight:800;color:var(--acc);display:grid;place-items:center}
 .pfc{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:0 0 10px}
 .pfc.on{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 10%,var(--card)),var(--card) 70%)}
 .pfn{font-size:17px;font-weight:800;line-height:1.2}.pfs{font-size:14px;color:var(--mute);margin-top:4px}
@@ -239,7 +239,7 @@ a.card.exo,div.card.exo{padding:14px 18px;gap:12px}
 #donebtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 78px);z-index:30;border:0;background:var(--acc);color:var(--on-acc);font-weight:900;font-size:16px;padding:14px 38px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.55);cursor:pointer}
 .h1row{display:flex;align-items:center;gap:10px}
 .segrow{display:flex;align-items:center;gap:10px;margin-bottom:16px}.bz .exsrow{margin:0 0 14px}
-.bzhead .exsearch{height:40px;padding:0 14px;margin:0 0 10px!important}.bzhead .exsrow{margin:0 0 10px}.bzhead .exsrow .exsearch{margin:0!important}.bzhead .extop{padding:3px;margin:0 0 8px;border-radius:11px}.bzhead .extop button{height:32px;padding:0 4px;font-size:13px;border-radius:8px}.bzhead .exsub,.bzhead .exzone{margin:0 0 8px}.bzhead .h1row{margin-bottom:8px}.bzhead .exsearch{margin-bottom:8px!important}.bzhead .exsub .chip,.bzhead .exzone .chip{height:30px;min-height:0;padding:0 12px;font-size:13px}.bzhead .h1row .plus{width:38px;height:38px}
+.bz .bzhead .exsearch{height:40px;padding:0 14px;margin:0 0 8px!important}.bzhead .exsrow{margin:0 0 10px}.bzhead .exsrow .exsearch{margin:0!important}.bzhead .extop{padding:3px;margin:0 0 8px;border-radius:11px}.bzhead .extop button{height:32px;padding:0 4px;font-size:13px;border-radius:8px}.bzhead .exsub,.bzhead .exzone{margin:0 0 8px}.bzhead .h1row{margin-bottom:8px}.bzhead .exsub .chip,.bzhead .exzone .chip{height:30px;min-height:0;padding:0 12px;font-size:13px}
 .bzhead{position:sticky;top:calc(var(--st) + 86px);z-index:10;background:var(--bg);margin:-16px -16px 0;padding:16px 16px 2px}.bz .exsrow .exsearch{flex:1;height:48px;margin:0!important}.segrow .seg{flex:1;margin:0}.segrow .plus{width:48px;height:48px}.segrow .seg a{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px}.segrow .homeseg{display:grid;grid-template-columns:1fr 1.4fr 1fr}.segrow .homeseg a{min-width:0}@media(max-width:360px){.segrow .homeseg a{font-size:12px;padding-left:2px;padding-right:2px}}
 .h1row .h1{flex:1}
 .plus{width:42px;height:42px;border-radius:50%;border:0;background:var(--acc);color:var(--on-acc);font-size:26px;font-weight:700;line-height:1;display:grid;place-items:center;flex:none;cursor:pointer}
@@ -502,7 +502,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-279';
+const APP_V = '2026-12-17-280';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1745,7 +1745,7 @@ function shell() {
   if (!$('#view')) {
     app.innerHTML = (DEMO ? '<div class="demo-band">Mode démo — données fictives, rien n’est envoyé</div>' : '') +
       '<header id="top"><a id="hback" class="hback hidden" href="#/seances"></a><div class="brand"><img src="icon-192.png?v=67" alt=""><div><b>PRÉPA <i>PHYSIQUE</i></b><span>Pour les mecs solides</span></div></div><div class="spacer"></div><a id="hdt" class="hdt hidden" href="#/timer"><span id="hdt-l"></span><b id="hdt-t"></b></a>' +
-      '<div class="sync" id="sync"><i></i><span></span></div><button class="hsave hidden" data-act="drSave" id="hsave">Enregistrer</button><button class="avatar" data-act="account" id="avatar"></button></header>' +
+      '<div class="sync" id="sync"><i></i><span></span></div><button class="hsave hidden" data-act="drSave" id="hsave">Enregistrer</button><span id="hplus"></span><button class="avatar" data-act="account" id="avatar"></button></header>' +
       '<main id="view"></main><nav id="nav"></nav>';
   }
   $('#avatar').textContent = (S.data.me.prenom || '?').charAt(0).toUpperCase();
@@ -1812,6 +1812,7 @@ function render() {
   $('#view').innerHTML = miniHtml() + html + (EDIT ? '<button id="donebtn" data-act="doneEdit">Terminé</button>' : '');
   $('#nav').innerHTML = navHtml(tab);
   { const hs = $('#hsave'), av = $('#avatar'), onC = r === 'composer' && !!DRAFT; if (hs) { hs.classList.toggle('hidden', !onC); av.classList.toggle('hidden', onC); } }
+  { const hp = $('#hplus'), p = $('#view .plus.hp'); if (hp) { hp.innerHTML = ''; if (p) hp.appendChild(p); } }
   { const b = $('#view .back'), hb = $('#hback'), br = $('#top .brand'); if (hb) { if (b) { hb.href = b.getAttribute('href'); hb.textContent = 'Retour'; hb.classList.remove('hidden'); br.classList.add('hidden'); } else { hb.classList.add('hidden'); br.classList.remove('hidden'); } } }
   persistUI(); if (POP) setTimeout(() => { POP = ''; }, 0);
   document.querySelectorAll('[data-keep]').forEach(el => { if (keepX[el.dataset.keep] != null) el.scrollLeft = keepX[el.dataset.keep]; });
@@ -3165,7 +3166,7 @@ function roueStart() {
 }
 function vRoueEdit() {
   const L = roueList();
-  return `<a class="back" href="#/timer">Retour</a><div class="h1row"><h1 class="h1">Roue</h1><button class="plus" data-act="roueForm" aria-label="Nouvelle activité">+</button></div>`
+  return `<a class="back" href="#/timer">Retour</a><button class="plus hp" data-act="roueForm" aria-label="Nouvelle activité">+</button>`
     + (L.length ? L.map((x, i) => swipe(`<button class="card scard rerow" data-act="roueForm" data-id="${esc(x.id)}" data-lpe="roueLP"><span class="rdot" style="background:${roueCol(L, i)}"></span><span class="title grow">${esc(x.nom)}</span><span class="meta">${esc(RMODE_LBL(x.mode))}</span><span class="badge">×${rW(x)}</span></button>`, 'roueSwipe', `data-id="${esc(x.id)}"`)).join('') : '<div class="empty">Aucune activité.</div>');
 }
 function roueSave(L) { saveUI({ roue: L }); render(); }
@@ -3618,9 +3619,9 @@ function vLibExos() {
   const ed = EDIT === 'libexos' && isCoach();
   const L = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), P = biblio().propositions || [];
   const props = P.length ? `<h3 style="margin-top:4px">${isCoach() ? 'À valider' : 'En attente de validation'}</h3>` + P.map(p => `<${isCoach() ? `button data-act="propOpen" data-id="${esc(p.id)}"` : 'div'} class="card scard rerow"><span class="title grow">${esc((p.exo || {}).nom || '')}</span>${isCoach() ? `<span class="meta">${esc(p.prenom || '')}</span><span class="chev">›</span>` : '<span class="badge">En attente</span>'}</${isCoach() ? 'button' : 'div'}>`).join('') + `<h3>${esc(lbl('exercices'))}</h3>` : '';
-  const plusB = '<button class="plus" data-act="libExoForm" aria-label="Nouvel exercice">+</button>';
+  const plusB = '<button class="plus hp" data-act="libExoForm" aria-label="Nouvel exercice">+</button>';
   return `${isCoach() ? `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a>` : ''}
-    <div class="exlib">${byZone(L, G => `<div class="exlist">${G.map(e => { const c = `<div class="exi ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed || !isCoach() ? '' : 'data-lpe="exLP"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}<span class="grow">${esc(e.nom)}</span><span class="chev">›</span></div>`; return ed || !isCoach() ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join('')}</div>`, isCoach() ? '' : plusB, isCoach() ? `<div class="h1row"><h1 class="h1">${esc(lbl('exercices'))}</h1>${plusB}</div>` : '', props)}</div>
+    <div class="exlib">${byZone(L, G => `<div class="exlist">${G.map(e => { const c = `<div class="exi ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed || !isCoach() ? '' : 'data-lpe="exLP"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}<span class="grow">${esc(e.nom)}</span><span class="chev">›</span></div>`; return ed || !isCoach() ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join('')}</div>`, '', plusB, props)}</div>
     ${ed ? '<button class="addtile" data-act="libExoForm">＋ Nouvel exercice</button>' : ''}`;
 }
 // « Avec charges » ou « Sans charges » choisi en catégorie : le type en découle, pas besoin de le redemander
@@ -3683,7 +3684,7 @@ function propagateExo(old, o) {
 }
 function vCats() {
   const C = biblio().cats, L = biblio().exercices;
-  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('categories'))}</h1><button class="plus" data-act="catForm" aria-label="Nouvelle catégorie">+</button></div>
+  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="catForm" aria-label="Nouvelle catégorie">+</button>
     ${(() => { const one = (c, sub) => swipe(`<div class="card scard rerow ${sub ? 'subcat' : ''}" data-act="catForm" data-id="${esc(c.id)}" data-lpe="catForm"><span class="title grow">${esc(c.nom)}</span>${sub ? `<span class="meta">${L.filter(e => catsOf(e).includes(c.id)).length}</span>` : ''}<span class="chev">›</span></div>`, 'catSwipe', `data-id="${esc(c.id)}"`); return catTops().map(t => one(t, 0) + (catSubs(t.id).length ? `<div class="subwrap">${catSubs(t.id).map(c => one(c, 1)).join('')}</div>` : '')).join(''); })()}
     ${tagLabelsHtml()}
     `;
@@ -3694,7 +3695,7 @@ function tagLabelsHtml() {
 }
 function vLibFormats() {
   const ed = EDIT === 'libformats', F = sortF(biblio().formats);
-  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">Formats de travail</h1><button class="plus" data-act="formatForm" aria-label="Nouveau format">+</button></div>
+  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="formatForm" aria-label="Nouveau format">+</button>
     
     ${F.map(f => { const c = `<div class="card erow ${ed ? 'jig' : ''}" data-act="formatForm" data-id="${esc(f.id)}" ${ed ? '' : 'data-lpe="formatForm"'}>${ed ? xdel('formatDel', `data-id="${esc(f.id)}"`) : ''}
       <div class="grow"><div class="t">${esc(f.nom || formatLabel(f))}</div><div class="m">${f.nom ? esc(formatLabel(f)) : f.mode === 'circuit' ? 'Circuit : plusieurs exos enchaînés' : f.mode === 'temps' ? 'Série en temps + repos' : f.mode === 'cycle' ? 'Cycle, se relance tout seul' : 'Série en répétitions + repos'}</div></div></div>`; return ed ? c : swipe(c, 'formatSwipe', `data-id="${esc(f.id)}"`); }).join('')}
@@ -3750,7 +3751,7 @@ function vModeles() {
   let body = '';
   for (let d = 1; d <= 7; d++) { const L = sortM(all.filter(m => (m.jours || []).map(Number).includes(d))); curD = d; if (L.length) body += `<div class="dayhead">${JN[d - 1]}</div>` + L.map(card).join(''); }
   curD = 0; const none = sortM(all.filter(m => !(m.jours || []).length)); if (none.length) body += `<div class="dayhead">Sans jour</div>` + none.map(card).join('');
-  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('modeles'))}</h1><button class="plus" data-act="newModele" aria-label="Nouvelle séance type">+</button></div>
+  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="newModele" aria-label="Nouvelle séance type">+</button>
     ${all.length ? body : '<div class="empty">Aucune séance type.</div>'}
     ${ed ? '<button class="addtile" data-act="newModele">＋ Nouvelle séance type</button>' : ''}
     ${ed ? '' : weekAnalysis(all)}`;
@@ -3770,7 +3771,7 @@ function vEleves() {
   const ed = EDIT === 'eleves';
   const E = (S.data.eleves || []).slice().sort((a, b) => (a.role === 'coach' ? -1 : b.role === 'coach' ? 1 : 0) || (a.actif === b.actif ? 0 : a.actif === 'oui' ? -1 : 1) || a.prenom.localeCompare(b.prenom, 'fr'));
   const row = e => `<div class="rerow"><span class="title grow">${esc((e.prenom + ' ' + (e.nom || '')).trim())}</span>${e.role === 'coach' ? '<span class="badge acc">Coach</span>' : e.actif !== 'oui' ? '<span class="badge">Désactivé</span>' : ''}${pdcNum(e.pdc) ? `<span class="meta">${fmtKg(pdcNum(e.pdc))} kg</span>` : ''}${ed ? '' : '<div class="chev">›</div>'}</div>`;
-  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><div class="h1row"><h1 class="h1">${esc(lbl('eleves'))}</h1><button class="plus" data-act="eleveForm" aria-label="Ajouter un élève">+</button></div>
+  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="eleveForm" aria-label="Ajouter un élève">+</button>
     ${E.map(e => ed
       ? `<div class="card scard jig ${e.actif === 'oui' ? '' : 'off'}" data-act="eleveForm" data-e="${esc(e.email)}">${e.role !== 'coach' && e.actif === 'oui' ? xdel('eleveOffQ', `data-e="${esc(e.email)}"`) : ''}${row(e)}</div>`
       : (c => e.role !== 'coach' && e.actif === 'oui' ? swipe(c, 'eleveSwipe', `data-e="${esc(e.email)}"`) : c)(`<a class="card scard ${e.actif === 'oui' ? '' : 'off'}" data-lpe="eleveForm" data-e="${esc(e.email)}" href="#/eleve/${encodeURIComponent(e.email)}">${row(e)}</a>`)).join('')}

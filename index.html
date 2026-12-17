@@ -90,7 +90,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .rhub{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--bg);border:4px solid #f2f4f7;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .rres{height:76px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:24px;font-weight:900;color:var(--acc);line-height:1.15;letter-spacing:-.3px;padding:0 8px}
 .rres.on{animation:rpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes rpop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
-.tcfoot .rsub{display:flex;gap:10px}.tcfoot .rsub .btn{flex:1}.tcfoot .rsub .btn.big{white-space:nowrap;padding-left:8px;padding-right:8px;font-size:20px;line-height:32.2px}
+.tcfoot .rsub{display:flex;gap:10px}.tcfoot .rsub .btn{flex:1}.tcfoot .rsub .btn.ghost{border:0}.tcfoot .rsub .btn.big{white-space:nowrap;padding-left:8px;padding-right:8px;font-size:20px;line-height:32.2px}
 .rchead{display:flex;align-items:center;gap:10px;margin:4px 0 14px}.rctitle{flex:1;font-size:24px;font-weight:900;color:var(--acc);line-height:1.15}.redit2{flex:none;width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--mute);display:grid;place-items:center;cursor:pointer}.rchead .btn.rcback{flex:none;width:auto;margin:0;padding:10px 16px;font-size:15px;border-radius:12px}
 .rdur{margin-bottom:12px}.rdur button{font-size:13px;padding:10px 2px}
 .rgen{padding:2px 18px}.rgcombo{font-size:13px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.06em;padding:12px 0 2px}
@@ -500,7 +500,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-270';
+const APP_V = '2026-12-17-272';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2842,7 +2842,7 @@ function startRounds(cfg, link, stay, hint) {
   }
   Object.assign(RD, { cartes: null, cards: null, run: true, paused: false, phases: ph, idx: 0, end: Date.now() + ph[0].d * 1000, rem: ph[0].d, fin: false, warned: -1, link: link || null, rounds: inf ? 0 : cfg.rounds, kind: cfg.kind || 'rounds', boxe: !!cfg.boxe || !link && cfg.kind === 'rounds' && !cfg.phases && !cfg.blocks && TC.kind === 'rounds' && cfg === TC_LAST, infinite: inf, iwork: cfg.work, irest: cfg.kind === 'cycle' ? 0 : num(cfg.rest), hint: hint || 0 });
   RD.bip = bipI; RD.bipN = 0; RD.bipIdx = 0; RD.blk = !!cfg.blocks;
-  if (ph[0].k !== 'prep') bellStart();
+  if (ph[0].k !== 'prep' && !ph[0].cartes) bellStart();
   keepAwake(true);
   if (stay) { render(); toast(cfg.blocks ? 'C’est parti : ' + cfg.blocks[0].nom : cfg.phases ? 'Circuit lancé' : 'Cycle lancé : il se relance tout seul'); } else if (isTimerView()) render(); else location.hash = '#/timer';
 }
@@ -2933,6 +2933,7 @@ function cardNext() {
   const e = libFind(nom) || {}, rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const q = e.type === 'temps' ? '40 s' : String(rnd(Math.min(C.rmin, C.rmax), Math.max(C.rmin, C.rmax)));
   RD.cards.push({ nom, txt: q + ' · ' + nom + (e.gd ? ' · gauche et droite' : ''), sec: e.type === 'temps' ? 40 : 0, st: 'annonce' });
+  if (!RD.paused) { RD.rem = (RD.end - Date.now()) / 1000; RD.paused = true; }
 }
 const cardTxt = c => c ? (typeof c === 'string' ? c : c.txt) : '';
 function rdExos() { if (RD.cartes && RD.cards) return RD.cards.map(cardTxt); const L = []; (RD.phases || []).forEach(p => { if (p.k !== 'work' || !p.ex) return; String(p.ex).split(' → ').forEach(n => { if (!L.includes(n)) L.push(n); }); }); return L; }
@@ -2949,7 +2950,7 @@ function vTimer() {
     const stopB = `<button class="btn danger rstop" data-act="rdStopAsk">Stop</button>`;
     const btns = RD.fin ? '<button class="btn big rmain" data-act="rdStop">Terminé</button>'
       : wait ? `<button class="btn big rmain" data-act="rdResume">C’est parti</button><div class="rsub">${stopB}</div>`
-      : RD.cartes && ph.cartes ? `${(RD.cards && RD.cards.length && RD.cards[RD.cards.length - 1].st === 'annonce') ? '<button class="btn big rmain" data-act="rdCardGo">Démarrer</button>' : '<button class="btn big rmain" data-act="rdCard">Exo suivant</button>'}<div class="rsub"><button class="btn ghost rpz" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button>${stopB}</div>`
+      : RD.cartes && ph.cartes ? `${(RD.cards && RD.cards.length && RD.cards[RD.cards.length - 1].st === 'annonce') ? '<button class="btn big rmain" data-act="rdCardGo">Démarrer</button>' : '<button class="btn big rmain" data-act="rdCard">Exo suivant</button>'}<div class="rsub">${(RD.cards && RD.cards.length && RD.cards[RD.cards.length - 1].st === 'annonce') ? `<button class="btn ghost rpz" style="opacity:.3;pointer-events:none" aria-hidden="true">${ICO_PAUSE}</button>` : `<button class="btn ghost rpz" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button>`}${stopB}</div>`
       : `<button class="btn big rmain ${RD.paused ? 'res' : ''}" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button><div class="rsub"><button class="btn ghost" data-act="rdSkip">Passer</button>${stopB}</div>`;
     return `<div class="rrun ${TFROM && !RD.fin ? 'hasback' : ''}">${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : ''}<div class="rcard ${RD.paused ? 'paused' : ''}" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>${btns}${RD.fin ? '' : `<div class="trw rvol">${rdExos().length > 1 || RD.cartes ? '<button class="chip rexo" data-act="rdList">Exercices</button>' : ''}<b>Volume</b><input type="range" class="volr" data-vol min="0" max="200" step="10" value="${VOL}" style="--p:${VOL / 2}%"><span class="volv" id="volv">${VOL} %</span></div>`}</div>`;
   }
@@ -3101,7 +3102,7 @@ function vRoueWheel() {
   return `<div class="rstage"><div class="rwrap" ${ROUE.spin ? '' : 'data-act="roueSpin"'}>${wheelSvg(roueSegs(L), resX ? ROUE.win : null)}<div class="rptr"></div><div class="rhub"></div></div>
     ${isCoach() ? '<a class="redit" href="#/roue" aria-label="Modifier la roue"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>' : ''}</div>
     <div class="rres ${resX ? 'on' : ''}">${resX ? `<span>${esc(resX.nom)}</span>` : ''}</div>
-    <div class="tcfoot"><div class="rsub">${resX ? `<button class="btn ghost big" data-act="roueSpin">Relancer</button>${resX.mode === 'libre' ? '' : '<button class="btn big" data-act="roueGo">Continuer</button>'}` : `<button class="btn line big" data-act="roueChoose" ${ROUE.spin ? 'disabled style="opacity:.5"' : ''}>Choisir</button><button class="btn big" data-act="roueSpin" ${ROUE.spin ? 'disabled style="opacity:.5"' : ''}>Lancer la roue</button>`}</div></div><div class="tcspace"></div>`;
+    <div class="tcfoot"><div class="rsub">${resX ? `<button class="btn line big" data-act="roueChoose">Choisir</button><button class="btn ghost big" data-act="roueSpin">Relancer</button>${resX.mode === 'libre' ? '' : '<button class="btn big" data-act="roueGo">Continuer</button>'}` : `<button class="btn line big" data-act="roueChoose" ${ROUE.spin ? 'disabled style="opacity:.5"' : ''}>Choisir</button><button class="btn big" data-act="roueSpin" ${ROUE.spin ? 'disabled style="opacity:.5"' : ''}>Lancer la roue</button>`}</div></div><div class="tcspace"></div>`;
 }
 function vRoueCfg(tf, row) {
   const a = ROUE.act, g = ROUE.gen || { exos: [] };
@@ -3151,7 +3152,7 @@ function roueStart() {
   if (a.mode === 'binome') return startRounds({ kind: 'circuit', phases: baltPhases(), rounds: TC.b_n });
   if (a.mode === 'cartes') { const E = biblio().exercices, cs = e => catsOf(e), src = a.src || 'all';
     const pool = E.filter(e => (src === 'mma' ? cs(e).includes('combat') : src === 'cf' ? cs(e).includes('crossfit') : cs(e).includes('combat') || cs(e).includes('crossfit')) && fmtOfE(e).includes('solo')).map(e => e.nom);
-    const ph = (TC.prep && TC.prepSec > 0 ? [{ k: 'prep', d: TC.prepSec, lab: 'Mets-toi en place', cartes: true }] : []).concat([{ k: 'work', d: Math.max(60, num(TC.ca_dur) || 1200), r: 1, n: 1, lab: 'Cartes', cartes: true }]);
+    const ph = [].concat([{ k: 'work', d: Math.max(60, num(TC.ca_dur) || 1200), r: 1, n: 1, lab: 'Cartes', cartes: true }]);
     startRounds({ kind: 'circuit', phases: ph, rounds: 1 });
     Object.assign(RD, { cartes: { pool, bag: [], rmin: Math.max(1, num(a.rmin) || 10), rmax: Math.max(1, num(a.rmax) || 50) }, cards: [] }); cardNext(); return render(); }
   const ex = (ROUE.gen || {}).exos || [], its = Array.from({ length: TC.rw_cn }, (_, i) => ({ nom: ex[i] || 'Exo ' + (i + 1) }));
@@ -3210,13 +3211,14 @@ function roueForm(id) {
 }
 function drawTimer() {
   const c = $('#rd-card'); if (!c) return;
-  { const p0 = RD.phases[RD.idx] || {}; if (RD.fin) delete c.dataset.act; else c.dataset.act = p0.k === 'wait' ? 'rdResume' : 'rdPause'; }
+  { const p0 = RD.phases[RD.idx] || {}, ann = RD.cartes && RD.cards && RD.cards.length && RD.cards[RD.cards.length - 1].st === 'annonce'; if (RD.fin) delete c.dataset.act; else c.dataset.act = p0.k === 'wait' ? 'rdResume' : ann ? 'rdCardGo' : 'rdPause'; }
   if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.cartes && RD.cards ? RD.cards.length + ' carte' + (RD.cards.length > 1 ? 's' : '') : RD.kind === 'circuit' ? 'Circuit terminé' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : RD.boxe ? ' round' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' || RD.boxe ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : ''); return; }
   const ph = RD.phases[RD.idx], rem = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000;
   if (ph.k === 'wait') { c.className = 'rcard prep'; $('#rd-p').textContent = 'Installation'; $('#rd-t').style.fontSize = '30px'; $('#rd-t').style.letterSpacing = '0'; $('#rd-t').textContent = 'Installe : ' + ph.ex; $('#rd-b').style.width = '0%'; $('#rd-n').textContent = ''; return; }
   $('#rd-t').style.fontSize = ''; $('#rd-t').style.letterSpacing = '';
   const warn = ph.k === 'work' && RD.kind === 'rounds' && TC.warn && ph.d >= 20 && rem <= 10;
-  c.className = 'rcard ' + (warn ? 'warn' : ph.k) + (RD.paused ? ' paused' : '') + (ph.cartes ? ' cartes' : '');
+  const annC = ph.cartes && RD.cards && RD.cards.length && RD.cards[RD.cards.length - 1].st === 'annonce';
+  c.className = 'rcard ' + (warn ? 'warn' : ph.k) + (RD.paused && !annC ? ' paused' : '') + (ph.cartes ? ' cartes' : '');
   if (ph.cartes && RD.cards) { const n = RD.cards.length, cc = RD.cards[n - 1] || {}; $('#rd-p').textContent = ph.k === 'prep' ? 'Préparation' : cc.st === 'annonce' ? 'En place' : 'Carte ' + n;
     if (ph.k === 'work' && cc.sec && cc.until != null) { $('#rd-t').textContent = fmtTime(Math.ceil(Math.max(0, rem))); $('#rd-b').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / ph.d))) + '%'; $('#rd-n').textContent = (cc.st === 'fait' ? 'Fait' : fmtTime(Math.ceil(Math.max(0, rem - cc.until)))) + ' · ' + cc.nom; return; } $('#rd-t').textContent = fmtTime(Math.ceil(Math.max(0, rem))); $('#rd-b').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / ph.d))) + '%'; $('#rd-n').textContent = cardTxt(RD.cards[n - 1]); return; }
   $('#rd-p').textContent = (ph.ex ? ph.ex + ' · ' : '') + phaseName(ph);
@@ -3950,7 +3952,7 @@ const ACT = {
   roueKDur: el => { TC.ca_dur = num(el.dataset.v); saveTC(); roueRemember(); render(); },
   rdCard: () => { if (!RD.run || !RD.cartes) return; cardNext(); haptic(); render(); },
   rdCardGo: () => { if (!RD.run || !RD.cartes || !RD.cards || !RD.cards.length) return; const c = RD.cards[RD.cards.length - 1]; if (c.st !== 'annonce') return;
-    c.st = 'go'; if (c.sec) { const r = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000; c.until = r - c.sec; } bellStart(); haptic(); render(); },
+    c.st = 'go'; if (RD.paused) { RD.end = Date.now() + RD.rem * 1000; RD.paused = false; } if (c.sec) c.until = RD.rem - c.sec; bellStart(); haptic(); render(); },
   roueCDur: el => { TC.rw_dur = num(el.dataset.v); circCalc('rw_dur'); roueGen(true); saveTC(); roueRemember(); render(); },
   propOpen: el => { const p = (biblio().propositions || []).find(x => x.id === el.dataset.id); if (p) libExoForm(null, null, p); },
   roueForm: el => roueForm(el && el.dataset ? el.dataset.id : null),

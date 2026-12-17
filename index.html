@@ -499,7 +499,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-265';
+const APP_V = '2026-12-17-266';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2837,7 +2837,7 @@ function tickRounds() {
   const cur = RD.phases[RD.idx];
   if (cur.k === 'wait') { if (isTimerView()) drawTimer(); drawMini(); return; }
   RD.rem = (RD.end - Date.now()) / 1000;
-  if (TC.warn && RD.kind === 'rounds' && cur.k !== 'prep' && cur.d >= 20 && RD.rem > 0 && RD.rem <= 10 && RD.warned !== RD.idx) { RD.warned = RD.idx; clapWarn(); }
+  if (TC.warn && RD.kind === 'rounds' && cur.k === 'work' && cur.d >= 20 && RD.rem > 0 && RD.rem <= 10 && RD.warned !== RD.idx) { RD.warned = RD.idx; clapWarn(); }
   if (RD.bip && cur.k === 'work' && RD.rem > 0) { if (RD.bipIdx !== RD.idx) { RD.bipIdx = RD.idx; RD.bipN = 0; }
     const el = cur.d - RD.rem, k = Math.floor(el / RD.bip); if (k > RD.bipN) { const at = k * RD.bip; if (at < cur.d - 0.5 && el - at < 2) bipWarn(); RD.bipN = k; } }
   while (RD.rem <= 0 && RD.run) {

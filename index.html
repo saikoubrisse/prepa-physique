@@ -496,7 +496,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-254';
+const APP_V = '2026-12-17-255';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3370,7 +3370,7 @@ const ordFr = n => n === 1 ? '1er' : n + 'e';
 function openClSum(i) {
   const { L, rk, EX, pdcV } = CLSUM || {}; const o = L && L[i]; if (!o) return;
   FORM = null; const sh = $('#sheet');
-  const ex = EX.filter(e => o.d[e.nom]).sort((a, b) => o.d[b.nom].pct - o.d[a.nom].pct || a.nom.localeCompare(b.nom, 'fr')).map(e => { const d = o.d[e.nom];
+  const ex = EX.filter(e => o.d[e.nom]).sort((a, b) => o.d[a.nom].rk - o.d[b.nom].rk || o.d[b.nom].pct - o.d[a.nom].pct || a.nom.localeCompare(b.nom, 'fr')).map(e => { const d = o.d[e.nom];
     return `<div class="lrow" style="cursor:default;gap:12px"><b class="sumrk ${d.rk < 4 ? 'md' + d.rk : ''}">${ordFr(d.rk)}</b><div class="grow"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><div class="t" style="font-size:15px">${esc(e.nom)}</div><b style="white-space:nowrap;color:var(--acc)">${esc(d.val)}</b></div><div class="m">${esc(d.sub)}</div></div></div>`; }).join('');
   sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(o.prenom)}</b><button class="iconbtn" data-act="closeSheet">✕</button></div>
     <div class="sumtop"><span class="${rk[i] < 4 ? 'md' + rk[i] : ''}">${ordFr(rk[i])}</span>${o.pdc ? `<b>${fmtKg(o.pdc)} kg</b>` : ''}</div>

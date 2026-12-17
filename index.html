@@ -401,11 +401,11 @@ svg.ico{display:block;margin:0 auto;height:1.2em;width:1.2em}
 .rkc .pos{width:auto;min-width:18px;height:auto;background:none;font-size:15px;font-weight:800;color:var(--mute)}
 .rkc.me .pos{color:var(--acc)}
 .rkc .who{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rkc small{color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap}
+.rkc small{color:var(--mute);font-size:12px;font-weight:600;white-space:nowrap}
 .rkc{padding:14px 18px;line-height:24px}
 .rkc>*{line-height:24px;max-height:24px}
-.rkc .rmv .rpdc{display:inline-block;min-width:92px;text-align:right;margin-left:6px;line-height:24px}
-.rkc .rmv{line-height:24px;font-size:19px;font-weight:900;color:var(--acc);min-width:70px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rkc .rmv .rpdc{display:inline-block;min-width:40px;text-align:right;margin-left:6px;line-height:24px}
+.rkc .rmv{line-height:24px;font-size:17px;font-weight:900;color:var(--acc);min-width:70px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rank .sc small{display:block;font-weight:600;color:var(--mute);font-size:12px}
 .hint{font-size:13px;color:var(--mute);margin:8px 2px 14px}
 
@@ -496,7 +496,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-15-253';
+const APP_V = '2026-12-17-254';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3371,7 +3371,7 @@ function openClSum(i) {
   const { L, rk, EX, pdcV } = CLSUM || {}; const o = L && L[i]; if (!o) return;
   FORM = null; const sh = $('#sheet');
   const ex = EX.filter(e => o.d[e.nom]).sort((a, b) => o.d[b.nom].pct - o.d[a.nom].pct || a.nom.localeCompare(b.nom, 'fr')).map(e => { const d = o.d[e.nom];
-    return `<div class="lrow" style="cursor:default;gap:12px"><b class="sumrk ${d.rk < 4 ? 'md' + d.rk : ''}">${ordFr(d.rk)}</b><div class="grow"><div class="t" style="font-size:15px">${esc(e.nom)}</div></div><div style="text-align:right"><b style="white-space:nowrap;color:var(--acc)">${esc(d.val)}</b><div class="m" style="white-space:nowrap">${esc(d.sub)}</div></div></div>`; }).join('');
+    return `<div class="lrow" style="cursor:default;gap:12px"><b class="sumrk ${d.rk < 4 ? 'md' + d.rk : ''}">${ordFr(d.rk)}</b><div class="grow"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><div class="t" style="font-size:15px">${esc(e.nom)}</div><b style="white-space:nowrap;color:var(--acc)">${esc(d.val)}</b></div><div class="m">${esc(d.sub)}</div></div></div>`; }).join('');
   sh.innerHTML = `<div class="in"><div class="fhead"><b>${esc(o.prenom)}</b><button class="iconbtn" data-act="closeSheet">✕</button></div>
     <div class="sumtop"><span class="${rk[i] < 4 ? 'md' + rk[i] : ''}">${ordFr(rk[i])}</span>${o.pdc ? `<b>${fmtKg(o.pdc)} kg</b>` : ''}</div>
     <div class="card tccard" style="padding:4px 16px">${ex}</div></div>`;
@@ -3404,7 +3404,7 @@ function vClassement(key) {
       const fv = x => pdcV ? x.toFixed(2).replace('.', ',') + ' × son poids' : fmtKg(x) + ' kg', top = rows.filter(r => Math.abs(v(r) - best) < 1e-9).map(r => r.prenom);
       EX.push({ nom: c.nom, n: rows.length, best: fv(best), top });
       rows.forEach(r => { const o = P[r.prenom] || (P[r.prenom] = { prenom: r.prenom, moi: r.moi, s: [], d: {} }); if (r.moi) o.moi = true; if (num(r.pdc) > 0) o.pdc = num(r.pdc); o.s.push(v(r) / best * 100);
-        const ch = c.type === 'charge' && !isFarm(c), sub = pdcV ? (ch ? '1RM estimé : ' + fmtKg(num(r.score)) + ' kg' : isFarm(c) ? fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : '1RM estimé : ' + fmtKg(Math.round(e1rm(num(r.pdc) + num(r.poids), num(r.reps)) * 10) / 10) + ' kg') : (ch ? '1RM estimé' : isFarm(c) ? '× ' + num(r.reps) : 'Lest × ' + num(r.reps) + ' reps');
+        const ch = c.type === 'charge' && !isFarm(c), fa = ch ? ', fait avec ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : num(r.poids) > 0 ? ', fait avec lest ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : ', fait sans lest × ' + num(r.reps), sub = pdcV ? (ch ? '1RM estimé ' + fmtKg(num(r.score)) + ' kg' + fa : isFarm(c) ? fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : '1RM estimé ' + fmtKg(Math.round(e1rm(num(r.pdc) + num(r.poids), num(r.reps)) * 10) / 10) + ' kg' + fa) : (ch ? '1RM estimé' + fa : isFarm(c) ? '× ' + num(r.reps) : 'Lest × ' + num(r.reps) + ' reps');
         o.d[c.nom] = { val: fv(v(r)), sub, pct: v(r) / best * 100, rk: rows.filter(x => v(x) > v(r) + 1e-9).length + 1 }; }); });
     const nEx = C.length, need = 1;
     const L = Object.values(P).filter(o => o.s.length >= need).map(o => Object.assign(o, { m: o.s.reduce((a, b) => a + b, 0) / o.s.length })).sort((a, b) => b.m - a.m || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
@@ -3418,13 +3418,13 @@ function vClassement(key) {
   const rk = sorted.map((r, i) => sorted.findIndex(o => Math.abs(val(o) - val(r)) < 1e-9) + 1);
   const rows = sorted.map((r, i0) => { const i = rk[i0] - 1;
     const lest = g.type === 'reps' && num(r.poids) > 0;
-    const rr = hasPdc ? rat(g, r) : 0, rtag = hasPdc && (g.type === 'charge' || lestG || farm) ? `<small class="rpdc" style="${rr ? '' : 'visibility:hidden'}">${rr ? rr.toFixed(2).replace('.', ',') : '0'} × son poids</small>` : '';
+    const rr = hasPdc ? rat(g, r) : 0, rtag = hasPdc && (g.type === 'charge' || lestG || farm) ? `<small class="rpdc" style="${rr ? '' : 'visibility:hidden'}">${rr ? rr.toFixed(2).replace('.', ',') : '0'} ×</small>` : '';
     const main = farm ? fmtKg(num(r.poids)) + ' kg' : g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : lest ? fmtKg(num(r.poids)) + ' kg' : num(r.reps) + ' reps';
     const small = farm ? `× ${num(r.reps)}` : g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : lest ? `× ${num(r.reps)} reps` : g.type === 'reps' ? 'Sans lest' : '';
     const em = isCoach() ? perfEmail(r) : '';
-    return `<div class="rank rkc ${r.moi ? 'me' : ''}" ${em ? `data-act="perfEdit" data-e="${esc(em)}" data-k="${esc(g.key)}" style="cursor:pointer"` : ''}><div class="pos">${i + 1}</div><div class="who">${esc(r.prenom)}</div>${small && !(rtag && g.type === 'charge') ? `<small>${esc(small)}</small>` : ''}<div class="rmv">${esc(main)}${rtag}</div></div>`;
+    return `<div class="rank rkc ${r.moi ? 'me' : ''}" ${em ? `data-act="perfEdit" data-e="${esc(em)}" data-k="${esc(g.key)}" style="cursor:pointer"` : ''}><div class="pos">${i + 1}</div><div class="who">${esc(r.prenom)}</div>${small ? `<small>${esc(small)}</small>` : ''}<div class="rmv">${esc(main)}${rtag}</div></div>`;
   }).join('');
-  const lab = farm ? 'Charge la plus lourde' : g.type === 'charge' ? '1RM estimé' : lestG ? 'Lest le plus lourd' : '';
+  const lab = (farm ? 'Charge la plus lourde' : g.type === 'charge' ? '1RM estimé' : lestG ? 'Lest le plus lourd' : '') + (hasPdc && (g.type === 'charge' || lestG || farm) ? ' · × son poids' : '');
   return h + chips + (lab ? `<div class="rkhead">${lab}</div>` : '') + rows;
 }
 function sumSets(day, type) {

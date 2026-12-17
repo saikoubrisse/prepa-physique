@@ -503,7 +503,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-290';
+const APP_V = '2026-12-17-291';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2585,7 +2585,7 @@ function vExo(sid, eid) {
 
   let inputs;
   if (x.type === 'charge') inputs = stepper('Poids', 'poids', W.poids, 'kg', 2.5) + `<div class="plates" id="plates">${plates(x, W.poids) ? '= ' + plates(x, W.poids) : ''}</div>` + stepper('Répétitions', 'reps', W.reps, 'reps', 1);
-  else if (x.type === 'reps') inputs = (lestable(x) ? (() => { const sl = !!(pvGet(s.id, x.id) || {}).sl; return stepper('Lest', 'poids', W.poids, 'kg', 2.5).replace('<div class="stepper ', `<div id="lestbox" class="lestbox ${sl ? 'sl' : ''} stepper `).replace('<label>Lest</label>', `<label>Lest<button class="chip ${sl ? '' : 'on'}" data-act="sansLest" id="sansl">${sl ? 'Sans lest' : 'Avec lest'}</button></label>`); })() : stepper('Lest (optionnel)', 'poids', W.poids, 'kg', 2.5)) + '<div class="plates"></div>' + stepper('Répétitions', 'reps', W.reps, 'reps', 1);
+  else if (x.type === 'reps') inputs = (lestable(x) ? (() => { const sl = !!(pvGet(s.id, x.id) || {}).sl; return stepper('Lest', 'poids', W.poids, 'kg', 2.5).replace('<div class="stepper ', `<div id="lestbox" class="lestbox ${sl ? 'sl' : ''} stepper `).replace('<label>Lest</label>', `<label>Lest<button class="chip ${sl ? '' : 'on'}" data-act="sansLest" id="sansl">${sl ? 'Sans lest' : 'Avec lest'}</button></label>`); })() : stepper('Lest', 'poids', W.poids, 'kg', 2.5)) + '<div class="plates"></div>' + stepper('Répétitions', 'reps', W.reps, 'reps', 1);
   else if (circOf(x)) inputs = stepper('Durée', 'duree', W.duree, 's', 5, true);
   else inputs = `<div class="chronobox"><div class="h" id="ic-h">${num(x.reps) ? 'Objectif ' + fmtTime(num(x.reps)) : 'Chrono'}</div><div class="t" id="ic-t">${fmtTime(IC.run ? IC.el : 0)}</div>
       <button class="btn ${IC.run ? 'ghost' : ''}" data-act="inlineChrono" id="ic-b">${IC.run ? 'Stop' : 'Lancer le chrono'}</button>

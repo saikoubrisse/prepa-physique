@@ -500,7 +500,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-273';
+const APP_V = '2026-12-17-274';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1691,7 +1691,7 @@ function fieldHtml(x, v) {
   if (x.type === 'note') return `<div class="card" style="white-space:pre-line;font-weight:700;line-height:1.7">${esc(x.label)}</div>`;
   if (x.type === 'presets') return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="wrapchips" style="margin:0">${x.opts.map(f => `<button class="chip" data-act="fpreset" data-id="${esc(f.id)}">${esc(f.nom || (f.mode === 'circuit' ? circShort(f) : f.mode === 'cycle' ? f.series + ' × ' + f.reps + ' ⟳ ' + fmtTime(f.travail) : formatLabel(f).split(' · ')[0]))}</button>`).join('')}</div></div>`;
   if (x.type === 'bodyprev') return `<div class="card bodycard bpsticky" id="bp">${bpHtml(v.muscles, null, FORM && FORM._lm)}</div>`;
-  if (x.type === 'multi') return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="wrapchips" style="margin:0">${(typeof x.opts === 'function' ? x.opts(v) : x.opts).map(o => `<button class="chip ${(val || []).includes(o[0]) ? 'on' : ''}" data-act="fmulti" data-k="${x.k}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`;
+  if (x.type === 'multi') return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="wrapchips" style="margin:0">${(typeof x.opts === 'function' ? x.opts(v) : x.opts).map(o => `<button class="chip ${(x.k === 'fmt' ? (val || []).slice(0, 1) : val || []).includes(o[0]) ? 'on' : ''}" data-act="fmulti" data-k="${x.k}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`;
   if (x.type === 'days') return `<div class="field"><label>${esc(fLabel(x, v))}</label><div class="days">${'LMMJVSD'.split('').map((l, i) => `<button class="${(val || []).includes(i + 1) ? 'on' : ''}" data-act="fday" data-k="${x.k}" data-v="${i + 1}">${l}</button>`).join('')}</div></div>`;
   if (x.type === 'step') return `<div class="stepper small"><label>${esc(fLabel(x, v))}</label><div class="ctl"><button data-act="fstep" data-k="${x.k}" data-d="${-x.step}">−</button>
     ${x.time ? `<span class="tval" data-fv="${x.k}">${fmtTime(val)}</span>` : `<div class="val"><input data-ff="${x.k}" inputmode="decimal" value="${esc(String(val).replace('.', ','))}">${x.unit ? `<span class="unit">${x.unit}</span>` : ''}</div>`}
@@ -3629,7 +3629,7 @@ function libExoForm(id, after, prop) {
       const cs0 = T.flatMap(t => { const subs = catSubs(t).map(c => c.id), sel = (v.cats || []).filter(c => subs.includes(c)); return subs.length ? (sel.length ? sel : [ty !== 'charge' && subs.includes('sanspoids') ? 'sanspoids' : ty === 'charge' && subs.includes('avecpoids') ? 'avecpoids' : subs[0]]) : [t]; });
       const cs = cs0.length ? cs0 : ['avecpoids'];
       const o = Object.assign(e || { id: prop ? prop.exo.id || uid() : uid() }, { nom, type: ty, cats: cs, cat: cs[0], muscles: v.muscles || [], formatId: '', materiel: ET === 'charge' ? v.materiel : 'aucun' });
-      if ((cs.includes('combat') || cs.includes('crossfit')) && (v.fmt || []).length) o.fmt = v.fmt.slice(); else delete o.fmt; delete o.mit;
+      if ((cs.includes('combat') || cs.includes('crossfit')) && (v.fmt || []).length) o.fmt = v.fmt.slice(0, 1); else delete o.fmt; delete o.mit;
       if ((v.qual || []).length) o.qual = v.qual.slice(); else delete o.qual;
       if ((cs.includes('combat') || cs.includes('crossfit')) && v.gd) o.gd = true; else delete o.gd;
       if (ty !== 'charge' && v.barre) o.barre = true; else delete o.barre;
@@ -4127,8 +4127,8 @@ const ACT = {
     if (f.mode === 'circuit') { Object.assign(v, { prepOn: num(f.prep) > 0, prep: num(f.prep) || 10, cmode: f.cmode || 'temps', tours: f.series, work: f.travail || 45, rest: num(f.repos), trest: num(f.trest), cycle: num(f.cycle) || 180 }); if (!v.nom && f.nom) v.nom = f.nom; drawForm(); haptic(); return; }
     if (f.mode === 'temps') v.duree = f.travail; else if (num(f.reps)) v.reps = num(f.reps);
     v.series = f.series; if (f.mode === 'cycle') { v.facon = 'cycle'; v.cyc = f.travail; } else { v.facon = 'series'; v.repos = f.repos; } drawForm(); haptic(); },
-  fmulti: el => { const a = FORM.vals[el.dataset.k] = (FORM.vals[el.dataset.k] || []).slice(); const i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); if (el.dataset.k === 'gzones') { const z = FORM.vals.gzones; FORM.vals.gzones = el.dataset.v === 'entier' ? (z.includes('entier') ? ['entier'] : []) : z.filter(x => x !== 'entier'); }
-    if (['cats', 'tops', 'gzones'].includes(el.dataset.k)) { drawForm(); return; } if (el.dataset.k === 'muscles') { const add = i < 0, m = el.dataset.v, bp = $('#bp'); FORM._lm = add ? m : null;
+  fmulti: el => { const a = FORM.vals[el.dataset.k] = (FORM.vals[el.dataset.k] || []).slice(); const i = a.indexOf(el.dataset.v); if (el.dataset.k === 'fmt') a.splice(0, a.length, el.dataset.v); else if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); if (el.dataset.k === 'gzones') { const z = FORM.vals.gzones; FORM.vals.gzones = el.dataset.v === 'entier' ? (z.includes('entier') ? ['entier'] : []) : z.filter(x => x !== 'entier'); }
+    if (['cats', 'tops', 'gzones', 'fmt'].includes(el.dataset.k)) { drawForm(); return; } if (el.dataset.k === 'muscles') { const add = i < 0, m = el.dataset.v, bp = $('#bp'); FORM._lm = add ? m : null;
       if (bp) bp.innerHTML = bpHtml(a, add ? m : null);
       if (add) { const F0 = FORM; setTimeout(() => { const b2 = $('#bp'); if (FORM === F0 && FORM._lm === m && b2) b2.innerHTML = bpHtml(FORM.vals.muscles, null, m); }, 1200); } } el.classList.toggle('on', i < 0); },
   fday: el => { const a = FORM.vals[el.dataset.k] = (FORM.vals[el.dataset.k] || []).slice(); const d = num(el.dataset.v), i = a.indexOf(d); if (i >= 0) a.splice(i, 1); else a.push(d); el.classList.toggle('on', i < 0); },

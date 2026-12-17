@@ -502,7 +502,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-282';
+const APP_V = '2026-12-17-283';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2578,7 +2578,8 @@ function vExo(sid, eid) {
     ${lastPerfTxt(x, s.id)}
     <div class="card">${inputs}</div>
     ${cycBtn}
-    ${num(x.cycle) || circOf(x) ? '' : `<button class="btn big" data-act="reposGo">Repos <span id="rp">${fmtTime(W.repos)}</span></button>`}`;
+    ${num(x.cycle) || circOf(x) ? '' : `<button class="btn big" data-act="reposGo">Repos <span id="rp">${fmtTime(W.repos)}</span></button>`}
+    <a class="btn big ghost" style="margin-top:10px" href="${nextEx ? link(nextEx) : '#/seance/' + encodeURIComponent(s.id)}">${nextEx ? 'Exercice suivant' : 'Retour à la séance'}</a>`;
 }
 
 function updPlates() { const el = $('#plates'); if (!el || !W) return; const x = findExo(findSeance(W.sid), W.eid); const p = x ? plates(x, W.poids) : ''; el.textContent = p ? '= ' + p : ''; }

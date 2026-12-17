@@ -283,6 +283,7 @@ a.card.exo,div.card.exo{padding:14px 18px;gap:12px}
 .rbar{height:8px;background:rgba(255,255,255,.12);border-radius:9px;overflow:hidden;margin:0 6px}
 .rbar i{display:block;height:100%;background:rgba(255,255,255,.75);border-radius:9px}
 .rnext{color:rgba(255,255,255,.7);font-size:14px;margin-top:12px}
+.rrun .rcard.cartes .rnext{color:var(--txt,#f2f4f7);font-size:28px;font-weight:800;line-height:1.2;min-height:68px;display:flex;align-items:center;justify-content:center}.rsub .rpz svg{width:30px;height:30px}
 .rtotal{text-align:center;color:var(--mute);font-size:14px;margin:12px 0 4px}
 /* Glisser pour supprimer */
 .swwrap{position:relative;margin-bottom:12px;border-radius:var(--r);overflow:hidden}
@@ -499,7 +500,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-267';
+const APP_V = '2026-12-17-268';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1001,7 +1002,7 @@ const EXSPEC = {
   'extension de cou au harnais': ['', 'cou,trapezes'], 'flexion de cou au harnais': ['', 'cou'], 'flexion laterale de cou au harnais': ['', 'cou,trapezes'], 'rotation de cou au harnais': ['', 'cou'],
   'isometrie de cou au harnais': ['', 'cou,trapezes'], 'shrugs avec harnais de cou': ['', 'trapezes,cou,avant_bras'] };
 DEFAULT_LIB.forEach(d => { const x = EXSPEC[keyOf(d[0])]; if (x) d[2] = x[1]; });
-const LIB_V = 23;
+const LIB_V = 24;
 const NEW_V9 = ['extension de cou au harnais', 'flexion de cou au harnais', 'flexion laterale de cou au harnais', 'rotation de cou au harnais', 'isometrie de cou au harnais', 'shrugs avec harnais de cou'];
 const DEFAULT_CIRCUITS = [{ nom: 'Circuit training', mode: 'circuit', cmode: 'temps', series: 6, travail: 45, repos: 15, trest: 15, cycle: 180 }, { nom: 'Tabata', mode: 'circuit', cmode: 'temps', series: 8, travail: 20, repos: 10, trest: 10, cycle: 180 }, { nom: 'Enchaînement', mode: 'circuit', cmode: 'reps', series: 4, travail: 45, repos: 0, trest: 0, cycle: 180 }];
 function fixCycles(list, gc) {
@@ -1130,6 +1131,15 @@ function migrateLib() {
   if (v < 23 && v >= 22) {
     const GD = ['releve en conservant le single leg', 'deplacement en single leg', 'front kick contre le mur', 'low kick en chaine'].map(keyOf);
     b.exercices.forEach(e => { if (e.gd && GD.includes(keyOf(e.nom))) { delete e.gd; ch.exercices = true; } });
+  }
+  if (v < 24) {
+    // roue : nouveaux exercices validés par le coach et l'activité Cartes
+    const SO = 'solo', DU = 'bsim', RE = 'balt';
+    [['Genou sauté alterné', [SO]], ['Relevé dos au mur', [SO]], ['Touché de dos', [DU]], ['Duel en tortue', [DU]], ['Relevé contre le mur avec un partenaire qui retient', [RE]]].forEach(([nom, fmt]) => {
+      if (b.exercices.some(e => keyOf(e.nom) === keyOf(nom))) return;
+      b.exercices.push({ id: uid(), nom, type: 'reps', muscles: [], formatId: '', cats: ['combat'], cat: 'combat', fmt: fmt.slice(), materiel: 'aucun' }); ch.exercices = true; });
+    const R = Array.isArray(uiCfg().roue) ? uiCfg().roue.map(roueNorm) : null;
+    if (R && !R.some(x => x.mode === 'cartes')) { const used = R.map(x => x.col); R.push({ id: 'r7', nom: 'Cartes', mode: 'cartes', src: 'all', dur: 1200, rmin: 10, rmax: 40, poids: 1, col: RCOL.find(c => !used.includes(c)) || RCOL[R.length % RCOL.length] }); saveUI({ roue: R }); }
   }
   Object.keys(ch).forEach(k => { if (ch[k]) saveBiblio(k); });
   saveUI({ libV: LIB_V }); LS.set('libV', LIB_V);
@@ -2826,7 +2836,7 @@ function startRounds(cfg, link, stay, hint) {
     const n = inf ? 1 : cfg.rounds;
     for (let i = 1; i <= n; i++) { ph.push({ k: 'work', d: cfg.work, r: i, n: inf ? 0 : n }); if (cfg.rest > 0 && i < n) ph.push({ k: 'rest', d: cfg.rest, r: i }); }
   }
-  Object.assign(RD, { run: true, paused: false, phases: ph, idx: 0, end: Date.now() + ph[0].d * 1000, rem: ph[0].d, fin: false, warned: -1, link: link || null, rounds: inf ? 0 : cfg.rounds, kind: cfg.kind || 'rounds', boxe: !!cfg.boxe || !link && cfg.kind === 'rounds' && !cfg.phases && !cfg.blocks && TC.kind === 'rounds' && cfg === TC_LAST, infinite: inf, iwork: cfg.work, irest: cfg.kind === 'cycle' ? 0 : num(cfg.rest), hint: hint || 0 });
+  Object.assign(RD, { cartes: null, cards: null, run: true, paused: false, phases: ph, idx: 0, end: Date.now() + ph[0].d * 1000, rem: ph[0].d, fin: false, warned: -1, link: link || null, rounds: inf ? 0 : cfg.rounds, kind: cfg.kind || 'rounds', boxe: !!cfg.boxe || !link && cfg.kind === 'rounds' && !cfg.phases && !cfg.blocks && TC.kind === 'rounds' && cfg === TC_LAST, infinite: inf, iwork: cfg.work, irest: cfg.kind === 'cycle' ? 0 : num(cfg.rest), hint: hint || 0 });
   RD.bip = bipI; RD.bipN = 0; RD.bipIdx = 0; RD.blk = !!cfg.blocks;
   if (ph[0].k !== 'prep') bellStart();
   keepAwake(true);
@@ -2910,9 +2920,20 @@ function circDefaults(mode) {
   if (src) ['tours', 'work', 'rest', 'trest', 'cycle', 'prep'].forEach(k => { if (src[k] != null && src[k] !== '') base[k] = num(src[k]); });
   return base;
 }
-function rdExos() { const L = []; (RD.phases || []).forEach(p => { if (p.k !== 'work' || !p.ex) return; String(p.ex).split(' → ').forEach(n => { if (!L.includes(n)) L.push(n); }); }); return L; }
+function cardNext() {
+  const C = RD.cartes; if (!C) return; if (!RD.cards) RD.cards = [];
+  if (!C.pool.length) { RD.cards.push('Aucun exercice Solo'); return; }
+  const last = RD.cards.length ? RD.cards[RD.cards.length - 1].nom : null;
+  if (!C.bag.length) C.bag = rShuffle(C.pool.slice()); let nom = C.bag.pop();
+  if (nom === last && C.pool.length > 1) { if (!C.bag.length) C.bag = rShuffle(C.pool.filter(n => n !== last)); const x = C.bag.pop(); C.bag.push(nom); nom = x; }
+  const e = libFind(nom) || {}, rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const q = e.type === 'temps' ? rnd(4, 12) * 5 + ' s' : String(rnd(Math.min(C.rmin, C.rmax), Math.max(C.rmin, C.rmax)));
+  RD.cards.push({ nom, txt: q + ' · ' + nom + (e.gd ? ' · gauche et droite' : '') });
+}
+const cardTxt = c => c ? (typeof c === 'string' ? c : c.txt) : '';
+function rdExos() { if (RD.cartes && RD.cards) return RD.cards.map(cardTxt); const L = []; (RD.phases || []).forEach(p => { if (p.k !== 'work' || !p.ex) return; String(p.ex).split(' → ').forEach(n => { if (!L.includes(n)) L.push(n); }); }); return L; }
 function openRdList() {
-  const L = rdExos(), ph = RD.phases[RD.idx] || {}, cur = ph.k === 'work' ? ph.ex : ((RD.phases.slice(RD.idx).find(p => p.k === 'work') || {}).ex);
+  const L = rdExos(), ph = RD.phases[RD.idx] || {}, cur = RD.cartes && RD.cards ? cardTxt(RD.cards[RD.cards.length - 1]) : ph.k === 'work' ? ph.ex : ((RD.phases.slice(RD.idx).find(p => p.k === 'work') || {}).ex);
   FORM = null; const sh = $('#sheet');
   sh.innerHTML = `<div class="in"><div class="fhead"><b>Exercices</b><button class="iconbtn" data-act="closeSheet">✕</button></div>${L.map((n, i) => `<div class="card scard rexrow ${n === cur ? 'on' : ''}"><span class="rexn">${i + 1}</span><span class="title grow">${esc(n)}</span></div>`).join('')}</div>`;
   sh.classList.remove('hidden');
@@ -2924,8 +2945,9 @@ function vTimer() {
     const stopB = `<button class="btn danger rstop" data-act="rdStopAsk">Stop</button>`;
     const btns = RD.fin ? '<button class="btn big rmain" data-act="rdStop">Terminé</button>'
       : wait ? `<button class="btn big rmain" data-act="rdResume">C’est parti</button><div class="rsub">${stopB}</div>`
+      : RD.cartes && ph.cartes ? `<button class="btn big rmain" data-act="rdCard">Exo suivant</button><div class="rsub"><button class="btn ghost rpz" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button>${stopB}</div>`
       : `<button class="btn big rmain ${RD.paused ? 'res' : ''}" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button><div class="rsub"><button class="btn ghost" data-act="rdSkip">Passer</button>${stopB}</div>`;
-    return `<div class="rrun ${TFROM && !RD.fin ? 'hasback' : ''}">${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : ''}<div class="rcard ${RD.paused ? 'paused' : ''}" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>${btns}${RD.fin ? '' : `<div class="trw rvol">${rdExos().length > 1 ? '<button class="chip rexo" data-act="rdList">Exercices</button>' : ''}<b>Volume</b><input type="range" class="volr" data-vol min="0" max="200" step="10" value="${VOL}" style="--p:${VOL / 2}%"><span class="volv" id="volv">${VOL} %</span></div>`}</div>`;
+    return `<div class="rrun ${TFROM && !RD.fin ? 'hasback' : ''}">${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : ''}<div class="rcard ${RD.paused ? 'paused' : ''}" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>${btns}${RD.fin ? '' : `<div class="trw rvol">${rdExos().length > 1 || RD.cartes ? '<button class="chip rexo" data-act="rdList">Exercices</button>' : ''}<b>Volume</b><input type="range" class="volr" data-vol min="0" max="200" step="10" value="${VOL}" style="--p:${VOL / 2}%"><span class="volv" id="volv">${VOL} %</span></div>`}</div>`;
   }
   const chips = TC.presets.map((p, i) => EDIT === 'presets'
     ? `<button class="chip jig" data-act="presetForm" data-i="${i}">${xdel('presetDel', `data-i="${i}"`)}${esc(p.n)}</button>`
@@ -2951,8 +2973,8 @@ function vTimer() {
 }
 /* ---------------- Roue ---------------- */
 const ROUE_DEF = [{ id: 'r1', nom: 'Circuit Training', mode: 'circuit', src: 'all', poids: 1, dur: 1200, cw: 45, cr: 15, cn: 5 }, { id: 'r3', nom: 'Relais', mode: 'rounds', src: 'balt', w: 120, r: 30, k: 5, per: 2, poids: 1 },
-  { id: 'r4', nom: 'Esquive bâton', mode: 'rounds', poids: 1, w: 180, r: 30, k: 6 }, { id: 'r5', nom: 'Lutin', mode: 'unique', poids: 1, w: 1200 }, { id: 'r6', nom: 'Mobilité lutteur', mode: 'libre', poids: 1 }];
-const RMODES = () => [['unique', 'Durée'], ['rounds', 'Rounds'], ['cycle', 'Cycle'], ['circuit', 'Circuit'], ['libre', 'Sans chrono']].sort((x, y) => x[1].localeCompare(y[1], 'fr'));
+  { id: 'r4', nom: 'Esquive bâton', mode: 'rounds', poids: 1, w: 180, r: 30, k: 6 }, { id: 'r5', nom: 'Lutin', mode: 'unique', poids: 1, w: 1200 }, { id: 'r6', nom: 'Mobilité lutteur', mode: 'libre', poids: 1 }, { id: 'r7', nom: 'Cartes', mode: 'cartes', src: 'all', dur: 1200, rmin: 10, rmax: 40, poids: 1 }];
+const RMODES = () => [['unique', 'Durée'], ['rounds', 'Rounds'], ['cycle', 'Cycle'], ['circuit', 'Circuit'], ['cartes', 'Cartes'], ['libre', 'Sans chrono']].sort((x, y) => x[1].localeCompare(y[1], 'fr'));
 const RMODE_LBL = m => (RMODES().find(x => x[0] === m) || [0, ''])[1];
 const RSRC = () => { const C = biblio().cats, nm = (id, d) => (C.find(c => c.id === id) || {}).nom || d; return [['', 'Aucun'], ['all', nm('combat', 'MMA') + ' + ' + nm('crossfit', 'Crossfit')], ['mma', nm('combat', 'MMA')], ['cf', nm('crossfit', 'Crossfit')], ['balt', lbl('fx_balt')]]; };
 function roueNorm(x) {
@@ -2960,7 +2982,7 @@ function roueNorm(x) {
   if (!o.mode) { const t = o.type; o.mode = t === 'circ_mma' || t === 'circ_cf' ? 'circuit' : t === 'balt' ? 'binome' : t === 'duree' ? 'unique' : 'rounds'; if (t === 'circ_mma') o.src = 'mma'; if (t === 'circ_cf') o.src = 'cf'; }
   delete o.type;
   if (o.mode === 'binome') { const bw = num(o.bw) || 120; Object.assign(o, { mode: 'rounds', src: 'balt', w: bw, r: o.bsOn ? num(o.bs) : 0, per: 2, k: Math.max(1, Math.round((num(o.dur) || 1200) / bw / 2)) }); }
-  const D = { unique: { w: 1200 }, rounds: { w: 120, r: 30, k: 3, src: '', per: 1 }, cycle: { cy: 150, cyn: 4 }, circuit: { src: 'all', dur: 1200, cw: 45, cr: 15, cn: 5 }, binome: { dur: 1200, bw: 120, br: 60, brOn: false, bs: 15, bsOn: false } }[o.mode] || {};
+  const D = { unique: { w: 1200 }, rounds: { w: 120, r: 30, k: 3, src: '', per: 1 }, cycle: { cy: 150, cyn: 4 }, circuit: { src: 'all', dur: 1200, cw: 45, cr: 15, cn: 5 }, binome: { dur: 1200, bw: 120, br: 60, brOn: false, bs: 15, bsOn: false }, cartes: { src: 'all', dur: 1200, rmin: 10, rmax: 40 } }[o.mode] || {};
   Object.keys(D).forEach(k => { if (o[k] == null || o[k] === '') o[k] = D[k]; });
   return o;
 }
@@ -3057,9 +3079,10 @@ function roueTotal() {
   if (a.mode === 'libre') return 0;
   if (a.mode === 'cycle') return TC.cy_w * TC.cy_n;
   if (a.mode === 'binome') return baltTot();
+  if (a.mode === 'cartes') return num(TC.ca_dur) || 1200;
   return circDur({ mode: 'temps', tours: TC.rw_cs, work: TC.rw_cw, rest: TC.rw_cr, prep: 0 }, TC.rw_cn);
 }
-const ROUE_KEYS = { unique: ['fx_w'], rounds: ['fx_w', 'fx_r', 'fx_k', 'fx_per'], cycle: ['cy_w', 'cy_n'], circuit: ['rw_dur', 'rw_cw', 'rw_cr', 'rw_cn', 'rw_cs'], binome: ['b_dur', 'b_n', 'b_w', 'b_r', 'b_rOn', 'b_s', 'b_sOn'] };
+const ROUE_KEYS = { unique: ['fx_w'], rounds: ['fx_w', 'fx_r', 'fx_k', 'fx_per'], cycle: ['cy_w', 'cy_n'], circuit: ['rw_dur', 'rw_cw', 'rw_cr', 'rw_cn', 'rw_cs'], binome: ['b_dur', 'b_n', 'b_w', 'b_r', 'b_rOn', 'b_s', 'b_sOn'], cartes: ['ca_dur'] };
 function roueRemember() { const a = ROUE.act; if (!a) return; const m = LS.get('roueLast', {}) || {}; m[a.id] = { mode: a.mode, v: {} }; (ROUE_KEYS[a.mode] || []).forEach(k => { m[a.id].v[k] = TC[k]; }); LS.set('roueLast', m); }
 const roueListHtml = () => { const L = (ROUE.gen || {}).exos || []; return L.length ? L.map((n, i) => `<div class="trw rgrow"><span class="rgn">${i + 1}</span><b>${esc(n)}</b><button class="rswap" data-act="roueSwap" data-i="${i}" aria-label="Changer">↻</button></div>`).join('') : '<div class="trw"><b style="color:var(--mute)">Aucun exercice disponible</b></div>'; };
 function roueChanged() {
@@ -3089,6 +3112,7 @@ function vRoueCfg(tf, row) {
   let body;
   if (a.mode === 'unique') body = `<div class="card tmain">${row('Durée', tf('fx_w', TC.fx_w))}${totRow}</div>`;
   else if (a.mode === 'rounds') body = `${fxSeg}${a.src ? list : ''}<div class="card tmain">${row(relais ? 'Travail par personne' : 'Travail', tf('fx_w', TC.fx_w))}${row(relais ? 'Changement de partenaire' : 'Repos', tf('fx_r', TC.fx_r))}${row(a.src ? 'Exercices' : 'Rounds', nbr('fx_k'))}${a.src ? row(relais ? 'Personnes' : 'Rounds par exo', nbr('fx_per')) : ''}${totRow}</div>`;
+  else if (a.mode === 'cartes') body = `<div class="card tmain">${pills('Durée', durs('ca_dur', 'roueKDur'))}${totRow}</div>`;
   else if (a.mode === 'cycle') body = `<div class="card tmain">${row('Cycle', tf('cy_w', TC.cy_w))}${row('Nombre de cycles', nbr('cy_n'))}${totRow}</div>`;
   else if (a.mode === 'binome') body = `<div class="card tmain">${pills('Durée', durs('b_dur', 'roueDur'))}${totRow}</div>${list}
     <div class="card tmain">${row('Exercices', nbr('b_n'))}${row('Travail par binôme', tf('b_w', TC.b_w))}${tgr('Repos entre exos', 'b_r', 'b_rOn')}${tgr('Changement de rôle', 'b_s', 'b_sOn')}</div>`;
@@ -3121,6 +3145,11 @@ function roueStart() {
   if (a.mode === 'rounds') return startRounds({ kind: 'rounds', boxe: true, work: TC.fx_w, rest: TC.fx_r, rounds: TC.fx_k, prep: TC.prep, prepSec: TC.prepSec });
   if (a.mode === 'cycle') return startRounds({ kind: 'cycle', work: TC.cy_w, rest: 0, rounds: TC.cy_n, prep: TC.prep, prepSec: TC.prepSec });
   if (a.mode === 'binome') return startRounds({ kind: 'circuit', phases: baltPhases(), rounds: TC.b_n });
+  if (a.mode === 'cartes') { const E = biblio().exercices, cs = e => catsOf(e), src = a.src || 'all';
+    const pool = E.filter(e => (src === 'mma' ? cs(e).includes('combat') : src === 'cf' ? cs(e).includes('crossfit') : cs(e).includes('combat') || cs(e).includes('crossfit')) && fmtOfE(e).includes('solo')).map(e => e.nom);
+    const ph = (TC.prep && TC.prepSec > 0 ? [{ k: 'prep', d: TC.prepSec, lab: 'Mets-toi en place', cartes: true }] : []).concat([{ k: 'work', d: Math.max(60, num(TC.ca_dur) || 1200), r: 1, n: 1, lab: 'Cartes', cartes: true }]);
+    startRounds({ kind: 'circuit', phases: ph, rounds: 1 });
+    Object.assign(RD, { cartes: { pool, bag: [], rmin: Math.max(1, num(a.rmin) || 10), rmax: Math.max(1, num(a.rmax) || 40) }, cards: [] }); cardNext(); return render(); }
   const ex = (ROUE.gen || {}).exos || [], its = Array.from({ length: TC.rw_cn }, (_, i) => ({ nom: ex[i] || 'Exo ' + (i + 1) }));
   startRounds({ kind: 'circuit', phases: circPhases({ mode: 'temps', tours: TC.rw_cs, work: TC.rw_cw, rest: TC.rw_cr, word: 'Circuit', prep: TC.prep ? TC.prepSec : 0 }, its), rounds: TC.rw_cs });
 }
@@ -3135,14 +3164,15 @@ function roueFormTot(v) {
   if (v.mode === 'unique') return fmtTime(num(v.w));
   if (v.mode === 'rounds') { const K = n1(v.k) * (v.rsrc ? n1(v.per) : 1), nr = v.rsrc === 'balt' ? n1(v.k) - 1 : K - 1; return fmtTime(K * num(v.w) + nr * num(v.r)); }
   if (v.mode === 'cycle') return fmtTime(num(v.cy) * n1(v.cyn));
+  if (v.mode === 'cartes') return fmtTime(num(v.dur) || 1200);
   if (v.mode === 'circuit') { const D = num(v.dur) || 1200, w = Math.max(5, num(v.cw)), r = num(v.cr), n = n1(v.cn), T = Math.max(1, Math.round((D + r) / (n * (w + r)))); return fmtTime(circDur({ mode: 'temps', tours: T, work: w, rest: r, prep: 0 }, n)); }
   return '';
 }
 function roueForm(id) {
   const L0 = roueList(), L = L0.map((x, i) => Object.assign({ col: roueCol(L0, i) }, x)), x = id && L.find(a => a.id === id), isNew = !x;
   const usedC = L.map(a => a.col), freeC = RCOL.find(c => !usedC.includes(c)) || RCOL[L.length % RCOL.length];
-  const base = x || roueNorm({ mode: 'rounds' }), all = {}; ['unique', 'rounds', 'cycle', 'circuit', 'binome'].forEach(m => Object.assign(all, roueNorm({ mode: m })));
-  const v0 = Object.assign({}, all, base, { nom: x ? x.nom : '', poids: String(x ? rW(x) : 1), col: x ? x.col : freeC, k: String(base.k || 3), cyn: String(base.cyn || 4), cn: String(base.cn || 5), dur: String(base.dur || 1200), src: base.mode === 'circuit' ? (base.src == null ? 'all' : base.src) : 'all', rsrc: base.mode === 'rounds' ? base.src || '' : '', per: String(base.per || 1) });
+  const base = x || roueNorm({ mode: 'rounds' }), all = {}; ['unique', 'rounds', 'cycle', 'circuit', 'binome', 'cartes'].forEach(m => Object.assign(all, roueNorm({ mode: m })));
+  const v0 = Object.assign({}, all, base, { nom: x ? x.nom : '', poids: String(x ? rW(x) : 1), col: x ? x.col : freeC, k: String(base.k || 3), cyn: String(base.cyn || 4), cn: String(base.cn || 5), dur: String(base.dur || 1200), src: base.mode === 'circuit' || base.mode === 'cartes' ? (base.src == null ? 'all' : base.src) : 'all', rmin: String(base.rmin || 10), rmax: String(base.rmax || 40), rsrc: base.mode === 'rounds' ? base.src || '' : '', per: String(base.per || 1) });
   const M = m => v => v.mode === m, DURS = [['900', '15 min'], ['1200', '20 min'], ['1500', '25 min'], ['1800', '30 min']];
   openForm({ title: isNew ? 'Nouvelle activité' : x.nom, vals: v0,
     fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Esquive bâton', autofocus: isNew },
@@ -3151,8 +3181,9 @@ function roueForm(id) {
       { k: 'r', type: 'tpill', label: v => v.rsrc === 'balt' ? 'Changement de partenaire' : 'Repos', when: M('rounds') }, { k: 'k', type: 'npill', label: v => v.rsrc ? 'Exercices' : 'Rounds', when: M('rounds') },
       { k: 'rsrc', type: 'chips', label: 'Exercices tirés au hasard', opts: RSRC(), when: M('rounds') }, { k: 'per', type: 'npill', label: v => v.rsrc === 'balt' ? 'Personnes' : 'Rounds par exo', when: v => v.mode === 'rounds' && v.rsrc },
       { k: 'cy', type: 'tpill', label: 'Cycle', when: M('cycle') }, { k: 'cyn', type: 'npill', label: 'Nombre de cycles', when: M('cycle') },
-      { k: 'src', type: 'chips', label: 'Exercices tirés au hasard', opts: RSRC().filter(o => o[0] !== 'balt'), when: M('circuit') },
-      { k: 'dur', type: 'chips', label: 'Durée', opts: DURS, when: M('circuit') },
+      { k: 'src', type: 'chips', label: 'Exercices tirés au hasard', opts: RSRC().filter(o => o[0] !== 'balt'), when: v => v.mode === 'circuit' || v.mode === 'cartes' },
+      { k: 'dur', type: 'chips', label: 'Durée', opts: DURS, when: v => v.mode === 'circuit' || v.mode === 'cartes' },
+      { k: 'rmin', type: 'npill', label: 'Répétitions min', when: M('cartes') }, { k: 'rmax', type: 'npill', label: 'Répétitions max', when: M('cartes') },
       { k: 'cw', type: 'tpill', label: 'Travail', when: M('circuit') }, { k: 'cr', type: 'tpill', label: 'Repos', when: M('circuit') }, { k: 'cn', type: 'npill', label: 'Exos par boucle', when: M('circuit') },
       { k: 'tot', type: 'calc', row: true, label: 'Durée totale', fn: roueFormTot },
       { k: 'poids', type: 'chips', label: 'Chances', opts: [['1', '×1'], ['2', '×2'], ['3', '×3'], ['4', '×4'], ['5', '×5']] },
@@ -3163,6 +3194,7 @@ function roueForm(id) {
       if (v.mode === 'unique') o.w = t5(v.w);
       if (v.mode === 'rounds') Object.assign(o, { w: t5(v.w), r: Math.max(0, num(v.r)), k: Math.max(1, Math.round(num(v.k)) || 1), src: v.rsrc || '', per: Math.max(1, Math.round(num(v.per)) || 1) });
       if (v.mode === 'cycle') Object.assign(o, { cy: t5(v.cy), cyn: Math.max(1, Math.round(num(v.cyn)) || 1) });
+      if (v.mode === 'cartes') { const a1 = Math.max(1, Math.round(num(v.rmin)) || 10), b1 = Math.max(1, Math.round(num(v.rmax)) || 40); Object.assign(o, { src: v.src || 'all', dur: num(v.dur) || 1200, rmin: Math.min(a1, b1), rmax: Math.max(a1, b1) }); }
       if (v.mode === 'circuit') Object.assign(o, { src: v.src || '', dur: num(v.dur) || 1200, cw: t5(v.cw), cr: Math.max(0, num(v.cr)), cn: Math.max(1, Math.round(num(v.cn)) || 1) });
       const L2 = isNew ? L.concat([o]) : L.map(a => a.id === o.id ? o : a);
       const other = L2.find(a => a !== o && a.col === o.col); if (other) { const used = L2.map(a => a.col); other.col = RCOL.find(c => !used.includes(c)) || RCOL.find(c => c !== o.col); }
@@ -3175,12 +3207,13 @@ function roueForm(id) {
 function drawTimer() {
   const c = $('#rd-card'); if (!c) return;
   { const p0 = RD.phases[RD.idx] || {}; if (RD.fin) delete c.dataset.act; else c.dataset.act = p0.k === 'wait' ? 'rdResume' : 'rdPause'; }
-  if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.kind === 'circuit' ? 'Circuit terminé' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : RD.boxe ? ' round' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' || RD.boxe ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : ''); return; }
+  if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.cartes && RD.cards ? RD.cards.length + ' carte' + (RD.cards.length > 1 ? 's' : '') : RD.kind === 'circuit' ? 'Circuit terminé' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : RD.boxe ? ' round' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' || RD.boxe ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : ''); return; }
   const ph = RD.phases[RD.idx], rem = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000;
   if (ph.k === 'wait') { c.className = 'rcard prep'; $('#rd-p').textContent = 'Installation'; $('#rd-t').style.fontSize = '30px'; $('#rd-t').style.letterSpacing = '0'; $('#rd-t').textContent = 'Installe : ' + ph.ex; $('#rd-b').style.width = '0%'; $('#rd-n').textContent = ''; return; }
   $('#rd-t').style.fontSize = ''; $('#rd-t').style.letterSpacing = '';
   const warn = ph.k === 'work' && RD.kind === 'rounds' && TC.warn && ph.d >= 20 && rem <= 10;
-  c.className = 'rcard ' + (warn ? 'warn' : ph.k) + (RD.paused ? ' paused' : '');
+  c.className = 'rcard ' + (warn ? 'warn' : ph.k) + (RD.paused ? ' paused' : '') + (ph.cartes ? ' cartes' : '');
+  if (ph.cartes && RD.cards) { const n = RD.cards.length; $('#rd-p').textContent = ph.k === 'prep' ? 'Préparation' : 'Carte ' + n; $('#rd-t').textContent = fmtTime(Math.ceil(Math.max(0, rem))); $('#rd-b').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / ph.d))) + '%'; $('#rd-n').textContent = cardTxt(RD.cards[n - 1]); return; }
   $('#rd-p').textContent = (ph.ex ? ph.ex + ' · ' : '') + phaseName(ph);
   $('#rd-t').textContent = fmtTime(Math.ceil(Math.max(0, rem)));
   $('#rd-b').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / ph.d))) + '%';
@@ -3898,6 +3931,7 @@ const ACT = {
     if (x.mode === 'rounds') Object.assign(TC, { fx_w: num(x.w) || 120, fx_r: num(x.r), fx_k: num(x.k) || 1, fx_per: num(x.per) || 1 });
     if (x.mode === 'cycle') Object.assign(TC, { cy_w: num(x.cy) || 150, cy_n: num(x.cyn) || 4 });
     if (x.mode === 'circuit') Object.assign(TC, { rw_dur: Math.min(1800, num(x.dur) || 1200), rw_cw: num(x.cw) || 45, rw_cr: num(x.cr), rw_cn: num(x.cn) || 5 });
+    if (x.mode === 'cartes') TC.ca_dur = Math.min(1800, num(x.dur) || 1200);
     if (x.mode === 'binome') Object.assign(TC, { b_dur: Math.min(1800, num(x.dur) || 1200), b_w: num(x.bw) || 120, b_r: num(x.br) || 60, b_rOn: !!x.brOn, b_s: num(x.bs) || 15, b_sOn: !!x.bsOn });
     if (last && last.mode === x.mode) Object.assign(TC, last.v);
     if (x.mode === 'binome') baltCalc('b_w'); else if (x.mode === 'circuit') circCalc(last ? 'rw_cs' : 'rw_dur');
@@ -3908,6 +3942,8 @@ const ACT = {
   roueSwap: el => { const i = num(el.dataset.i), g = ROUE.gen; if (!g) return; const P = rouePool(), C = P.filter(n => !g.exos.includes(n)), Q = C.length ? C : P.filter(n => n !== g.exos[i]); if (!Q.length) return; g.exos[i] = Q[Math.floor(Math.random() * Q.length)]; const l = $('#rgen-list'); if (l) l.innerHTML = roueListHtml(); haptic(); },
   roueDur: el => { TC.b_dur = num(el.dataset.v); baltCalc('b_w'); roueGen(true); saveTC(); roueRemember(); render(); },
   rouePre: el => { TC.rw_cw = num(el.dataset.w); TC.rw_cr = num(el.dataset.r); circCalc('rw_cw'); roueGen(true); saveTC(); roueRemember(); render(); },
+  roueKDur: el => { TC.ca_dur = num(el.dataset.v); saveTC(); roueRemember(); render(); },
+  rdCard: () => { if (!RD.run || !RD.cartes) return; cardNext(); haptic(); drawTimer(); },
   roueCDur: el => { TC.rw_dur = num(el.dataset.v); circCalc('rw_dur'); roueGen(true); saveTC(); roueRemember(); render(); },
   propOpen: el => { const p = (biblio().propositions || []).find(x => x.id === el.dataset.id); if (p) libExoForm(null, null, p); },
   roueForm: el => roueForm(el && el.dataset ? el.dataset.id : null),

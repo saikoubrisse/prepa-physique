@@ -169,7 +169,7 @@ a.card.exo,div.card.exo{padding:14px 18px;gap:12px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:0 -16px 12px;padding-left:16px;padding-right:16px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .wrapchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px}
+.tpre{display:flex;gap:8px;margin:0 0 16px}.tpre .chip{flex:1;min-width:0;height:40px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}.tpre .tpadd{flex:0 0 48px;font-size:22px;color:var(--mute)}.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px}
 .seg a{flex:1;text-align:center;text-decoration:none;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute)}.seg a.on{background:var(--acc);color:var(--on-acc)}
 .bz .bzv,.bz .bzc{display:none}.bz.mov .bzv{display:block}.bz.mov .bzm{display:none}.bz.cat .bzc{display:block}.bz.cat .bzm{display:none}.exseg{margin:2px 0 8px}.exseg button{font-size:13px;white-space:nowrap;padding-left:4px;padding-right:4px}
 .seg button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute)}
@@ -503,7 +503,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-18-292';
+const APP_V = '2026-12-18-293';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2999,7 +2999,7 @@ function vTimer() {
   const rows = TC.kind === 'circuit' ? row('Travail', tf('cw', TC.cw)) + row('Repos', tf('cr', TC.cr)) + row('Exos par boucle', nb('cn')) + row('Circuits', nb('cs')) + `<div class="trw"><b>Repos entre boucles</b><span class="tcprep" style="${TC.lrOn ? '' : 'opacity:.3;pointer-events:none'}">${tf('lr', TC.lr)}</span><button class="tog ${TC.lrOn ? 'on' : ''}" data-act="tcTog" data-k="lrOn"></button></div>`
     : TC.kind === 'cycle' ? row('Cycle', tf('cycle', TC.cycle)) + row('Nombre de cycles', nb('cycles'))
     : row('Travail', tf('work', TC.work)) + `<div class="trw"><b>Bip toutes les</b><span class="tcprep" style="${TC.bipOn ? '' : 'opacity:.3;pointer-events:none'}">${tf('bipSec', TC.bipSec)}</span><button class="tog ${TC.bipOn ? 'on' : ''}" data-act="tcTog" data-k="bipOn"></button></div>` + row('Repos', tf('rest', TC.rest)) + row('Rounds', nb('rounds'));
-  return `<div class="tpage">${seg}
+  return `<div class="tpage">${seg}${tpreHtml(TC.kind)}
     <div class="card tmain">${rows}</div>
     <div class="card tsub">
       <div class="trw"><b>Préparation</b><span class="tcprep" style="${TC.prep ? '' : 'opacity:.3;pointer-events:none'}">${tf('prepSec', TC.prepSec)}</span><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
@@ -3259,6 +3259,21 @@ function drawTimer0() {
   $('#rd-b').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / ph.d))) + '%';
   const nx = RD.phases[RD.idx + 1];
   $('#rd-n').textContent = RD.paused ? 'En pause' : ph.nxt ? ph.nxt : nx && nx.k === 'wait' ? 'Ensuite : pause pour installer ' + nx.ex : RD.kind === 'cycle' ? (RD.infinite || nx ? 'Se relance tout seul à 0:00' : 'Fin à 0:00') : nx ? 'Ensuite : ' + (nx.k === 'work' ? (RD.boxe ? 'round ' : 'série ') + nx.r + ' (' + fmtTime(nx.d) + ')' : 'repos ' + fmtTime(nx.d)) : RD.infinite ? 'Ensuite : ' + (ph.k === 'work' && RD.irest > 0 ? 'repos ' + fmtTime(RD.irest) : (RD.boxe ? 'round ' : 'série ') + ((ph.r || 0) + 1)) : 'Fin à 0:00';
+}
+const TPRE_DEF = { rounds: [{ w: 120 }, { w: 180 }, { w: 240 }, { w: 300 }], circuit: [{ w: 30, r: 30 }, { w: 40, r: 20 }, { w: 45, r: 15 }], cycle: [{ w: 150 }, { w: 180 }] };
+const tpreL = k => { const u = (uiCfg().tpre || {})[k]; return Array.isArray(u) ? u : TPRE_DEF[k] || []; };
+const tpreTxt = (k, p) => k === 'circuit' ? p.w + '/' + p.r : fmtTime(p.w);
+const tpreOn = (k, p) => k === 'rounds' ? num(TC.work) === p.w : k === 'cycle' ? num(TC.cycle) === p.w : num(TC.cw) === p.w && num(TC.cr) === p.r;
+function tpreHtml(k) {
+  return `<div class="tpre">${tpreL(k).map((p, i) => `<button class="chip ${tpreOn(k, p) ? 'on' : ''}" data-act="tpreGo" data-i="${i}"${isCoach() ? ' data-lpe="tpreLP"' : ''}>${tpreTxt(k, p)}</button>`).join('')}${isCoach() ? '<button class="chip tpadd" data-act="tpreAdd" aria-label="Nouveau préréglage">+</button>' : ''}</div>`;
+}
+function tpreSave(L) { const k = TC.kind; L = L.filter((p, j) => L.findIndex(q => q.w === p.w && (q.r || 0) === (p.r || 0)) === j).sort((a, b) => a.w - b.w || (a.r || 0) - (b.r || 0)); saveUI({ tpre: Object.assign({}, uiCfg().tpre || {}, { [k]: L }) }); render(); }
+function tpreForm(i) {
+  const k = TC.kind, L = tpreL(k), isNew = i < 0, p = isNew ? (k === 'rounds' ? { w: num(TC.work) } : k === 'cycle' ? { w: num(TC.cycle) } : { w: num(TC.cw), r: num(TC.cr) }) : L[i];
+  openForm({ title: isNew ? 'Nouveau préréglage' : 'Modifier le préréglage', vals: Object.assign({}, p),
+    fields: [{ k: 'w', type: 'step', label: k === 'cycle' ? 'Cycle' : 'Travail', step: 15, min: 5, time: true }].concat(k === 'circuit' ? [{ k: 'r', type: 'step', label: 'Repos', step: 5, min: 0, time: true }] : []),
+    onSave: v => { const o = { w: Math.max(5, Math.round(num(v.w))) }; if (k === 'circuit') o.r = Math.max(0, Math.round(num(v.r))); const N = L.slice(); if (isNew) N.push(o); else N[i] = o; tpreSave(N); },
+    onDelete: isNew ? null : () => { const N = L.slice(); N.splice(i, 1); tpreSave(N); } });
 }
 function presetForm(i) {
   i = num(i); const isNew = i < 0, p = isNew ? { n: '', w: TC.work, r: TC.rest, k: TC.rounds } : TC.presets[i];
@@ -3982,6 +3997,9 @@ const ACT = {
   rdStop: () => { Object.assign(RD, { run: false, paused: false, fin: false, link: null }); const back = TFROM; TFROM = ''; if (back && isTimerView()) location.hash = back; else render(); },
   tcStep: el => { const k = el.dataset.k, d = num(el.dataset.d), CNT = ['rounds', 'cycles', 'cn', 'cs']; if (['cw', 'cr', 'cn', 'cs'].includes(k)) TC.circT = new Date().toISOString(); TC[k] = Math.max(k === 'rest' || k === 'cycles' || k === 'cr' ? 0 : CNT.includes(k) ? 1 : 5, Math.min(CNT.includes(k) ? 99 : 3600, num(TC[k]) + d)); saveTC();
     if (CNT.includes(k)) { const i = $(`[data-tc=${k}]`); if (i) i.value = TC[k] || ''; } else setT('tc', k, TC[k]); tcTotal(); },
+  tpreGo: el => { const k = TC.kind, p = tpreL(k)[num(el.dataset.i)]; if (!p) return; if (k === 'rounds') TC.work = p.w; else if (k === 'cycle') TC.cycle = p.w; else { TC.cw = p.w; TC.cr = p.r; } saveTC(); haptic(); render(); },
+  tpreAdd: () => tpreForm(-1),
+  tpreLP: el => { const i = num(el.dataset.i), p = tpreL(TC.kind)[i]; if (!p) return; openChoice(tpreTxt(TC.kind, p), [{ label: 'Modifier', fn: () => tpreForm(i) }, { label: 'Supprimer', fn: () => { const N = tpreL(TC.kind).slice(); N.splice(i, 1); tpreSave(N); } }]); },
   tcKind: el => { TC.kind = el.dataset.k; saveTC(); render(); },
   tcCycle: el => { TC.cycle = num(el.dataset.d); saveTC(); render(); haptic(); },
   roueSpin: () => roueSpin(),

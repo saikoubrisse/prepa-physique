@@ -56,7 +56,7 @@ h3{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute
 .hback{display:inline-flex;align-items:center;gap:2px;color:var(--txt,#fff);text-decoration:none;font-size:20px;font-weight:800;padding:0 22px 0 14px;height:54px;box-sizing:border-box;flex:none;background:var(--card2);border:1px solid var(--line);border-radius:16px;min-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hback:before{content:"‹";font-size:40px;line-height:1;margin-top:-5px;margin-right:10px;color:var(--acc)}
 .hback.hidden,.brand.hidden,.hsave.hidden,.avatar.hidden{display:none !important}
-.hsave{border:0;background:var(--acc);color:#111;font-weight:800;font-size:15px;border-radius:999px;padding:8px 16px}
+.hsave{border:0;background:var(--acc);color:#111;font-weight:800;font-size:17px;border-radius:16px;padding:0 14px;height:54px;box-sizing:border-box;flex:none;white-space:nowrap}#top:has(.hsave:not(.hidden)) .hback{min-width:0;padding:0 16px 0 10px}#top:has(.hsave:not(.hidden)) .hdt{margin-right:0;padding:6px 10px}#top:has(.hsave:not(.hidden)){gap:6px}#top:has(.hsave:not(.hidden)) .sync span{display:none}
 .back{display:inline-flex;align-items:center;gap:4px;color:var(--mute);text-decoration:none;font-size:15px;margin-bottom:8px;padding:4px 0}
 .back:before{content:"‹";font-size:24px;line-height:1;margin-top:-3px}
 .row{display:flex;align-items:center;gap:8px}
@@ -503,7 +503,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-17-291';
+const APP_V = '2026-12-18-292';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1943,7 +1943,7 @@ async function afterLogin(token) {
 function progressBar(d, n) { return n ? `<div class="bar"><i style="width:${Math.round(100 * d / n)}%"></i></div>` : ''; }
 function vSeances() {
   const coach = isCoach(), R = allResults(), ed = EDIT === 'seances' && coach;
-  const list = S.data.seances.filter(s => coach || s.exercices.length);
+  const list = S.data.seances.filter(s => coach || s.exercices.length || !s.libre);
   const libre = '';
   const h = (DRAFT && (DRAFT.exercices || []).length ? `<div class="card erow" style="border-color:var(--acc)"><a class="grow" href="#/composer" style="text-decoration:none;color:inherit"><div class="t">Reprendre ${DRAFT.mode === 'edit' ? 'la modification' : DRAFT.mode === 'modele' ? 'la séance type' : 'la séance en cours'}</div><div class="m">${esc(DRAFT.titre || '')}${DRAFT.titre ? ' · ' : ''}${DRAFT.exercices.length} exo${DRAFT.exercices.length > 1 ? 's' : ''}</div></a><button class="iconbtn" data-act="draftDrop" aria-label="Abandonner">✕</button></div>` : '');
   const wkLink = homeSeg('semaine');
@@ -1984,7 +1984,7 @@ function homeSeg(cur) {
 const homeH = () => '';
 function vAvenir() {
   const T = today(), d7 = new Date(); d7.setDate(d7.getDate() + 7); const end = isoDay(d7), coach = isCoach();
-  const real = S.data.seances.filter(s => s.date > T && s.date <= end && (coach || s.exercices.length));
+  const real = S.data.seances.filter(s => s.date > T && s.date <= end && (coach || s.exercices.length || !s.libre));
   const virt = upcoming().filter(u => u.date > T && u.date <= end && !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, heure: u.m.heure || '' }));
   const L = real.concat(virt).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
   let last = '';
@@ -2028,14 +2028,14 @@ function weekRange(off) {
 }
 function homeWeek() {
   const W0 = weekRange(0), T = today(), coach = isCoach();
-  const dates = S.data.seances.filter(s => (coach || s.exercices.length) && s.date >= W0[0] && s.date <= W0[6]).map(s => s.date)
+  const dates = S.data.seances.filter(s => (coach || s.exercices.length || !s.libre) && s.date >= W0[0] && s.date <= W0[6]).map(s => s.date)
     .concat(upcoming().filter(u => u.date <= W0[6]).map(u => u.date));
   const last = dates.sort().pop();
   return !last || last < T ? weekRange(1) : W0;
 }
 function weekSeances(off) {
   const days = weekRange(off), coach = isCoach(), M = coach ? biblio().modeles.filter(m => (m.jours || []).length) : [];
-  const real = S.data.seances.filter(s => days.includes(s.date) && s.exercices.length && (coach ? !isEleveS(s) : isMine(s) || joined(s)));
+  const real = S.data.seances.filter(s => days.includes(s.date) && (s.exercices.length || !s.libre) && (coach ? !isEleveS(s) : isMine(s) || joined(s)));
   const virt = []; days.forEach(d => { const dw = isoDow(new Date(d + 'T12:00:00')); M.filter(m => m.jours.map(Number).includes(dw) && !real.some(x => x.modele_id === m.id && x.date === d)).forEach(m => virt.push({ virt: true, id: m.id, date: d, titre: m.titre, heure: m.heure || '', exercices: m.exercices || [] })); });
   return real.concat(virt).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
 }
@@ -2373,7 +2373,6 @@ function itemLabel(x, globalSeries) {
 function swipe(card, act, attrs) { return `<div class="swwrap"><button class="swdel" data-act="${act}" ${attrs}>Supprimer</button>${card.replace(/^\s*<(div|a|button) class="/, (m, t) => `<${t} data-swipe="${act}" ${attrs} class="sw `)}</div>`; }
 function drSave() {
   const D = DRAFT, isM = D.mode === 'modele';
-  if (!D.exercices.length) return toast('Ajoute au moins un exercice');
   if (D.heure) LS.set('lastHeure', D.heure);
   const titre = String(D.titre || '').trim() || (isM ? 'Séance type' : 'Séance du ' + fmtDate(D.date, true));
   if (D.mode === 'edit') { const s = findSeance(D.id); if (!s) return; Object.assign(s, { titre, date: D.date || s.date, heure: D.heure || '', cycle: 0, exercices: D.exercices.map(x => Object.assign({}, x, { id: x.id || uid(), muscles: musclesOf(x).slice() })) }); saveSeanceObj(s); DRAFT = null; haptic(); toast('Séance modifiée'); location.hash = '#/seance/' + encodeURIComponent(s.id); setTimeout(() => askPreset(s), 400); return; }

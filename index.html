@@ -504,7 +504,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-19-294';
+const APP_V = '2026-12-19-295';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -726,8 +726,8 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   if (b.closest('[data-act=rdGo], [data-act=exoRounds], [data-act=rdCardGo]')) return;
   const running = (typeof RD !== 'undefined' && RD.run && (location.hash || '').startsWith('#/timer') && (b.closest('.rrun') || b.closest('#hback'))) || (typeof RT !== 'undefined' && RT.on && b.closest('#overlay')) || (typeof IC !== 'undefined' && IC.run && b.closest('[data-act=inlineChrono]'));
   if (running) setTimeout(uiClick, 0); }, true);
-// Volume affiché : 25 à 150 %. 100 % = 30 % de l'ancien volume (l'ancien 100 % était trop fort).
-const VOLS = [25, 50, 75, 100, 125, 150], VOLK = 0.3;
+// Volume affiché : 25 à 150 %. 100 % = 22,5 % de l'ancien volume (l'ancien 100 % était trop fort).
+const VOLS = [25, 50, 75, 100, 125, 150], VOLK = 0.225;
 let VOL = (() => { const v = num(LS.get('vol2')); return VOLS.includes(v) ? v : 100; })();
 const volG = () => VOL / 100 * VOLK;
 const volPills = () => `<span class="vpills">${VOLS.map(v => `<button class="pill ${VOL === v ? 'on' : ''}" data-act="setVol" data-v="${v}">${v} %</button>`).join('')}</span>`;

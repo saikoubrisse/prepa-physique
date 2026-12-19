@@ -504,7 +504,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-19-297';
+const APP_V = '2026-12-19-298';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1859,6 +1859,7 @@ const needAwake = () => timerRunning() || RT.on || (location.hash || '').startsW
 
 document.addEventListener('change', ev => { const t = ev.target; if (!t.hasAttribute || !t.hasAttribute('data-vol')) return; LS.set('vol', VOL); selVolAll(); try { t.blur(); } catch (e) {} if (RD.run) return; try { unlockAudio(true); } catch (e) {} setTimeout(() => bellStart(), 60); });
 const SCROLLS = {}; let lastHash = location.hash;
+document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('#hback, a.back'); if (r && r.getAttribute('href') === '#/timer/roue') { e.preventDefault(); ROUE.step = 'wheel'; if (!(location.hash || '').startsWith('#/timer')) location.hash = '#/timer'; else render(); window.scrollTo(0, 0); return; } }, true);
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#nav a, a.back, #hback'); if (a && a.getAttribute('href') === location.hash) window.scrollTo(0, 0); }, true);
 window.addEventListener('hashchange', () => {
   if ((location.hash || '').startsWith('#/classement') && !/^#\/(classement|perf\/|progres)/.test(lastHash || '')) LS.set('clKey', '_pdc');
@@ -4009,13 +4010,13 @@ const ACT = {
   rdPause: () => { if (RD.paused) { RD.end = Date.now() + RD.rem * 1000; RD.paused = false; } else { RD.rem = (RD.end - Date.now()) / 1000; RD.paused = true; } render(); },
   rdResume: () => resumeRounds(),
   rdSkip: () => { if ((RD.phases[RD.idx] || {}).k === 'wait') return resumeRounds(); RD.end = Date.now(); if (RD.paused) { RD.paused = false; } tickRounds(); render(); },
-  rdStop: () => { Object.assign(RD, { run: false, paused: false, fin: false, link: null }); const back = TFROM; TFROM = ''; if (back && isTimerView()) location.hash = back; else render(); },
+  rdStop: () => { Object.assign(RD, { run: false, paused: false, fin: false, link: null }); const back = TFROM; TFROM = ''; if (!back && TC.kind === 'roue') ROUE.step = 'wheel'; if (back && isTimerView()) location.hash = back; else render(); },
   tcStep: el => { const k = el.dataset.k, d = num(el.dataset.d), CNT = ['rounds', 'cycles', 'cn', 'cs']; if (['cw', 'cr', 'cn', 'cs'].includes(k)) TC.circT = new Date().toISOString(); TC[k] = Math.max(k === 'rest' || k === 'cycles' || k === 'cr' ? 0 : CNT.includes(k) ? 1 : 5, Math.min(CNT.includes(k) ? 99 : 3600, num(TC[k]) + d)); saveTC();
     if (CNT.includes(k)) { const i = $(`[data-tc=${k}]`); if (i) i.value = TC[k] || ''; } else setT('tc', k, TC[k]); tcTotal(); },
   tpreGo: el => { const k = TC.kind, p = tpreL(k)[num(el.dataset.i)]; if (!p) return; if (k === 'rounds') TC.work = p.w; else if (k === 'cycle') TC.cycle = p.w; else { TC.cw = p.w; TC.cr = p.r; } saveTC(); haptic(); render(); },
   tpreAdd: () => tpreForm(-1),
   tpreLP: el => { const i = num(el.dataset.i), p = tpreL(TC.kind)[i]; if (!p) return; openChoice(tpreTxt(TC.kind, p), [{ label: 'Modifier', fn: () => tpreForm(i) }, { label: 'Supprimer', fn: () => { const N = tpreL(TC.kind).slice(); N.splice(i, 1); tpreSave(N); } }]); },
-  tcKind: el => { TC.kind = el.dataset.k; saveTC(); render(); },
+  tcKind: el => { if (el.dataset.k === 'roue' && TC.kind === 'roue') ROUE.step = 'wheel'; TC.kind = el.dataset.k; saveTC(); render(); },
   tcCycle: el => { TC.cycle = num(el.dataset.d); saveTC(); render(); haptic(); },
   roueSpin: () => roueSpin(),
   roueChoose: () => { if (ROUE.spin) return; const L = roueList(); if (!L.length) return;

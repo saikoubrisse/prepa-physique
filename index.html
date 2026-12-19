@@ -349,7 +349,7 @@ a.card.exo,div.card.exo{padding:14px 18px;gap:12px}
 .phase.work{color:var(--ok)}.phase.rest{color:var(--blue)}.phase.prep{color:var(--gold)}.phase.fin{color:var(--acc)}
 .tcard{border-radius:22px;padding:22px 16px;transition:background .3s}
 .tcard.work{background:#0d2a1a;border-color:#1d5a37}.tcard.rest{background:#0e1d33;border-color:#1f3e66}.tcard.prep{background:#2a240c;border-color:#5a4b16}
-.rrun{display:flex;flex-direction:column;gap:12px;min-height:calc(100dvh - var(--st) - var(--sb) - 266px)}
+.rrecap{padding:0 16px;max-height:42dvh;overflow:auto;flex:none}.rrecap .trw b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rrecap .rv{font-weight:800;font-size:18px;color:var(--acc);font-variant-numeric:tabular-nums;flex:none;margin-left:12px}.rrun{display:flex;flex-direction:column;gap:12px;min-height:calc(100dvh - var(--st) - var(--sb) - 266px)}
 .rrun .back{margin:0}
 .rrun .rcard{flex:1;display:flex;flex-direction:column;justify-content:center;cursor:pointer;-webkit-user-select:none;user-select:none;padding:22px 14px}
 .rrun .rtime{font-size:min(34vw,168px);letter-spacing:-4px;margin:10px 0 18px}.rrun .rtime.long{font-size:min(26vw,128px);letter-spacing:-3px}
@@ -504,7 +504,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-19-295';
+const APP_V = '2026-12-19-296';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2968,9 +2968,17 @@ function cardNext() {
   const Q = C.pool.length > 1 ? C.pool.filter(n => n !== last) : C.pool, nom = Q[Math.floor(Math.random() * Q.length)];
   const e = libFind(nom) || {}, rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const q = e.type === 'temps' ? '40 s' : String(rnd(Math.min(C.rmin, C.rmax), Math.max(C.rmin, C.rmax)));
-  RD.cards.push({ nom, txt: q + ' · ' + nom + (e.gd ? ' · gauche et droite' : ''), sec: e.type === 'temps' ? 40 : 0, st: 'annonce' });
+  RD.cards.push({ nom, txt: q + ' · ' + nom + (e.gd ? ' · gauche et droite' : ''), q: e.type === 'temps' ? 0 : num(q) * (e.gd ? 2 : 1), sec: e.type === 'temps' ? 40 : 0, st: 'annonce' });
   if (!RD.paused) { RD.rem = (RD.end - Date.now()) / 1000; RD.paused = true; }
 }
+function cardsRecap() {
+  const M = {}, ord = [];
+  (RD.cards || []).forEach(c => { if (!c || typeof c === 'string' || c.st === 'annonce') return;
+    const v = c.sec ? (c.st === 'fait' ? c.sec : c.until != null ? Math.max(0, Math.min(c.sec, c.until + c.sec - Math.max(0, num(RD.rem)))) : 0) : num(c.q);
+    if (!M[c.nom]) { M[c.nom] = { t: !!c.sec, v: 0 }; ord.push(c.nom); } M[c.nom].v += v; });
+  return ord.sort((a, b) => a.localeCompare(b, 'fr')).map(n => [n, M[n]]);
+}
+const recapHtml = () => { const L = cardsRecap(); return L.length ? `<div class="card rrecap">${L.map(([n, o]) => `<div class="trw"><b>${esc(n)}</b><span class="rv">${o.t ? fmtTime(Math.round(o.v)) : o.v}</span></div>`).join('')}</div>` : ''; };
 const cardTxt = c => c ? (typeof c === 'string' ? c : c.txt) : '';
 function rdExos() { if (RD.cartes && RD.cards) return RD.cards.map(cardTxt); const L = []; (RD.phases || []).forEach(p => { if (p.k !== 'work' || !p.ex) return; String(p.ex).split(' → ').forEach(n => { if (!L.includes(n)) L.push(n); }); }); return L; }
 function openRdList() {
@@ -2988,7 +2996,7 @@ function vTimer() {
       : wait ? `<button class="btn big rmain" data-act="rdResume">C’est parti</button><div class="rsub">${stopB}</div>`
       : RD.cartes && ph.cartes ? `${(RD.cards && RD.cards.length && RD.cards[RD.cards.length - 1].st === 'annonce') ? '<button class="btn big rmain" data-act="rdCardGo">Démarrer</button>' : '<button class="btn big rmain" data-act="rdCard">Exo suivant</button>'}<div class="rsub">${(RD.cards && RD.cards.length && RD.cards[RD.cards.length - 1].st === 'annonce') ? `<button class="btn ghost rpz" style="opacity:.3;pointer-events:none" aria-hidden="true">${ICO_PAUSE}</button>` : `<button class="btn ghost rpz" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button>`}${stopB}</div>`
       : `<button class="btn big rmain ${RD.paused ? 'res' : ''}" data-act="rdPause" aria-label="${RD.paused ? 'Reprendre' : 'Pause'}">${RD.paused ? ICO_PLAY : ICO_PAUSE}</button><div class="rsub"><button class="btn ghost" data-act="rdSkip">Passer</button>${stopB}</div>`;
-    return `<div class="rrun ${TFROM && !RD.fin ? 'hasback' : ''}">${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : ''}<div class="rcard ${RD.paused ? 'paused' : ''}" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>${btns}${RD.fin ? '' : `<div class="trw rvol">${rdExos().length > 1 || RD.cartes ? '<button class="chip rexo" data-act="rdList">Exercices</button>' : ''}<b>Volume</b>${volPills()}</div>`}</div>`;
+    return `<div class="rrun ${TFROM && !RD.fin ? 'hasback' : ''}">${TFROM && !RD.fin ? `<a class="back" href="${esc(TFROM)}">Retour à la séance</a>` : ''}<div class="rcard ${RD.paused ? 'paused' : ''}" id="rd-card"><div class="rphase" id="rd-p"></div><div class="rtime" id="rd-t"></div><div class="rbar"><i id="rd-b"></i></div><div class="rnext" id="rd-n"></div></div>${RD.fin && RD.cartes ? recapHtml() : ''}${btns}${RD.fin ? '' : `<div class="trw rvol">${rdExos().length > 1 || RD.cartes ? '<button class="chip rexo" data-act="rdList">Exercices</button>' : ''}<b>Volume</b>${volPills()}</div>`}</div>`;
   }
   const chips = TC.presets.map((p, i) => EDIT === 'presets'
     ? `<button class="chip jig" data-act="presetForm" data-i="${i}">${xdel('presetDel', `data-i="${i}"`)}${esc(p.n)}</button>`
@@ -3249,7 +3257,7 @@ function drawTimer() { drawTimer0(); const e = $('#rd-t'); if (e) e.classList.to
 function drawTimer0() {
   const c = $('#rd-card'); if (!c) return;
   { const p0 = RD.phases[RD.idx] || {}, ann = RD.cartes && RD.cards && RD.cards.length && RD.cards[RD.cards.length - 1].st === 'annonce'; if (RD.fin) delete c.dataset.act; else c.dataset.act = p0.k === 'wait' ? 'rdResume' : ann ? 'rdCardGo' : 'rdPause'; }
-  if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.cartes && RD.cards ? RD.cards.length + ' carte' + (RD.cards.length > 1 ? 's' : '') : RD.kind === 'circuit' ? 'Circuit terminé' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : RD.boxe ? ' round' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' || RD.boxe ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : ''); return; }
+  if (RD.fin) { c.className = 'rcard'; $('#rd-p').textContent = 'Terminé'; $('#rd-t').textContent = '0:00'; $('#rd-b').style.width = '100%'; $('#rd-n').textContent = RD.cartes && RD.cards ? (n => n + ' carte' + (n > 1 ? 's' : ''))(RD.cards.filter(c => c && c.st !== 'annonce').length) : RD.kind === 'circuit' ? 'Circuit terminé' : RD.rounds + (RD.kind === 'cycle' ? ' cycle' : RD.boxe ? ' round' : ' série') + (RD.rounds > 1 ? 's' : '') + (RD.kind === 'cycle' || RD.boxe ? ' bouclé' : ' bouclée') + (RD.rounds > 1 ? 's' : ''); return; }
   const ph = RD.phases[RD.idx], rem = RD.paused ? RD.rem : (RD.end - Date.now()) / 1000;
   if (ph.k === 'wait') { c.className = 'rcard prep'; $('#rd-p').textContent = 'Installation'; $('#rd-t').style.fontSize = '30px'; $('#rd-t').style.letterSpacing = '0'; $('#rd-t').textContent = 'Installe : ' + ph.ex; $('#rd-b').style.width = '0%'; $('#rd-n').textContent = ''; return; }
   $('#rd-t').style.fontSize = ''; $('#rd-t').style.letterSpacing = '';

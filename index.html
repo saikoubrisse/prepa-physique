@@ -504,7 +504,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-19-299';
+const APP_V = '2026-12-19-300';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -4016,7 +4016,7 @@ const ACT = {
   tpreGo: el => { const k = TC.kind, p = tpreL(k)[num(el.dataset.i)]; if (!p) return; if (k === 'rounds') TC.work = p.w; else if (k === 'cycle') TC.cycle = p.w; else { TC.cw = p.w; TC.cr = p.r; } saveTC(); haptic(); render(); },
   tpreAdd: () => tpreForm(-1),
   tpreLP: el => { const i = num(el.dataset.i), p = tpreL(TC.kind)[i]; if (!p) return; openChoice(tpreTxt(TC.kind, p), [{ label: 'Modifier', fn: () => tpreForm(i) }, { label: 'Supprimer', fn: () => { const N = tpreL(TC.kind).slice(); N.splice(i, 1); tpreSave(N); } }]); },
-  tcKind: el => { if (el.dataset.k === 'roue' && TC.kind === 'roue') ROUE.step = 'wheel'; TC.kind = el.dataset.k; saveTC(); render(); },
+  tcKind: el => { if (el.dataset.k === 'roue' && !ROUE.spin) Object.assign(ROUE, { step: 'wheel', res: null, win: null, act: null, gen: null }); TC.kind = el.dataset.k; saveTC(); render(); },
   tcCycle: el => { TC.cycle = num(el.dataset.d); saveTC(); render(); haptic(); },
   roueSpin: () => roueSpin(),
   roueChoose: () => { if (ROUE.spin) return; const L = roueList(); if (!L.length) return;

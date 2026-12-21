@@ -504,7 +504,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-19-300';
+const APP_V = '2026-12-21-301';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1196,7 +1196,7 @@ function musclesOf(x) {
   const e = libFind(x.nom || x.exercice); if (e) return e.muscles || [];
   const d = DEFAULT_LIB.find(e => keyOf(e[0]) === keyOf(x.nom || x.exercice)); return d ? d[2].split(',') : [];
 }
-function countMuscles(list) { const c = {}; list.forEach(x => musclesOf(x).forEach(g => { c[g] = (c[g] || 0) + 1; })); return c; }
+function countMuscles(list) { const c = {}; list.forEach(x => { const w = x._w != null ? x._w : 1; musclesOf(x).forEach(g => { c[g] = (c[g] || 0) + w; }); }); return c; }
 function bodyCard(counts, legend, h) { return `<div class="card bodycard">${bodyMap(counts, h || 170)}${legend ? `<div class="lg">${legend}</div>` : ''}</div>`; }
 const fRank = f => f.mode === 'cycle' ? 0 : f.mode === 'circuit' ? 2 : 1;
 const sortF = F => F.slice().sort((a, b) => fRank(a) - fRank(b));
@@ -1218,6 +1218,25 @@ function groupItems(list) {
 const optName = x => String((x && x.opt) || '').trim();
 function optsOf(L) { const o = []; (L || []).forEach(x => { const n = optName(x); if (n && !o.includes(n)) o.push(n); }); return o; }
 function sortOpts(L) { const O = optsOf(L); return L.filter(x => !optName(x)).concat(...O.map(o => L.filter(x => optName(x) === o))); }
+// une option seule n'a pas de sens : les exercices communs deviennent l'autre option (ex. Triset 1 | Triset 2)
+function normOpts(L) {
+  if (!Array.isArray(L)) return L; const O = optsOf(L); if (O.length !== 1) return L;
+  const com = L.filter(x => !optName(x)), oi = L.filter(x => optName(x) === O[0]); if (!com.length || !oi.length) return L;
+  const gC = groupItems(com), gO = groupItems(oi); let n1 = 'Option 1', n2 = O[0];
+  if (gC.length === 1 && gO.length === 1 && gC[0].c && gO[0].c) { const a = circTitle(gC[0].c), b = circTitle(gO[0].c); if (a && b && a !== b) { n1 = a; n2 = b; } }
+  if (n1 === n2) n1 = 'Option 1'; if (n1 === n2) n2 = 'Option 2';
+  com.forEach(x => { x.opt = n1; }); oi.forEach(x => { x.opt = n2; });
+  const S2 = sortOpts(L); L.splice(0, L.length, ...S2); return L;
+}
+function normData(d) { if (!d) return; (d.seances || []).forEach(s => normOpts(s.exercices)); ((d.biblio || {}).modeles || []).forEach(m => normOpts(m.exercices)); }
+// programmation : option déjà choisie (ou faite) = elle seule ; sinon moyenne des options (chaque exo de chaque option compte 1/n)
+function planX(s) {
+  const O = optsOf(s && s.exercices); if (O.length < 2) return s ? s.exercices : [];
+  const m = LS.get('optSel', {}) || {}, R = allResults();
+  if (!s.virt && (O.includes(m[s.id]) || s.exercices.some(x => optName(x) && R.some(r => r.seance_id === s.id && r.exercice_id === x.id)))) return visX(s);
+  return s.exercices.map(x => optName(x) ? Object.assign({}, x, { _w: 1 / O.length }) : x);
+}
+if (typeof S !== 'undefined' && S.data) normData(S.data);
 function optSel(s) {
   const O = optsOf(s && s.exercices); if (O.length < 2) return '';
   const m = LS.get('optSel', {}) || {}; if (O.includes(m[s.id])) return m[s.id];
@@ -1556,6 +1575,7 @@ async function refresh0() {
     const missing = ['exercices', 'formats', 'cats'].filter(k => !Array.isArray(S.data.biblio[k]));
     biblio();
     S.data.seances.forEach(se => fixCycles(se.exercices, se.cycle));
+    normData(S.data);
     if (d.me.role === 'coach') { missing.forEach(saveBiblio); migrateLib(); try { ensureWeek(); } catch (e) {} if (!S.data.biblio.ui && (Object.keys(LS.get('labels', {}) || {}).length || LS.get('wtypes', null))) saveUI({}); }
     LS.set('data', S.data); S.online = true;
     softRender(); setTimeout(askNom, 400); setTimeout(askPdc, 900);
@@ -2045,16 +2065,16 @@ function weekSeances(off) {
   return real.concat(virt).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
 }
 function planRows(list) {
-  const rows = []; list.forEach(s => visX(s).forEach(x => { if (!x.nom) return; const cc = circOf(x), n = cc ? num(cc.tours) || 1 : num(x.series) || 1;
+  const rows = []; list.forEach(s => planX(s).forEach(x => { if (!x.nom) return; const cc = circOf(x), n = cc ? num(cc.tours) || 1 : num(x.series) || 1;
     const c = circOf(x), work = c && c.mode === 'temps' ? num(c.work) : 0;
-    for (let i = 0; i < n; i++) rows.push({ date: s.date, exercice: x.nom, type: x.type, reps: x.reps, poids: x.charge, work, muscles: musclesOf(x) }); }));
+    for (let i = 0; i < n; i++) rows.push({ date: s.date, exercice: x.nom, type: x.type, reps: x.reps, poids: x.charge, work, muscles: musclesOf(x), w: x._w != null ? x._w : 1 }); }));
   return rows;
 }
 function weekSummary(rows) {
   if (!rows.length) return '';
-  const G = {}; rows.forEach(r => { const k = keyOf(r.exercice), o = G[k] = G[k] || { nom: r.exercice, n: 0, t: r.type === 'temps' }; o.n++; });
+  const G = {}; rows.forEach(r => { const k = keyOf(r.exercice), o = G[k] = G[k] || { nom: r.exercice, n: 0, t: r.type === 'temps' }; o.n += r.w != null ? r.w : 1; });
   const L = Object.values(G).sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'));
-  const card = (lab, A) => A.length ? `<h3>${lab}</h3><div class="card" style="padding:4px 16px">` + A.map(o => `<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">${esc(o.nom)}</div></div><b style="font-size:15px">${o.n}</b></div>`).join('') + '</div>' : '';
+  const card = (lab, A) => A.length ? `<h3>${lab}</h3><div class="card" style="padding:4px 16px">` + A.map(o => `<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">${esc(o.nom)}</div></div><b style="font-size:15px">${String(Math.round(o.n * 2) / 2).replace('.', ',')}</b></div>`).join('') + '</div>' : '';
   return card('Séries en répétitions', L.filter(o => !o.t)) + card('Séries en durée', L.filter(o => o.t));
 }
 function vSemaine() {
@@ -2062,7 +2082,7 @@ function vSemaine() {
   const dn = iso => { const d = new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' }); return d.charAt(0).toUpperCase() + d.slice(1); };
   let h = `${isCoach() ? `<a class="back" href="#/reglages/modeles">${esc(lbl('modeles'))}</a>` : '<a class="back" href="#/seances">Séances</a>'}<h1 class="h1">Programmation de la semaine</h1>`;
   if (!list.length) return h + '<div class="empty">Aucune séance prévue cette semaine.</div>';
-  return h + bodyCard(countMuscles(list.flatMap(s => visX(s).filter(x => x.nom))), '', 150)
+  return h + bodyCard(countMuscles(list.flatMap(s => planX(s).filter(x => x.nom))), '', 150)
     + `<div class="card" style="padding:4px 16px 8px">${[...new Set(list.map(s => s.date))].map(d => `<div class="ghead" style="margin:12px 0 2px">${dn(d)}</div>` + list.filter(s => s.date === d).map(s => { const mid = s.virt ? s.id : s.modele_id, hasM = mid && biblio().modeles.some(m => m.id === mid);
       const inner = `<div class="grow"><div class="t" style="font-size:15px">${esc(s.titre)}</div></div><span class="chev">›</span>`;
       return isCoach() && hasM ? `<div class="lrow" data-act="editModele" data-id="${esc(mid)}" style="cursor:pointer;padding:8px 0">${inner}</div>` : `<a class="lrow" href="${s.virt ? `#/apercu/${encodeURIComponent(s.id)}/${s.date}` : `#/seance/${encodeURIComponent(s.id)}`}" style="padding:8px 0;text-decoration:none;color:inherit">${inner}</a>`; }).join('')).join('')}</div>`
@@ -2378,6 +2398,7 @@ function itemLabel(x, globalSeries) {
 function swipe(card, act, attrs) { return `<div class="swwrap"><button class="swdel" data-act="${act}" ${attrs}>Supprimer</button>${card.replace(/^\s*<(div|a|button) class="/, (m, t) => `<${t} data-swipe="${act}" ${attrs} class="sw `)}</div>`; }
 function drSave() {
   const D = DRAFT, isM = D.mode === 'modele';
+  normOpts(D.exercices);
   if (D.heure) LS.set('lastHeure', D.heure);
   const titre = String(D.titre || '').trim() || (isM ? 'Séance type' : 'Séance du ' + fmtDate(D.date, true));
   if (D.mode === 'edit') { const s = findSeance(D.id); if (!s) return; Object.assign(s, { titre, date: D.date || s.date, heure: D.heure || '', cycle: 0, exercices: D.exercices.map(x => Object.assign({}, x, { id: x.id || uid(), muscles: musclesOf(x).slice() })) }); saveSeanceObj(s); DRAFT = null; haptic(); toast('Séance modifiée'); location.hash = '#/seance/' + encodeURIComponent(s.id); setTimeout(() => askPreset(s), 400); return; }
@@ -3362,13 +3383,13 @@ function suggestP(p, results) {
 }
 function muscleAdvice(results, since, hist) {
   const wk = results.filter(r => r.date >= since), c = {}; if (hist) results = hist;
-  const BD = {}; wk.forEach(r => { const p = patOf(r.exercice); if (!p || p === 'porte' || r.type === 'temps') return; const w = 1; c[p] = (c[p] || 0) + w;
-    const k = keyOf(r.exercice), o = ((BD[p] = BD[p] || {})[k] = BD[p][k] || { nom: r.exercice, n: 0, r: 0, h: w < 1, days: new Set() }); o.n += w; o.r++; o.days.add(r.date); });
+  const BD = {}; wk.forEach(r => { const p = patOf(r.exercice); if (!p || p === 'porte' || r.type === 'temps') return; const w = 1, wt = r.w != null ? r.w : 1; c[p] = (c[p] || 0) + wt;
+    const k = keyOf(r.exercice), o = ((BD[p] = BD[p] || {})[k] = BD[p][k] || { nom: r.exercice, n: 0, r: 0, h: w < 1, days: new Set() }); o.n += wt; o.r += wt; o.days.add(r.date); });
   const multi = new Set(wk.map(r => r.date)).size > 1, dayN = iso => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' });
   const f = x => String(Math.round(x * 2) / 2).replace('.', ','), ser = x => f(x) + ' série' + (x > 1 ? 's' : ''), de = nm => (/^[aeiouyéèêàâîôûh]/i.test(nm) ? 'd’' : 'de ') + nm, dayTxt = o => multi ? ' (' + [...o.days].sort().map(dayN).join(', ') + ')' : '';
   const exs = pats => pats.flatMap(p => Object.values(BD[p] || {})).sort((a, b) => b.n - a.n);
   const topX = pats => exs(pats)[0];
-  const bdLine = (pats, lab) => { const L = exs(pats); return `<div class="mbd"><b>${lab} :</b> ${L.length ? L.map(o => esc(o.nom) + ' ' + o.r + (o.h ? ' maintien' + (o.r > 1 ? 's' : '') : '') + esc(dayTxt(o))).join(', ') : 'aucun'}</div>`; };
+  const bdLine = (pats, lab) => { const L = exs(pats); return `<div class="mbd"><b>${lab} :</b> ${L.length ? L.map(o => esc(o.nom) + ' ' + f(o.r) + (o.h ? ' maintien' + (o.r > 1 ? 's' : '') : '') + esc(dayTxt(o))).join(', ') : 'aucun'}</div>`; };
   const swap = (pats, to, want) => { const t = topX(pats); if (!t || !to) return []; if (t.h) { const N = Math.max(2, Math.min(t.r, want * 2)), M = Math.max(1, Math.ceil(N / 2));
     return [`Remplace ${N} maintien${N > 1 ? 's' : ''} ${de(t.nom)}${dayTxt(t)} par ${ser(M)} ${de(to)}`]; } const N = Math.max(1, Math.min(t.r, want));
     return [`Remplace ${ser(N)} ${de(t.nom)}${dayTxt(t)} par ${ser(N)} ${de(to)}`]; };
@@ -3817,7 +3838,7 @@ function weekAnalysis(M) {
   M.forEach(m => (m.jours || []).map(Number).forEach(d => { if (d >= 1 && d <= 7) list.push({ date: W[d - 1], titre: m.titre, exercices: m.exercices || [] }); }));
   if (!list.length) return '';
   const rows = planRows(list);
-  return '<h2 class="h2sec">Programmation de la semaine</h2>' + bodyCard(countMuscles(list.flatMap(s => visX(s).filter(x => x.nom))), '', 150)
+  return '<h2 class="h2sec">Programmation de la semaine</h2>' + bodyCard(countMuscles(list.flatMap(s => planX(s).filter(x => x.nom))), '', 150)
     + muscleAdvice(rows, '0000', allResults().concat(rows)) + weekSummary(rows);
 }
 

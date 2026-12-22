@@ -308,12 +308,23 @@ function proposerExo(moi, exo) {
   } finally { lock.releaseLock(); }
 }
 
-// Crée automatiquement les séances programmées du jour (ex. « tous les mardis »)
+// Périodisation : semaine 1 = celle du 1er samedi du mois, puis 2, 3, 4 (parfois 5) jusqu'au 1er samedi suivant
+function premierSamedi(a, m) { const x = new Date(a, m, 1, 12); x.setDate(1 + (6 - x.getDay() + 7) % 7); return x; }
+function semaineDe(date) {
+  const p = String(date).split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2], 12), dow = (d.getDay() + 6) % 7 + 1, sam = new Date(d);
+  sam.setDate(d.getDate() + 6 - dow);
+  let f = premierSamedi(sam.getFullYear(), sam.getMonth()); if (sam < f) f = premierSamedi(sam.getFullYear(), sam.getMonth() - 1);
+  return Math.round((sam - f) / 6048e5) + 1;
+}
+
+// Crée automatiquement les séances programmées du jour (ex. « tous les mardis », éventuellement certaines semaines du mois)
 function programmer(biblio) {
   const modeles = (biblio.modeles || []).filter(function (m) { return (m.jours || []).length; });
   if (!modeles.length) return;
   const jour = Number(Utilities.formatDate(new Date(), 'Europe/Paris', 'u')), date = aujourdhui();
-  const aFaire = modeles.filter(function (m) { return m.jours.map(Number).indexOf(jour) >= 0; });
+  const semaine = semaineDe(date);
+  const sems = function (m) { return (m.sem || []).map(Number); };
+  const aFaire = modeles.filter(function (m) { return m.jours.map(Number).indexOf(jour) >= 0 && (!sems(m).length || sems(m).indexOf(semaine) >= 0); });
   if (!aFaire.length) return;
   const lock = verrou();
   try {
@@ -322,7 +333,9 @@ function programmer(biblio) {
       if (seances.some(function (x) { return x.modele_id === m.id && x.date === date; })) return;
       const sid = Utilities.getUuid();
       ajouter('Seances', { id: sid, date: date, titre: txt(m.titre, 120) || 'Séance', notes: txt(m.notes, 1000), publiee: 'oui', maj_le: new Date().toISOString(), modele_id: m.id, cycle: nombre(m.cycle, 0, 3600), heure: heureTxt(m.heure) });
-      ajouterPlusieurs('Exercices', (m.exercices || []).slice(0, 50).map(function (x, i) {
+      ajouterPlusieurs('Exercices', (m.exercices || []).slice(0, 50).map(function (x0, i) {
+        const v = sems(m).length > 1 && x0.sv && x0.sv[String(semaine)], x = Object.assign({}, x0);
+        if (v) ['series', 'reps', 'charge'].forEach(function (k) { if (v[k] != null) x[k] = v[k]; });
         return { id: Utilities.getUuid(), seance_id: sid, ordre: String(i + 1), nom: txt(x.nom, 80) || 'Exercice', type: TYPES.indexOf(x.type) >= 0 ? x.type : 'charge',
           series: nombre(x.series, 0, 50), reps: txt(x.reps, 30), charge: txt(x.charge, 40), repos: nombre(x.repos, 0, 3600), notes: txt(x.notes, 300), muscles: (x.muscles || []).join(','), cycle: nombre(x.cycle, 0, 3600), materiel: txt(x.materiel, 20), circuit: circuitTxt(x.circuit), alts: altsTxt(x.alts), opt: txt(x.opt, 40) };
       }));

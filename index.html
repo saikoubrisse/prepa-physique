@@ -120,7 +120,7 @@ a.card:active{transform:scale(.99);background:var(--card2)}
 .navrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
 .navt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);color:var(--mute);font-weight:700;font-size:14px;line-height:1.25;text-decoration:none;background:transparent}
 .navt .chev{color:var(--mute);flex:none}
-.dayhead{font-size:14px;font-weight:800;color:var(--mute);margin:14px 2px 6px}.dayhead.today{color:var(--acc)}.dayhead.soon{color:#7fb2ff}
+.dayhead{font-size:14px;font-weight:800;color:var(--mute);margin:14px 2px 6px}.dayhead.today{color:var(--acc)}.dayhead .semw{float:right;color:var(--mute);font-weight:700}.dayhead.soon{color:#7fb2ff}
 .pasthead{font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:800;color:var(--mute);margin:28px 2px 0;padding-top:14px;border-top:1px solid var(--line)}
 .card.soon{border-color:rgba(127,178,255,.35);background:linear-gradient(135deg,rgba(127,178,255,.08),var(--card) 60%)}
 @keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}.pop{animation:pop .28s ease-out}
@@ -504,7 +504,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-21-301';
+const APP_V = '2026-12-22-302';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1317,6 +1317,23 @@ function itemFromLib(e, libre) {
 const JOURS = ['lundis', 'mardis', 'mercredis', 'jeudis', 'vendredis', 'samedis', 'dimanches'];
 function joursLabel(j) { j = (j || []).map(Number).sort(); if (!j.length) return ''; if (j.length === 7) return 'Tous les jours'; const n = j.map(d => JOURS[d - 1]); return 'Tous les ' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' et ' + n[n.length - 1] : n[0]); }
 const isoDow = d => ((d.getDay() + 6) % 7) + 1;
+/* Périodisation : semaine 1 = celle du 1er samedi du mois (sparring dur), puis 2, 3, 4 et parfois 5 jusqu'au 1er samedi suivant */
+function firstSat(y, mo) { const d = new Date(y, mo, 1, 12); d.setDate(1 + (6 - d.getDay() + 7) % 7); return d; }
+function semOf(iso) {
+  const d = new Date((iso || today()) + 'T12:00:00'), sat = new Date(d); sat.setDate(d.getDate() + 6 - isoDow(d));
+  let fs = firstSat(sat.getFullYear(), sat.getMonth()); if (sat < fs) fs = firstSat(sat.getFullYear(), sat.getMonth() - 1);
+  return Math.round((sat - fs) / 6048e5) + 1;
+}
+const semsOf = m => ((m && m.sem) || []).map(Number).filter(n => n >= 1 && n <= 5).sort();
+const mOn = (m, iso) => (m.jours || []).map(Number).includes(isoDow(new Date(iso + 'T12:00:00'))) && (!semsOf(m).length || semsOf(m).includes(semOf(iso)));
+const semTxt = L => L.length ? (L.length > 1 ? 'Semaines ' + L.slice(0, -1).join(', ') + ' et ' + L[L.length - 1] : 'Semaine ' + L[0]) : '';
+const SVK = ['series', 'reps', 'charge'];
+// exercices d'une séance type pour une date : séries / reps / charge de la semaine (si réglées)
+function exOf(m, iso) {
+  const w = semOf(iso), multi = semsOf(m).length > 1;
+  return (m.exercices || []).map(x => { const o = Object.assign({}, x), v = multi && x.sv && x.sv[w]; if (v) SVK.forEach(k => { if (v[k] != null) o[k] = v[k]; }); delete o.sv; return o; });
+}
+const semOn = () => biblio().modeles.some(m => semsOf(m).length);
 let CHOICE = null, PICK = null;
 function openChoice(title, opts) {
   FORM = null; CHOICE = opts; const sh = $('#sheet');
@@ -1980,7 +1997,7 @@ function vSeances() {
       <div class="title">${esc(s.titre)}</div><div class="meta">${s.exercices.length} exercice${s.exercices.length > 1 ? 's' : ''}</div></div>`).join('')
     + '<button class="addtile" data-act="newSeance">＋ Nouvelle séance</button>';
   const T = today();
-  const virt = upcoming().filter(u => !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, heure: u.m.heure || '', exercices: u.m.exercices || [] }));
+  const virt = upcoming().filter(u => !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, heure: u.m.heure || '', exercices: exOf(u.m, u.date) }));
   const all = list.concat(virt);
   if (!all.length) return h + wkLink + `<div class="empty">Aucune séance.</div>`;
   const WK = homeWeek(), fut = all.filter(s => s.date >= WK[0] && s.date <= WK[6]).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
@@ -1996,7 +2013,8 @@ function vSeances() {
     const card = sRow(`#/seance/${encodeURIComponent(s.id)}`, kind, s.titre, badges, s.heure, d && d < n ? progressBar(d, n) : '', ce ? `data-lpe="seanceEditL" data-id="${esc(s.id)}"` : '');
     return ce ? swipe(card, 'seanceSwipe', `data-id="${esc(s.id)}"`) : card;
   };
-  const dayHead = s => { if (s.date === lastDay) return ''; lastDay = s.date; const lab = fmtDate(s.date, true); return `<div class="dayhead ${s.date === T ? 'today' : s.date > T ? 'soon' : ''}">${s.date === T ? 'Aujourd’hui · ' : ''}<span style="text-transform:capitalize">${lab}</span></div>`; };
+  const SO = semOn(); let firstH = true;
+  const dayHead = s => { if (s.date === lastDay) return ''; lastDay = s.date; const lab = fmtDate(s.date, true), wk = SO && firstH ? `<span class="semw">Semaine ${semOf(s.date)}</span>` : ''; firstH = false; return `<div class="dayhead ${s.date === T ? 'today' : s.date > T ? 'soon' : ''}">${s.date === T ? 'Aujourd’hui · ' : ''}<span style="text-transform:capitalize">${lab}</span>${wk}</div>`; };
   return h + wkLink + (fut.length ? fut.map(s => dayHead(s) + cardOf(s)).join('') : '<div class="empty">Aucune séance cette semaine.</div>') + nextLink;
 }
 // carte de séance compacte sur une ligne, la même dans Passées, Cette semaine et À venir
@@ -2012,8 +2030,8 @@ function vAvenir() {
   const real = S.data.seances.filter(s => s.date > T && s.date <= end && (coach || s.exercices.length || !s.libre));
   const virt = upcoming().filter(u => u.date > T && u.date <= end && !S.data.seances.some(x => x.modele_id === u.m.id && x.date === u.date)).map(u => ({ virt: true, id: u.m.id, date: u.date, titre: u.m.titre, heure: u.m.heure || '' }));
   const L = real.concat(virt).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
-  let last = '';
-  const rows = L.map(s => { const head = s.date === last ? '' : `<div class="dayhead soon"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span></div>`; last = s.date;
+  let last = '', lastW = 0; const SO = semOn();
+  const rows = L.map(s => { const w = semOf(s.date), wk = SO && w !== lastW ? `<span class="semw">Semaine ${w}</span>` : ''; const head = s.date === last ? '' : `<div class="dayhead soon"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span>${wk}</div>`; if (head) lastW = w; last = s.date;
     return head + sRow(s.virt ? `#/apercu/${encodeURIComponent(s.id)}/${s.date}` : `#/seance/${encodeURIComponent(s.id)}`, 'soon', s.titre, '', s.heure); }).join('');
   return homeH() + homeSeg('avenir') + (rows || '<div class="empty">Aucune séance dans les 7 prochains jours.</div>');
 }
@@ -2036,7 +2054,7 @@ function roList(L) {
 function vApercu(mid, date) {
   const m = biblio().modeles.find(x => x.id === mid);
   if (!m) return '<a class="back" href="#/seances">Séances</a><div class="empty">Séance introuvable.</div>';
-  const ex = m.exercices || [], coach = isCoach(), d = date || today();
+  const coach = isCoach(), d = date || today(), ex = exOf(m, d);
   const made = S.data.seances.find(s => s.modele_id === m.id && s.date === d);
   return `<a class="back" href="#/seances">Séances</a>
     <h1 class="h1">${esc(m.titre)}</h1>
@@ -2061,7 +2079,7 @@ function homeWeek() {
 function weekSeances(off) {
   const days = weekRange(off), coach = isCoach(), M = coach ? biblio().modeles.filter(m => (m.jours || []).length) : [];
   const real = S.data.seances.filter(s => days.includes(s.date) && (s.exercices.length || !s.libre) && (coach ? !isEleveS(s) : isMine(s) || joined(s)));
-  const virt = []; days.forEach(d => { const dw = isoDow(new Date(d + 'T12:00:00')); M.filter(m => m.jours.map(Number).includes(dw) && !real.some(x => x.modele_id === m.id && x.date === d)).forEach(m => virt.push({ virt: true, id: m.id, date: d, titre: m.titre, heure: m.heure || '', exercices: m.exercices || [] })); });
+  const virt = []; days.forEach(d => { const dw = isoDow(new Date(d + 'T12:00:00')); M.filter(m => mOn(m, d) && !real.some(x => x.modele_id === m.id && x.date === d)).forEach(m => virt.push({ virt: true, id: m.id, date: d, titre: m.titre, heure: m.heure || '', exercices: exOf(m, d) })); });
   return real.concat(virt).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
 }
 function planRows(list) {
@@ -2091,7 +2109,7 @@ function vSemaine() {
 
 function upcoming() {
   const M = biblio().modeles.filter(m => (m.jours || []).length), out = [];
-  for (let k = 0; k <= 13; k++) { const d = new Date(Date.now() + k * 864e5); M.filter(m => m.jours.map(Number).includes(isoDow(d))).forEach(m => out.push({ m, date: isoDay(d) })); }
+  for (let k = 0; k <= 13; k++) { const d = new Date(Date.now() + k * 864e5); M.filter(m => mOn(m, isoDay(d))).forEach(m => out.push({ m, date: isoDay(d) })); }
   return out;
 }
 
@@ -2297,6 +2315,7 @@ function syncFuture(m, skipId) {
   if (!m || !isCoach()) return;
   const R = allResults();
   S.data.seances.slice().forEach(o => { if (o.modele_id !== m.id || o.id === skipId || o.date < today() || R.some(r => r.seance_id === o.id) || groupe(o.id).some(p => Object.keys(p.sets || {}).length)) return;
+    if (o.date > today() && (m.jours || []).length && !mOn(m, o.date)) { S.data.seances = S.data.seances.filter(x => x.id !== o.id); LS.set('data', S.data); sendOut('supprimerSeance', { id: o.id }, 's:' + o.id); return; }
     const n = instObj(m, o.date), used = new Set();
     n.exercices.forEach(x => { const old = o.exercices.find(e => !used.has(e.id) && keyOf(e.nom) === keyOf(x.nom)); if (old) { x.id = old.id; used.add(old.id); } });
     Object.assign(o, { titre: n.titre, heure: n.heure, notes: n.notes, exercices: n.exercices }); saveSeanceObj(o); });
@@ -2310,13 +2329,13 @@ async function askPreset(s) {
   saveBiblio('modeles'); syncFuture(m, s.id); toast('Séance type mise à jour');
 }
 function instObj(m, date) {
-  return { id: uid(), date, titre: m.titre, heure: m.heure || '', notes: m.notes || '', publiee: 'oui', modele_id: m.id, cycle: 0, exercices: m.exercices.map(x => Object.assign({}, x, { id: uid(), muscles: musclesOf(x).slice() }, num(m.cycle) && !num(x.cycle) ? { cycle: String(m.cycle), repos: '0' } : {})) };
+  return { id: uid(), date, titre: m.titre, heure: m.heure || '', notes: m.notes || '', publiee: 'oui', modele_id: m.id, cycle: 0, exercices: exOf(m, date).map(x => Object.assign({}, x, { id: uid(), muscles: musclesOf(x).slice() }, num(m.cycle) && !num(x.cycle) ? { cycle: String(m.cycle), repos: '0' } : {})) };
 }
 function instantiate(m, date) {
   date = date || today();
   const ex = S.data.seances.find(s => s.modele_id === m.id && s.date === date);
   if (ex) { location.hash = '#/seance/' + encodeURIComponent(ex.id); return; }
-  const s = { id: uid(), date, titre: m.titre, heure: m.heure || '', notes: m.notes || '', publiee: 'oui', modele_id: m.id, cycle: 0, exercices: m.exercices.map(x => Object.assign({}, x, { id: uid(), muscles: musclesOf(x).slice() }, num(m.cycle) && !num(x.cycle) ? { cycle: String(m.cycle), repos: '0' } : {})) };
+  const s = { id: uid(), date, titre: m.titre, heure: m.heure || '', notes: m.notes || '', publiee: 'oui', modele_id: m.id, cycle: 0, exercices: exOf(m, date).map(x => Object.assign({}, x, { id: uid(), muscles: musclesOf(x).slice() }, num(m.cycle) && !num(x.cycle) ? { cycle: String(m.cycle), repos: '0' } : {})) };
   saveSeanceObj(s); haptic(); toast('Séance créée');
   location.hash = '#/seance/' + encodeURIComponent(s.id);
 }
@@ -2330,25 +2349,43 @@ window.addEventListener('pagehide', persistUI);
   if (u && Date.now() - u.t < 24 * 3600e3 && u.draft && (u.draft.exercices || []).length) DRAFT = u.draft;
   if (!alive && location.hash && location.hash !== '#/seances') { history.replaceState(null, '', location.pathname + location.search + '#/seances'); lastHash = '#/seances'; }
   try { sessionStorage.setItem('pp_alive', '1'); } catch (e) {} }
-const drSnap = D => JSON.stringify([D.titre, D.heure || '', D.date, D.jours, D.notes, D.exercices]);
+const drSnap = D => JSON.stringify([D.titre, D.heure || '', D.date, D.jours, D.sem || [], D.notes, D.exercices]);
 function newDraft(mode, src) {
   const D = newDraft0(mode, src); if (src) D.snap = drSnap(D); return D;
 }
 function drAutoSave() {
-  const D = DRAFT; DRAFT = null; if (!D || !D.existing || !D.snap || !D.exercices.length || D.snap === drSnap(D)) return;
+  const D = DRAFT; DRAFT = null; if (D) drFinal(D); if (!D || !D.existing || !D.snap || !D.exercices.length || D.snap === drSnap(D)) return;
   const titre = String(D.titre || '').trim() || (D.mode === 'modele' ? 'Séance type' : 'Séance');
   if (D.mode === 'edit') { const s = findSeance(D.id); if (!s) return; Object.assign(s, { titre, date: D.date || s.date, heure: D.heure || '', cycle: 0, exercices: D.exercices.map(x => Object.assign({}, x, { id: x.id || uid(), muscles: musclesOf(x).slice() })) }); saveSeanceObj(s); setTimeout(() => askPreset(s), 400); }
   else if (D.mode === 'modele') { const M = biblio().modeles, i = M.findIndex(x => x.id === D.id); const old = M[i] || {};
-    const m = Object.assign({}, old, { id: D.id, titre, heure: D.heure || '', notes: D.notes || '', jours: D.jours.slice().sort(), exercices: D.exercices.map(x => Object.assign({}, x)) });
+    const m = Object.assign({}, old, { id: D.id, titre, heure: D.heure || '', notes: D.notes || '', jours: D.jours.slice().sort(), sem: drSems(D), exercices: D.exercices.map(x => Object.assign({}, x)) });
     if (i >= 0) M[i] = m; else M.push(m); saveBiblio('modeles'); syncFuture(m); }
   toast('Modifications enregistrées');
 }
 function newDraft0(mode, src) {
-  return { mode, id: src ? src.id : uid(), existing: !!src, titre: src ? src.titre : '', heure: src ? src.heure || '' : (LS.get('lastHeure', '') || ''), date: src && src.date ? src.date : today(), notes: src ? src.notes || '' : '', jours: src ? (src.jours || []).map(Number) : [], asModele: false,
+  return { mode, id: src ? src.id : uid(), existing: !!src, titre: src ? src.titre : '', heure: src ? src.heure || '' : (LS.get('lastHeure', '') || ''), date: src && src.date ? src.date : today(), notes: src ? src.notes || '' : '', jours: src ? (src.jours || []).map(Number) : [], sem: src ? semsOf(src) : [], asModele: false,
     series: 0, cycle: 0,
     exercices: src ? JSON.parse(JSON.stringify(src.exercices)) : [] };
 }
 let DRSNAP = null, DRSNAPD = null, DROPT = '', DROPTAUTO = false;
+// semaine affichée dans l'éditeur d'une séance type cochée sur plusieurs semaines (séries / reps / charge propres à chaque semaine)
+let DRW = 0, DRWD = null;
+const drSems = D => (D.sem || []).map(Number).sort();
+const drMulti = D => D.mode === 'modele' && drSems(D).length > 1;
+function drStash(D, w) { if (!w) return; D.exercices.forEach(x => { x.sv = Object.assign({}, x.sv || {}); x.sv[w] = { series: x.series, reps: x.reps, charge: x.charge }; }); }
+function drLoad(D, w) { D.exercices.forEach(x => { const v = x.sv && x.sv[w]; if (v) SVK.forEach(k => { if (v[k] != null) x[k] = v[k]; }); }); }
+function drWeekFix(D) {
+  if (DRWD !== D) { DRWD = D; DRW = 0; }
+  if (!drMulti(D)) { DRW = 0; return; }
+  const L = drSems(D); if (!L.includes(DRW)) { if (DRW) drStash(D, DRW); DRW = L[0]; drLoad(D, DRW); }
+}
+// avant d'enregistrer : la semaine affichée est rangée, les valeurs de base = 1re semaine cochée
+function drFinal(D) {
+  drWeekFix(D);
+  if (drMulti(D)) { drStash(D, DRW); const L = drSems(D); drLoad(D, L[0]); DRW = L[0]; D.exercices.forEach(x => { Object.keys(x.sv || {}).forEach(k => { if (!L.includes(Number(k))) delete x.sv[k]; }); }); }
+  else D.exercices.forEach(x => { delete x.sv; });
+}
+
 function drTagNew(D) {
   if (!DRSNAP || DRSNAPD !== D) { DRSNAP = null; return; } const add = D.exercices.filter(x => !DRSNAP.has(x)); if (!add.length) return;
   let o = DROPT;
@@ -2359,18 +2396,20 @@ function drTagNew(D) {
 function vComposer() {
   const D = DRAFT;
   if (!D) return '<a class="back" href="#/seances">Séances</a><div class="empty">Rien en cours.</div>';
-  drTagNew(D); D.exercices = sortOpts(D.exercices);
+  drTagNew(D); D.exercices = sortOpts(D.exercices); drWeekFix(D);
   const OPTS = optsOf(D.exercices);
   const isM = D.mode === 'modele', isE = D.mode === 'edit';
   const inDraft = new Set(D.exercices.map(x => keyOf(x.nom)));
   const lib = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   const HR = `<div class="field grow"><div class="inp" style="display:flex;align-items:center;gap:10px;padding-top:0;padding-bottom:0"><span style="color:var(--mute);font-size:16px;text-transform:none;letter-spacing:0;font-weight:400">Heure</span><input type="time" data-dr="heure" value="${esc(D.heure || '')}" style="flex:1;min-width:0;background:transparent;border:0;color:var(--txt);font:inherit;padding:14px 0;text-align:right"></div></div>`;
-  const days = `<div class="days">${'LMMJVSD'.split('').map((l, i) => `<button class="${D.jours.includes(i + 1) ? 'on' : ''}" data-act="drDay" data-d="${i + 1}">${l}</button>`).join('')}</div><div class="hint">${joursLabel(D.jours) || 'Touche un ou plusieurs jours pour la programmer chaque semaine.'}</div>`;
+  const days = `<div class="days">${'LMMJVSD'.split('').map((l, i) => `<button class="${D.jours.includes(i + 1) ? 'on' : ''}" data-act="drDay" data-d="${i + 1}">${l}</button>`).join('')}</div><div class="hint">${joursLabel(D.jours) || 'Touche un ou plusieurs jours pour la programmer chaque semaine.'}</div>
+    <div class="days sems">${[1, 2, 3, 4, 5].map(n => `<button class="${drSems(D).includes(n) ? 'on' : ''}" data-act="drSem" data-n="${n}">${n}</button>`).join('')}</div><div class="hint">${semTxt(drSems(D)) || 'Toutes les semaines'} · cette semaine : semaine ${semOf(today())}</div>`;
   return `<a class="back" href="${isM ? '#/reglages/modeles' : isE ? '#/seance/' + encodeURIComponent(D.id) : '#/seances'}">${isM ? esc(lbl('modeles')) : isE ? 'Séance' : esc(lbl('nav_seances'))}</a>
     <h1 class="h1">${isM ? (D.existing ? 'Séance type' : 'Nouvelle séance type') : isE ? 'Modifier la séance' : 'Nouvelle séance'}</h1><div style="height:8px"></div>
     <div class="field"><input class="inp" data-dr="titre" placeholder="${isM ? 'Nom, ex. Prépa force du mardi' : 'Titre (facultatif)'}" value="${esc(D.titre)}"></div>
     ${bodyCard(countMuscles(visX({ id: '', exercices: D.exercices })), '', 150)}
     <h3>Exercices${D.exercices.length ? ' (' + D.exercices.length + ')' : ''}</h3>
+    ${drMulti(D) ? `<div class="seg">${drSems(D).map(n => `<button class="${n === DRW ? 'on' : ''}" data-act="drWeek" data-n="${n}">Sem. ${n}</button>`).join('')}</div>` : ''}
     ${drList(D.exercices, x => !optName(x)) || ''}
     <button class="btn big" data-act="drAddBlock" style="margin-top:6px">＋ Ajouter</button>
     ${OPTS.map(o => `<div class="dayhead optitle" data-act="drOpt" data-lpe="drOpt" data-o="${esc(o)}">${esc(o)}</div>${drList(D.exercices, x => optName(x) === o)}<button class="addtile sm" data-act="drAddBlock" data-o="${esc(o)}">＋ Ajouter</button>`).join('')}
@@ -2398,14 +2437,14 @@ function itemLabel(x, globalSeries) {
 function swipe(card, act, attrs) { return `<div class="swwrap"><button class="swdel" data-act="${act}" ${attrs}>Supprimer</button>${card.replace(/^\s*<(div|a|button) class="/, (m, t) => `<${t} data-swipe="${act}" ${attrs} class="sw `)}</div>`; }
 function drSave() {
   const D = DRAFT, isM = D.mode === 'modele';
-  normOpts(D.exercices);
+  normOpts(D.exercices); drFinal(D);
   if (D.heure) LS.set('lastHeure', D.heure);
   const titre = String(D.titre || '').trim() || (isM ? 'Séance type' : 'Séance du ' + fmtDate(D.date, true));
   if (D.mode === 'edit') { const s = findSeance(D.id); if (!s) return; Object.assign(s, { titre, date: D.date || s.date, heure: D.heure || '', cycle: 0, exercices: D.exercices.map(x => Object.assign({}, x, { id: x.id || uid(), muscles: musclesOf(x).slice() })) }); saveSeanceObj(s); DRAFT = null; haptic(); toast('Séance modifiée'); location.hash = '#/seance/' + encodeURIComponent(s.id); setTimeout(() => askPreset(s), 400); return; }
   let m = null;
   if (isM || D.asModele) {
     const M = biblio().modeles;
-    m = { id: isM ? D.id : uid(), titre, heure: D.heure || '', notes: D.notes || '', jours: D.jours.slice().sort(), series: D.series || 0, cycle: D.cycle || 0, exercices: D.exercices.map(x => Object.assign({}, x, D.series ? { series: String(D.series) } : {})) };
+    m = { id: isM ? D.id : uid(), titre, heure: D.heure || '', notes: D.notes || '', jours: D.jours.slice().sort(), sem: drSems(D), series: D.series || 0, cycle: D.cycle || 0, exercices: D.exercices.map(x => Object.assign({}, x, D.series ? { series: String(D.series) } : {})) };
     const i = M.findIndex(x => x.id === m.id); if (i >= 0) M[i] = m; else M.push(m);
     saveBiblio('modeles'); syncFuture(m);
   }
@@ -3813,9 +3852,9 @@ function formatForm(id, after) {
 }
 function modeleQuick(id) {
   const b = biblio(), m = b.modeles.find(x => x.id === id); if (!m) return;
-  openForm({ title: m.titre, vals: { titre: m.titre, jours: (m.jours || []).map(Number), heure: m.heure || '', cycle: num(m.cycle), notes: m.notes || '' },
-    fields: [{ k: 'titre', type: 'text', label: 'Nom' }, { k: 'jours', type: 'days', label: 'Programmée le' }, { k: 'heure', type: 'time', label: 'Heure' }, { k: 'notes', type: 'area', label: 'Note pour les élèves' }],
-    onSave: v => { Object.assign(m, { titre: String(v.titre || '').trim() || m.titre, jours: (v.jours || []).sort(), heure: v.heure || '', notes: v.notes }); saveBiblio('modeles'); render(); },
+  openForm({ title: m.titre, vals: { titre: m.titre, jours: (m.jours || []).map(Number), sem: semsOf(m).map(String), heure: m.heure || '', cycle: num(m.cycle), notes: m.notes || '' },
+    fields: [{ k: 'titre', type: 'text', label: 'Nom' }, { k: 'jours', type: 'days', label: 'Programmée le' }, { k: 'sem', type: 'multi', label: 'Semaines', opts: [1, 2, 3, 4, 5].map(n => [String(n), String(n)]) }, { k: 'heure', type: 'time', label: 'Heure' }, { k: 'notes', type: 'area', label: 'Note pour les élèves' }],
+    onSave: v => { Object.assign(m, { titre: String(v.titre || '').trim() || m.titre, jours: (v.jours || []).sort(), sem: (v.sem || []).map(Number).sort(), heure: v.heure || '', notes: v.notes }); saveBiblio('modeles'); syncFuture(m); render(); },
     extra: [{ label: 'Modifier les exercices', fn: () => { closeForm(); DRAFT = newDraft('modele', m); location.hash = '#/composer'; } }, { label: 'Lancer aujourd’hui', fn: () => { closeForm(); instantiate(m); } }],
     onDelete: () => { b.modeles = b.modeles.filter(x => x !== m); saveBiblio('modeles'); render(); }, delLabel: 'Supprimer la séance type' });
 }
@@ -3824,7 +3863,7 @@ function vModeles() {
   const sortM = L => L.slice().sort((a, b) => String(a.heure || '99').localeCompare(String(b.heure || '99')) || String(a.titre).localeCompare(String(b.titre), 'fr'));
   const JN = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], tdw = isoDow(new Date());
   let curD = 0;
-  const card = m => swipe(`<div class="card scard" data-act="editModele" data-id="${esc(m.id)}" data-lpe="modeleQuick" style="cursor:pointer"><div class="row" style="align-items:center;gap:10px"><div class="title grow" style="margin:0">${esc(m.titre)}</div>${m.heure ? `<span class="meta" style="margin:0">${esc(m.heure)}</span>` : ''}</div></div>`, 'modeleSwipe', `data-id="${esc(m.id)}"`);
+  const card = m => swipe(`<div class="card scard" data-act="editModele" data-id="${esc(m.id)}" data-lpe="modeleQuick" style="cursor:pointer"><div class="row" style="align-items:center;gap:10px"><div class="title grow" style="margin:0">${esc(m.titre)}</div>${semsOf(m).length ? `<span class="meta" style="margin:0">Sem. ${semsOf(m).join(', ')}</span>` : ''}${m.heure ? `<span class="meta" style="margin:0">${esc(m.heure)}</span>` : ''}</div></div>`, 'modeleSwipe', `data-id="${esc(m.id)}"`);
   let body = '';
   for (let d = 1; d <= 7; d++) { const L = sortM(all.filter(m => (m.jours || []).map(Number).includes(d))); curD = d; if (L.length) body += `<div class="dayhead">${JN[d - 1]}</div>` + L.map(card).join(''); }
   curD = 0; const none = sortM(all.filter(m => !(m.jours || []).length)); if (none.length) body += `<div class="dayhead">Sans jour</div>` + none.map(card).join('');
@@ -3835,7 +3874,7 @@ function vModeles() {
 }
 function weekAnalysis(M) {
   const W = weekRange(0), list = [];
-  M.forEach(m => (m.jours || []).map(Number).forEach(d => { if (d >= 1 && d <= 7) list.push({ date: W[d - 1], titre: m.titre, exercices: m.exercices || [] }); }));
+  M.forEach(m => (m.jours || []).map(Number).forEach(d => { if (d >= 1 && d <= 7 && mOn(m, W[d - 1])) list.push({ date: W[d - 1], titre: m.titre, exercices: exOf(m, W[d - 1]) }); }));
   if (!list.length) return '';
   const rows = planRows(list);
   return '<h2 class="h2sec">Programmation de la semaine</h2>' + bodyCard(countMuscles(list.flatMap(s => planX(s).filter(x => x.nom))), '', 150)
@@ -4149,6 +4188,8 @@ const ACT = {
   circRun: el => { const s = currentSeance(); if (!s) return; if (RD.run) { location.hash = '#/timer'; return; } const its = s.exercices.filter(x => circOf(x) && circOf(x).id === el.dataset.g); if (!its.length) return; const c = circOf(its[0]);
     rememberCirc(c, its.length); startRounds({ kind: 'circuit', phases: circPhases(c, its), rounds: num(c.tours) }); },
   editSeanceFull: el => { const s = findSeance(el.dataset.id); if (!s) return; DRAFT = newDraft('edit', s); DRAFT.date = s.date; location.hash = '#/composer'; },
+  drSem: el => { const n = num(el.dataset.n), L = DRAFT.sem = (DRAFT.sem || []).map(Number), i = L.indexOf(n); if (DRW) drStash(DRAFT, DRW); if (i >= 0) L.splice(i, 1); else L.push(n); haptic(); render(); },
+  drWeek: el => { const n = num(el.dataset.n); if (!DRAFT || n === DRW) return; drStash(DRAFT, DRW); DRW = n; drLoad(DRAFT, n); haptic(); render(); },
   drDay: el => { const d = num(el.dataset.d), J = DRAFT.jours, i = J.indexOf(d); if (i >= 0) J.splice(i, 1); else J.push(d); haptic(); render(); },
   drAsM: () => { DRAFT.asModele = !DRAFT.asModele; render(); },
   drNewExo: () => libExoForm(null, e => { if (DRAFT) addExoTo(DRAFT.exercices, e, () => render()); }),
@@ -4341,10 +4382,10 @@ const Demo = {
         db.biblio = db.biblio || {};
         const tdy = today(), dow = isoDow(new Date());
         (db.biblio.modeles ? JSON.parse(db.biblio.modeles) : []).forEach(m => {
-          if (!(m.jours || []).map(Number).includes(dow) || db.seances.some(x => x.modele_id === m.id && x.date === tdy)) return;
+          if (!mOn(m, tdy) || db.seances.some(x => x.modele_id === m.id && x.date === tdy)) return;
           const sid = uid();
           db.seances.push({ id: sid, date: tdy, titre: m.titre, heure: m.heure || '', notes: m.notes || '', publiee: 'oui', modele_id: m.id, cycle: String(num(m.cycle) || ''), maj_le: new Date().toISOString() });
-          m.exercices.forEach((x, i) => db.exercices.push(Object.assign({}, x, { id: uid(), seance_id: sid, ordre: i + 1 })));
+          exOf(m, tdy).forEach((x, i) => db.exercices.push(Object.assign({}, x, { id: uid(), seance_id: sid, ordre: i + 1 })));
           this.save(db);
         });
         const seances = db.seances.filter(s => s.auteur ? s.auteur === me.email : (coach || s.publiee === 'oui')).map(s => Object.assign({}, s, { exercices: db.exercices.filter(x => x.seance_id === s.id).sort((a, b) => a.ordre - b.ordre) })).sort((a, b) => a.date < b.date ? 1 : -1);

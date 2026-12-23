@@ -545,6 +545,9 @@ h3{font-size:14px;letter-spacing:.1px;text-transform:none;font-weight:500;color:
 .rank.rkc{padding:12px 16px;border-radius:12px}
 .rkc .who,.rkc .rmv{font-size:16px}.rkc .pos{font-size:14px}
 .clgrid.chips{display:flex;flex-direction:column;gap:8px}.clrow{display:flex;flex-wrap:wrap;gap:8px}.clrow:empty{display:none}
+.rptr{top:-6px;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid var(--acc);filter:none}
+.rhub{width:40px;height:40px;margin:-20px 0 0 -20px;border:0;background:var(--bg);box-shadow:none}
+.redit{border:0!important;background:var(--card2)!important}
 </style>
 </head>
 <body>
@@ -563,7 +566,7 @@ h3{font-size:14px;letter-spacing:.1px;text-transform:none;font-weight:500;color:
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-23-309';
+const APP_V = '2026-12-23-310';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3149,12 +3152,14 @@ function roueNorm(x) {
   const o = Object.assign({}, x);
   if (!o.mode) { const t = o.type; o.mode = t === 'circ_mma' || t === 'circ_cf' ? 'circuit' : t === 'balt' ? 'binome' : t === 'duree' ? 'unique' : 'rounds'; if (t === 'circ_mma') o.src = 'mma'; if (t === 'circ_cf') o.src = 'cf'; }
   delete o.type;
+  if (o.col) { const k = RCOL_OLD.indexOf(String(o.col).toLowerCase()); if (k >= 0) o.col = RCOL[k]; }
   if (o.mode === 'binome') { const bw = num(o.bw) || 120; Object.assign(o, { mode: 'rounds', src: 'balt', w: bw, r: o.bsOn ? num(o.bs) : 0, per: 2, k: Math.max(1, Math.round((num(o.dur) || 1200) / bw / 2)) }); }
   const D = { unique: { w: 1200 }, rounds: { w: 120, r: 30, k: 3, src: '', per: 1 }, cycle: { cy: 150, cyn: 4 }, circuit: { src: 'all', dur: 1200, cw: 45, cr: 15, cn: 5 }, binome: { dur: 1200, bw: 120, br: 60, brOn: false, bs: 15, bsOn: false }, cartes: { src: 'all', dur: 1200, rmin: 10, rmax: 50 } }[o.mode] || {};
   Object.keys(D).forEach(k => { if (o[k] == null || o[k] === '') o[k] = D[k]; });
   return o;
 }
-const RCOL = ['#ffd21f', '#3d9bff', '#ff4d5e', '#2fd27a', '#b072ff', '#ff8a3d', '#22c7c7', '#f05fa8', '#8bd450', '#c9d1db'], RDARK = new Set(['#ffd21f', '#2fd27a', '#ff8a3d', '#22c7c7', '#8bd450', '#c9d1db']);
+const RCOL = ['#FDD663', '#8AB4F8', '#F28B82', '#81C995', '#C58AF9', '#FCAD70', '#78D9EC', '#FF8BCB', '#C6E28A', '#BDC1C6'], RDARK = new Set(RCOL);
+const RCOL_OLD = ['#ffd21f', '#3d9bff', '#ff4d5e', '#2fd27a', '#b072ff', '#ff8a3d', '#22c7c7', '#f05fa8', '#8bd450', '#c9d1db'];
 const ROUE = { step: 'wheel', rot: 0, spin: false, res: null, act: null, gen: null };
 const roueList = () => { const u = uiCfg(); return (Array.isArray(u.roue) ? u.roue : ROUE_DEF).map(roueNorm); };
 const roueCol = (L, i) => L[i].col || RCOL[i % RCOL.length];
@@ -3174,13 +3179,13 @@ function wheelSvg(segs, win) {
   const shapes = [], labs = [];
   segs.forEach((sg, n) => {
     const span = sg.a1 - sg.a0, m = (sg.a0 + sg.a1) / 2, dim = win != null && win !== n ? ' opacity="0.28"' : '';
-    shapes.push(span >= 359.9 ? `<circle cx="${c}" cy="${c}" r="${r}" fill="${sg.col}"${dim}/>` : `<path d="M${c} ${c} L${P(sg.a0).join(' ')} A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${P(sg.a1).join(' ')} Z" fill="${sg.col}" stroke="#0c0e11" stroke-width="2"${dim}/>`);
+    shapes.push(span >= 359.9 ? `<circle cx="${c}" cy="${c}" r="${r}" fill="${sg.col}"${dim}/>` : `<path d="M${c} ${c} L${P(sg.a0).join(' ')} A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${P(sg.a1).join(' ')} Z" fill="${sg.col}" stroke="#131314" stroke-width="3" stroke-linejoin="round"${dim}/>`);
     const rr = span >= 359.9 ? 0 : r * 0.62, t = m * Math.PI / 180, x = (c + rr * Math.sin(t)).toFixed(1), y = (c - rr * Math.cos(t)).toFixed(1);
     const chord = span >= 359.9 ? 200 : Math.min(2 * rr * Math.sin(Math.min(span, 120) * Math.PI / 360), 110), lines = wrap(sg.x.nom, 11).slice(0, 3), mx = Math.max(...lines.map(l => l.length));
     const fs = Math.max(8, Math.min(13, (chord - 6) / (mx * 0.6), 34 / lines.length)).toFixed(1);
-    labs.push(`<g class="rlab" data-x="${x}" data-y="${y}" transform="translate(${x} ${y}) rotate(${(-ROUE.rot).toFixed(2)})"${dim}><text text-anchor="middle" font-size="${fs}" font-weight="900" fill="${RDARK.has(sg.col) ? '#141414' : '#fff'}">${lines.map((l, i) => `<tspan x="0" y="${((i - (lines.length - 1) / 2) * fs * 1.15 + fs * 0.35).toFixed(1)}">${esc(l)}</tspan>`).join('')}</text></g>`);
+    labs.push(`<g class="rlab" data-x="${x}" data-y="${y}" transform="translate(${x} ${y}) rotate(${(-ROUE.rot).toFixed(2)})"${dim}><text text-anchor="middle" font-size="${fs}" font-weight="500" fill="#202124">${lines.map((l, i) => `<tspan x="0" y="${((i - (lines.length - 1) / 2) * fs * 1.15 + fs * 0.35).toFixed(1)}">${esc(l)}</tspan>`).join('')}</text></g>`);
   });
-  return `<svg id="rwheel" viewBox="0 0 300 300" style="transform:rotate(${ROUE.rot}deg)">${shapes.join('')}${labs.join('')}<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#f2f4f7" stroke-width="4"/></svg>`;
+  return `<svg id="rwheel" viewBox="0 0 300 300" style="transform:rotate(${ROUE.rot}deg)">${shapes.join('')}${labs.join('')}</svg>`;
 }
 function roueTick() {
   try { if (AC) { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.value = 1900; g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03); o.connect(g); g.connect(volOut(AC)); o.start(t); o.stop(t + 0.04); } } catch (e) {}

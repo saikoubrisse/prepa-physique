@@ -531,8 +531,14 @@ h3{font-size:14px;letter-spacing:.1px;text-transform:none;font-weight:500;color:
 .card.hero{background:var(--card);border-color:transparent;box-shadow:inset 3px 0 0 var(--acc)}
 .rank{border-color:transparent}.rank.me{border-color:transparent;background:#3A2410}
 .extop{padding:0!important;border-radius:20px!important}.extop button{border-radius:0!important}
-.rstop{background:#8C1D18;color:#FFDAD5;border-color:#8C1D18}.rstop.ask{background:#FFB4AB;color:#690005;border-color:#FFB4AB}
+.rsub .rstop,.rstop{background:#8C1D18;color:#FFDAD5;border-color:#8C1D18}.rsub .rstop.ask,.rstop.ask{background:#FFB4AB;color:#690005;border-color:#FFB4AB}
 .btn.danger{border-color:#8C1D18}
+/* Boutons façon Google : pilule 56 px, texte 16 px */
+.btn.big,.tcfoot .btn.big,.btn.big.rmain,.rrun .rmain{height:56px;padding:0 24px;font-size:16px;font-weight:500;letter-spacing:.1px;border-radius:28px;line-height:1}
+.rsub .btn,.rrun .rsub .btn,.tcfoot .rsub .btn.big{height:56px;padding:0 16px;font-size:16px;font-weight:500;border-radius:28px;line-height:1}
+.rmain svg.ico{height:24px;width:24px;margin:0}
+.ttot{height:20px;margin-bottom:12px}.ttot span{font-size:14px;letter-spacing:.1px}.ttot b{font-size:20px}
+.tcfoot{padding:8px 16px 16px}.tcspace{height:120px}
 </style>
 </head>
 <body>
@@ -551,7 +557,7 @@ h3{font-size:14px;letter-spacing:.1px;text-transform:none;font-weight:500;color:
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-23-306';
+const APP_V = '2026-12-23-307';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;

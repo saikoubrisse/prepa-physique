@@ -548,6 +548,7 @@ h3{font-size:14px;letter-spacing:.1px;text-transform:none;font-weight:500;color:
 .rptr{top:-6px;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid var(--acc);filter:none}
 .rhub{width:40px;height:40px;margin:-20px 0 0 -20px;border:0;background:var(--bg);box-shadow:none}
 .redit{border:0!important;background:var(--card2)!important}
+.rstage{display:flex;align-items:center;justify-content:center;min-height:calc(100dvh - var(--st) - var(--sb) - 295px)}.rstage+.rres{position:relative;margin-top:-76px;pointer-events:none}.rstage .rwrap{margin:0 auto}
 </style>
 </head>
 <body>
@@ -566,7 +567,7 @@ h3{font-size:14px;letter-spacing:.1px;text-transform:none;font-weight:500;color:
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-23-310';
+const APP_V = '2026-12-23-311';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;

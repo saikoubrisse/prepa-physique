@@ -1,6 +1,6 @@
 # Prépa Physique – Les Gaulois MMA
 
-Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élèves, des combattants de haut niveau : séances créées par le coach, saisie des séries (poids, reps, durée), timer (Cycle / Circuit / Round / Roue), classement du groupe (Perfs), générateur de séances de muscu. En-tête : « Prépa physique », sous-titre « Pour les mecs solides ». Les élèves ont exactement la même appli que lui (ses noms et réglages visibles chez eux).
+Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élèves, des combattants de haut niveau : séances créées par le coach, saisie des séries (poids, reps, durée), timer (Cycle / Circuit / Round / Roue), classement du groupe (Perfs), générateur de séances de muscu. En-tête : « Prépa physique » (style Google, sans logo ni sous-titre depuis le 23/12/2026). Les élèves ont exactement la même appli que lui (ses noms et réglages visibles chez eux).
 
 ## Comment travailler avec Saïkou
 
@@ -23,10 +23,11 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - page Réglages : appui long puis glisser = changer l'ordre des lignes (appui long sans bouger = Renommer).
 
 **Interface**
-- Toujours clean et homogène, à chaque modif : la page Séances est le modèle. Toutes les listes utilisent la même carte compacte (54 px, écart 8 px, titre 17 px), les titres de groupe sont en petit gris (comme « Aujourd'hui »), un seul niveau de titre, pas de gros blocs ni de lignes d'info inutiles. Garder le gros bouton Retour (demandé par lui).
+- Design (choisi par lui le 23/12/2026) : style Google Material 3 sombre, police Roboto (400/500, pas de gras épais), une seule couleur d'accent orange (`--acc #FFB77C` plein pour Démarrer, `--accc #6F3800` / `--on-accc #FFDCC2` pour Valider, sélections, coches et états validés) ; plus de jaune ni de vert. Retour = flèche ← (bouton rond 48 px) ; + = bouton flottant rond carré en bas à droite des pages de liste ; barre du bas avec pastille derrière l'onglet actif ; cartes plates sans contour ; titres de groupe en minuscules gris. Logo : bras brun foncé sur fond orange.
+- Toujours clean et homogène, à chaque modif : la page Séances est le modèle. Toutes les listes utilisent la même carte compacte (54 px, écart 8 px, titre 17 px), les titres de groupe sont en petit gris (comme « Aujourd'hui »), un seul niveau de titre, pas de gros blocs ni de lignes d'info inutiles. 
 - Aucune faute d'orthographe nulle part dans l'appli (textes, noms d'exercices, étiquettes) : dès qu'on en voit une, la signaler à Saïkou et la corriger.
 - Majuscules correctes. Pas d'emojis. Pas de texte d'explication ou d'aide dans l'appli.
-- Boutons « Démarrer » toujours jaunes ; tout ce qui est sélectionné est jaune. Vert réservé à « Rejoindre la séance », « Valider » et aux états validés. Pas de bouton « Consulter mes performances » : on voit ses perfs en touchant l'exercice.
+- Boutons « Démarrer » toujours en orange plein ; tout ce qui est sélectionné est en orange foncé (`--accc`) ; « Rejoindre la séance », « Valider » et états validés en orange foncé aussi. Pas de bouton « Consulter mes performances » : on voit ses perfs en touchant l'exercice.
 - La mise en page ne doit jamais sauter (changer d'onglet ou appuyer sur un bouton ne déplace rien).
 - Sur aucune page, appuyer sur un bouton ou un onglet ne doit changer la mise en forme : un bouton sélectionné change de couleur, jamais de taille, et les autres ne bougent pas ; les listes d'onglets voisins (ex. Passées / Cette semaine / À venir) utilisent exactement les mêmes cartes. Vérifier en comparant chaque onglet avant de publier.
 - Uniformité entre les pages : l'espace entre l'en-tête et la première case est le même partout (16 px) ; les barres de choix du haut (Séances, Timer…) ont la même hauteur et la même taille de texte. Vérifier en mesurant chaque page avant de publier.
@@ -37,7 +38,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Toujours pré-remplir le dernier réglage choisi.
 - Matériel : à chaque fois que c'est possible, un exercice avec charge propose Barre / Haltères / Kettlebell (ou Trap bar) en haut de sa page (ex. Zercher squat au kettlebell, Power snatch aux haltères) ; le calcul en dessous suit le matériel choisi. C'est lui qui choisit les matériels de chaque exercice : ligne « Matériel » (plusieurs choix) dans la fiche de l'exercice, ouverte aussi par appui long sur un matériel dans la page de l'exercice.
 - Uniformité : un même geste a le même bouton et le même nom partout (ex. « Valider », jamais « Valider le circuit »).
-- Pas de titre de page qui répète le nom de l'onglet du bas, ni de gros titre sur les pages de liste (Exercices, Catégories, Séances types, Élèves, Roue…) : le bouton + est dans l'en-tête, à gauche du rond du compte. La page Séances (cartes compactes sur une ligne) est le modèle de propreté.
+- Pas de titre de page qui répète le nom de l'onglet du bas, ni de gros titre sur les pages de liste (Exercices, Catégories, Séances types, Élèves, Roue…) : le bouton + est le bouton flottant en bas à droite. La page Séances (cartes compactes sur une ligne) est le modèle de propreté.
 - Filtres : pas de bouton « Tout/Tous » ; re-toucher un bouton jaune le désélectionne, rien de sélectionné = tout. Exception : Musculation / Cardio, toujours un sélectionné.
 - Les élèves peuvent lancer tous les timers d'une séance qu'ils ont rejointe (Démarrer de la séance, des circuits, des cycles d'un exercice), comme le coach.
 - Démarrer d'une séance : présent dès qu'il y a un cycle, un superset / triset ou un circuit en temps (ex. 40/20) dans l'option choisie ; s'il y a plusieurs choses à lancer, petit choix.

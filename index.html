@@ -544,6 +544,7 @@ h3{font-size:14px;letter-spacing:.1px;text-transform:none;font-weight:500;color:
 .clgrid .chip{flex:none;height:32px;padding:0 14px;font-size:14px;line-height:30px}
 .rank.rkc{padding:12px 16px;border-radius:12px}
 .rkc .who,.rkc .rmv{font-size:16px}.rkc .pos{font-size:14px}
+.clgrid.chips{display:flex;flex-direction:column;gap:8px}.clrow{display:flex;flex-wrap:wrap;gap:8px}.clrow:empty{display:none}
 </style>
 </head>
 <body>
@@ -562,7 +563,7 @@ h3{font-size:14px;letter-spacing:.1px;text-transform:none;font-weight:500;color:
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-23-308';
+const APP_V = '2026-12-23-309';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2947,7 +2948,7 @@ if (TC.rest == null || !isFinite(TC.rest)) TC.rest = 60;
 if (!(num(TC.rounds) > 0)) TC.rounds = 5;
 if (TC.prep == null || TC.mode) TC.prep = false;
 if (!(num(TC.prepSec) > 0)) TC.prepSec = 10;
-if (TC.warn == null) TC.warn = true;
+TC.warn = true;
 // le Timer s'ouvre toujours sur Round 3:00 / 1:00 / ∞, préparation coupée, alerte 10 s, bip coupé (1:00)
 const TC_OPEN = { kind: 'rounds', work: 180, rest: 60, inf_rounds: true, prep: false, warn: true, bipOn: false, bipSec: 60 };
 Object.assign(TC, TC_OPEN);
@@ -3131,11 +3132,10 @@ function vTimer() {
     : TC.kind === 'cycle' ? row('Cycle', tf('cycle', TC.cycle)) + row('Nombre de cycles', nb('cycles'))
     : row('Travail', tf('work', TC.work)) + `<div class="trw"><b>Bip toutes les</b><span class="tcprep" style="${TC.bipOn ? '' : 'opacity:.3;pointer-events:none'}">${tf('bipSec', TC.bipSec)}</span><button class="tog ${TC.bipOn ? 'on' : ''}" data-act="tcTog" data-k="bipOn"></button></div>` + row('Repos', tf('rest', TC.rest)) + row('Rounds', nb('rounds'));
   return `<div class="tpage">${seg}${tpreHtml(TC.kind)}
-    <div class="card tmain">${rows}</div>
-    <div class="card tsub">
+    <div class="card tmain">
       <div class="trw"><b>Préparation</b><span class="tcprep" style="${TC.prep ? '' : 'opacity:.3;pointer-events:none'}">${tf('prepSec', TC.prepSec)}</span><button class="tog ${TC.prep ? 'on' : ''}" data-act="tcTog" data-k="prep"></button></div>
+      ${rows}
       <div class="trw rvol"><b>Volume</b>${volPills()}</div>
-      ${TC.kind === 'rounds' ? `<div class="trw"><b>Alerte 10 s avant la fin</b><button class="tog ${TC.warn ? 'on' : ''}" data-act="tcTog" data-k="warn"></button></div>` : ''}
     </div>
     <div class="tcfoot"><div class="ttot"><span>${tot[0]}</span><b id="tc-total">${tot[1]}</b></div><button class="btn big" data-act="rdGo">Démarrer</button></div><div class="tcspace"></div></div>`;
 }
@@ -3640,7 +3640,7 @@ function vClassement(key) {
   const g = gen || pdcV ? null : C.find(c => c.key === key) || C[0];
   LS.set('clKey', gen ? '_gen' : pdcV ? '_pdc' : g.key);
   const half = hasPdc && C.length > 1;
-  const chips = `<div class="chips wrap clgrid" data-keep="cl">${hasPdc ? `<button class="chip ${half ? '' : 'clgen'} ${pdcV ? 'on' : ''}" data-act="clKey" data-k="_pdc" data-lpe="lblEdit" data-k2="cl_pdc">${esc(lbl('cl_pdc'))}</button>` : ''}${C.length > 1 ? `<button class="chip ${half ? '' : 'clgen'} ${gen ? 'on' : ''}" data-act="clKey" data-k="_gen">Général</button>` : ''}${C.map(c => `<button class="chip ${g && c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div>`;
+  const chips = `<div class="chips wrap clgrid" data-keep="cl"><div class="clrow">${hasPdc ? `<button class="chip ${half ? '' : 'clgen'} ${pdcV ? 'on' : ''}" data-act="clKey" data-k="_pdc" data-lpe="lblEdit" data-k2="cl_pdc">${esc(lbl('cl_pdc'))}</button>` : ''}${C.length > 1 ? `<button class="chip ${half ? '' : 'clgen'} ${gen ? 'on' : ''}" data-act="clKey" data-k="_gen">Général</button>` : ''}</div><div class="clrow">${C.map(c => `<button class="chip ${g && c.key === g.key ? 'on' : ''}" data-act="clKey" data-k="${esc(c.key)}">${esc(c.nom)}</button>`).join('')}</div></div>`;
   if (gen || pdcV) {
     // score de chaque personne = moyenne de ses perfs en % du meilleur, exercice par exercice
     const P = {};

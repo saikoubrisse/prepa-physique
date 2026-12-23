@@ -504,7 +504,7 @@ button.card.rerow{font:inherit;color:inherit}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-22-302';
+const APP_V = '2026-12-23-303';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2172,7 +2172,7 @@ function vSeance(id) {
     ${cards || (s.libre || can ? '' : '<div class="empty">Pas encore d’exercice dans cette séance.</div>')}
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
-    ${runS(s) && V.some(x => num(x.cycle) || (circOf(x) && circOf(x).mode === 'reps')) && !ed ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
+    ${runS(s) && V.some(x => num(x.cycle) || circOf(x)) && !ed ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     ${s.exercices.length && !ed && (own || isIn) ? (() => { const allDone = V.every(x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id) || skipX(s, x));
       return `<button class="btn big ${allDone ? 'ghost' : 'ok'}" data-act="seanceVal" data-s="${esc(s.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`; })() : ''}
     ${target && !s.libre && !ed ? (isIn ? ''
@@ -4145,6 +4145,13 @@ const ACT = {
       if (g.c) { if (g.c.mode === 'reps') blocks.push({ nom: g.items.map(it => it.x.nom).join(' + '), n: Math.max(1, num(g.c.tours) || 4), work: num(g.c.cycle) || 150 }); return; }
       const x = g.x; if (num(x.cycle)) blocks.push({ nom: x.nom, n: Math.max(1, num(x.series) || 4), work: num(x.cycle) });
     });
+    // circuits en temps (ex. 40 s / 20 s) : lancés tels quels ; s'il y a plusieurs choses à lancer, on choisit
+    const tcs = groupItems(visX(s)).filter(g => g.c && g.c.mode !== 'reps').map(g => ({ c: g.c, its: g.items.map(it => it.x) }));
+    const goC = o => { rememberCirc(o.c, o.its.length); startRounds({ kind: 'circuit', phases: circPhases(o.c, o.its), rounds: num(o.c.tours) }); };
+    if (!blocks.length && tcs.length === 1) return goC(tcs[0]);
+    if (tcs.length) return openChoice('Démarrer', (blocks.length ? [{ label: blocks.map(b => b.nom).join(' · '), fn: () => ACT.seanceCycleOnly(blocks) }] : []).concat(tcs.map(o => ({ label: o.its.map(x => x.nom).join(' · '), fn: () => goC(o) }))));
+    return ACT.seanceCycleOnly(blocks); },
+  seanceCycleOnly: blocks => {
     if (!blocks.length) return toast('Aucun exercice en cycle dans cette séance');
     const multi = blocks.length > 1;
     openForm({ title: 'Démarrer', saveLabel: 'Démarrer', vals: { pause: LS.get('cycPause', true) },

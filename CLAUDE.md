@@ -21,11 +21,11 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 **Gérer tout depuis l'appli, sans repasser par Claude.** Chaque donnée, type, étiquette, catégorie, sous-catégorie, activité doit pouvoir être ajoutée, renommée, modifiée et supprimée dans l'appli :
 - appui long = vibration + menu Renommer / Modifier / Supprimer ;
 - glisser vers la gauche = supprimer, partout où c'est possible.
-- page Réglages : appui long puis glisser = changer l'ordre des lignes (appui long sans bouger = Renommer).
+- appui long puis glisser = changer l'ordre des lignes partout où l'ordre compte (Réglages, Roue, Catégories et sous-catégories) ; appui long sans bouger = le menu de la case. Les séances (Cette semaine, Passées, À venir) ont toutes l'appui long (Modifier / Supprimer) et le glisser pour supprimer.
 
 **Interface**
 - Design (choisi par lui le 23/12/2026) : style Google Material 3 sombre, police Roboto (400/500, pas de gras épais), une seule couleur d'accent orange (`--acc #FFB77C` plein pour Démarrer, `--accc #6F3800` / `--on-accc #FFDCC2` pour Valider, sélections, coches et états validés) ; plus de jaune ni de vert. Retour = flèche ← (bouton rond 48 px) ; + = bouton flottant rond carré en bas à droite des pages de liste ; barre du bas avec pastille derrière l'onglet actif ; cartes plates sans contour ; titres de groupe en minuscules gris. Logo : bras brun foncé centré et aéré (environ 60 % de l'icône) sur fond orange.
-- Toujours clean et homogène, à chaque modif : la page Séances est le modèle. Toutes les listes utilisent la même carte compacte (54 px, écart 8 px, titre 17 px), les titres de groupe sont en petit gris (comme « Aujourd'hui »), un seul niveau de titre, pas de gros blocs ni de lignes d'info inutiles. 
+- Toujours clean et homogène, à chaque modif : la page Séances est le modèle. Toutes les listes utilisent la même carte compacte (54 px, écart 8 px, titre 16 px normal), les titres de groupe sont en petit gris (comme « Aujourd'hui »), un seul niveau de titre, pas de gros blocs ni de lignes d'info inutiles. 
 - Aucune faute d'orthographe nulle part dans l'appli (textes, noms d'exercices, étiquettes) : dès qu'on en voit une, la signaler à Saïkou et la corriger.
 - Majuscules correctes. Pas d'emojis. Pas de texte d'explication ou d'aide dans l'appli.
 - Boutons « Démarrer » toujours en orange plein ; tout ce qui est sélectionné est en orange foncé (`--accc`) ; « Rejoindre la séance », « Valider » et états validés en orange foncé aussi. Pas de bouton « Consulter mes performances » : on voit ses perfs en touchant l'exercice.
@@ -39,6 +39,7 @@ Appli web (PWA) de Saïkou, coach de MMA, pour la prépa physique de ses élève
 - Toujours pré-remplir le dernier réglage choisi.
 - Matériel : à chaque fois que c'est possible, un exercice avec charge propose Barre / Haltères / Kettlebell (ou Trap bar) en haut de sa page (ex. Zercher squat au kettlebell, Power snatch aux haltères) ; le calcul en dessous suit le matériel choisi. C'est lui qui choisit les matériels de chaque exercice : ligne « Matériel » (plusieurs choix) dans la fiche de l'exercice, ouverte aussi par appui long sur un matériel dans la page de l'exercice.
 - Uniformité : un même geste a le même bouton et le même nom partout (ex. « Valider », jamais « Valider le circuit »).
+- En-têtes : 64 px partout. Onglets principaux : « Prépa physique ». Sous-pages : flèche ← puis le titre de la page dans l'en-tête (22 px, ex. « Exercices », « Catégories », « Progrès de Yanis »), jamais de gros titre en plus dans la page ; exception : la page d'une séance ou d'un exercice garde son nom dans la page.
 - Pas de titre de page qui répète le nom de l'onglet du bas, ni de gros titre sur les pages de liste (Exercices, Catégories, Séances types, Élèves, Roue…) : le bouton + est le bouton flottant en bas à droite. La page Séances (cartes compactes sur une ligne) est le modèle de propreté.
 - Filtres : pas de bouton « Tout/Tous » ; re-toucher un bouton jaune le désélectionne, rien de sélectionné = tout. Exception : Musculation / Cardio, toujours un sélectionné.
 - Les élèves peuvent lancer tous les timers d'une séance qu'ils ont rejointe (Démarrer de la séance, des circuits, des cycles d'un exercice), comme le coach.

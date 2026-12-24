@@ -549,6 +549,16 @@ h3{font-size:14px;letter-spacing:.1px;text-transform:none;font-weight:500;color:
 .rhub{width:40px;height:40px;margin:-20px 0 0 -20px;border:0;background:var(--bg);box-shadow:none}
 .redit{border:0!important;background:var(--card2)!important}
 .rstage{display:flex;align-items:center;justify-content:center;min-height:calc(100dvh - var(--st) - var(--sb) - 295px)}.rstage+.rres{position:relative;margin-top:-76px;pointer-events:none}.rstage .rwrap{margin:0 auto}
+.htitle{flex:1;min-width:0;font-size:22px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:4px}.htitle:empty{display:none}#top:has(.htitle:not(:empty)) .spacer{display:none}
+[data-ordnode].dragging,.swwrap.dragging{position:relative;z-index:5}.swwrap.dragging>.card,[data-ordnode].dragging .card{box-shadow:0 6px 18px rgba(0,0,0,.5)}
+body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
+/* Cartes de liste homogènes : 54 px, texte 16 px normal */
+.card.scard,.exi,.card.exo:not(.big){min-height:54px;box-sizing:border-box}
+.card.scard{padding-top:15px;padding-bottom:15px}.card.scard:not(:has(.bar)){height:54px;display:flex;align-items:center}.card.scard>.row,.card.scard>.rerow,.card.scard>.grow{flex:1;min-width:0}.card.scard.rerow>.title{flex:1}.card.scard .badge{line-height:16px;padding:2px 8px}
+.rerow .title,.scard .title,.exi,.exlist .exi,.erow .t,.card.exo .title,.pcard .title,.circh b{font-size:16px;font-weight:400}.exlist .exi{border-color:transparent;height:54px;padding-top:0;padding-bottom:0}
+.circh .num,.exo .num{font-weight:500}
+.bz .exzone.chips,.bz .exsub.chips,.bzhead .exzone,.bzhead .exsub{display:flex!important;flex-wrap:wrap;gap:8px}
+.bz .exzone .chip,.bz .exsub .chip,.bzhead .exzone .chip,.bzhead .exsub .chip{flex:none;height:32px!important;padding:0 14px!important;font-size:14px!important;line-height:30px;width:auto!important}
 </style>
 </head>
 <body>
@@ -567,7 +577,7 @@ h3{font-size:14px;letter-spacing:.1px;text-transform:none;font-weight:500;color:
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-23-311';
+const APP_V = '2026-12-24-312';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1871,7 +1881,7 @@ function shell() {
   const app = $('#app');
   if (!$('#view')) {
     app.innerHTML = (DEMO ? '<div class="demo-band">Mode démo — données fictives, rien n’est envoyé</div>' : '') +
-      '<header id="top"><a id="hback" class="hback hidden" href="#/seances"></a><div class="brand"><img src="icon-192.png?v=70" alt=""><div><b>Prépa physique</b><span>Pour les mecs solides</span></div></div><div class="spacer"></div><a id="hdt" class="hdt hidden" href="#/timer"><span id="hdt-l"></span><b id="hdt-t"></b></a>' +
+      '<header id="top"><a id="hback" class="hback hidden" href="#/seances"></a><span id="htitle" class="htitle"></span><div class="brand"><img src="icon-192.png?v=70" alt=""><div><b>Prépa physique</b><span>Pour les mecs solides</span></div></div><div class="spacer"></div><a id="hdt" class="hdt hidden" href="#/timer"><span id="hdt-l"></span><b id="hdt-t"></b></a>' +
       '<div class="sync" id="sync"><i></i><span></span></div><button class="hsave hidden" data-act="drSave" id="hsave">Enregistrer</button><span id="hplus"></span><button class="avatar" data-act="account" id="avatar"></button></header>' +
       '<main id="view"></main><nav id="nav"></nav>';
   }
@@ -1940,6 +1950,7 @@ function render() {
   $('#nav').innerHTML = navHtml(tab);
   { const hs = $('#hsave'), av = $('#avatar'), onC = r === 'composer' && !!DRAFT; if (hs) { hs.classList.toggle('hidden', !onC); av.classList.toggle('hidden', onC); } }
   { const hp = $('#hplus'), p = $('#view .plus.hp'); if (hp) { hp.innerHTML = ''; if (p) hp.appendChild(p); } }
+  { const b = $('#view .back'), pt = $('#view .ptitle'), ht = $('#htitle'); if (ht) { ht.textContent = b ? ((b.dataset.title) || (pt ? pt.textContent.trim() : '')) : ''; } if (pt && b) pt.remove(); }
   { const b = $('#view .back'), hb = $('#hback'), br = $('#top .brand'); if (hb) { if (b) { hb.href = b.getAttribute('href'); hb.textContent = 'Retour'; hb.classList.remove('hidden'); br.classList.add('hidden'); } else { hb.classList.add('hidden'); br.classList.remove('hidden'); } } }
   persistUI(); if (POP) setTimeout(() => { POP = ''; }, 0);
   document.querySelectorAll('[data-keep]').forEach(el => { if (keepX[el.dataset.keep] != null) el.scrollLeft = keepX[el.dataset.keep]; });
@@ -2095,7 +2106,9 @@ function vAvenir() {
   const L = real.concat(virt).sort((a, b) => (a.date + (a.heure || '99')) < (b.date + (b.heure || '99')) ? -1 : 1);
   let last = '', lastW = 0; const SO = semOn();
   const rows = L.map(s => { const w = semOf(s.date), wk = SO && w !== lastW ? `<span class="semw">Semaine ${w}</span>` : ''; const head = s.date === last ? '' : `<div class="dayhead soon"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span>${wk}</div>`; if (head) lastW = w; last = s.date;
-    return head + sRow(s.virt ? `#/apercu/${encodeURIComponent(s.id)}/${s.date}` : `#/seance/${encodeURIComponent(s.id)}`, 'soon', s.titre, '', s.heure); }).join('');
+    if (s.virt) return head + sRow(`#/apercu/${encodeURIComponent(s.id)}/${s.date}`, 'soon', s.titre, '', s.heure, '', coach ? `data-lpe="modeleQuick" data-id="${esc(s.id)}"` : '');
+    const ce = canEditS(s), card = sRow(`#/seance/${encodeURIComponent(s.id)}`, 'soon', s.titre, '', s.heure, '', ce ? `data-lpe="seanceEditL" data-id="${esc(s.id)}"` : '');
+    return head + (ce ? swipe(card, 'seanceSwipe', `data-id="${esc(s.id)}"`) : card); }).join('');
   return homeH() + homeSeg('avenir') + (rows || '<div class="empty">Aucune séance dans les 7 prochains jours.</div>');
 }
 function vPassees() {
@@ -2104,7 +2117,8 @@ function vPassees() {
   let last = '';
   const rows = past.map(s => { const head = s.date === last ? '' : `<div class="dayhead"><span style="text-transform:capitalize">${fmtDate(s.date, true)}</span></div>`; last = s.date;
     const done = new Set(R.filter(r => r.seance_id === s.id).map(r => r.exercice_id)), { n, d } = progOf(s, done);
-    return head + sRow(`#/scores/${encodeURIComponent(s.id)}`, '', s.titre, n && d === n ? '<span class="badge ok">Faite</span>' : '', s.heure, d && d < n ? progressBar(d, n) : ''); }).join('');
+    const ce = canEditS(s), card = sRow(`#/scores/${encodeURIComponent(s.id)}`, '', s.titre, n && d === n ? '<span class="badge ok">Faite</span>' : '', s.heure, d && d < n ? progressBar(d, n) : '', ce ? `data-lpe="seanceEditL" data-id="${esc(s.id)}"` : '');
+    return head + (ce ? swipe(card, 'seanceSwipe', `data-id="${esc(s.id)}"`) : card); }).join('');
   return homeH() + homeSeg('passees') + (rows || '<div class="empty">Pas encore de séance passée.</div>');
 }
 function roList(L) {
@@ -2161,7 +2175,7 @@ function weekSummary(rows) {
 function vSemaine() {
   const list = weekSeances(0), rows = planRows(list);
   const dn = iso => { const d = new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' }); return d.charAt(0).toUpperCase() + d.slice(1); };
-  let h = `${isCoach() ? `<a class="back" href="#/reglages/modeles">${esc(lbl('modeles'))}</a>` : '<a class="back" href="#/seances">Séances</a>'}<h1 class="h1">Programmation de la semaine</h1>`;
+  let h = `${isCoach() ? `<a class="back" href="#/reglages/modeles">${esc(lbl('modeles'))}</a>` : '<a class="back" href="#/seances">Séances</a>'}<h1 class="h1 ptitle">Programmation</h1>`;
   if (!list.length) return h + '<div class="empty">Aucune séance prévue cette semaine.</div>';
   return h + bodyCard(countMuscles(list.flatMap(s => planX(s).filter(x => x.nom))), '', 150)
     + `<div class="card" style="padding:4px 16px 8px">${[...new Set(list.map(s => s.date))].map(d => `<div class="ghead" style="margin:12px 0 2px">${dn(d)}</div>` + list.filter(s => s.date === d).map(s => { const mid = s.virt ? s.id : s.modele_id, hasM = mid && biblio().modeles.some(m => m.id === mid);
@@ -2273,7 +2287,7 @@ function vConsult(sid) {
     else { if (num(v.reps)) sub.push(num(v.reps) + ' reps'); if (num(v.poids)) { big = fmtKg(num(v.poids)); unit = 'kg'; } }
     return `<div class="pfc ${done ? 'on' : ''}"><div class="grow"><div class="pfn">${esc(x.nom)}</div><div class="pfs">${esc(sub.filter(Boolean).join(' · '))}</div></div>${big ? `<div class="pfv">${esc(big)}${unit ? `<i>${unit}</i>` : ''}</div>` : ''}</div>`; }).join('');
   const pastS = s.date < homeWeek()[0];
-  return `${pastS ? '<a class="back" href="#/passees">Séances passées</a>' : `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>`}<h1 class="h1">${pastS ? esc(s.titre) : 'Mes performances'}</h1><div class="sub" style="text-transform:capitalize">${fmtDate(s.date, true)}</div>${rows || '<div class="empty">Pas encore d’exercice.</div>'}${pastS ? `<a class="btn ghost" href="#/seance/${encodeURIComponent(s.id)}">Ouvrir la séance</a>` : ''}`;
+  return `${pastS ? '<a class="back" href="#/passees">Séances passées</a>' : `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>`}<h1 class="h1 ptitle">${pastS ? esc(s.titre) : 'Mes performances'}</h1><div class="sub" style="text-transform:capitalize">${fmtDate(s.date, true)}</div>${rows || '<div class="empty">Pas encore d’exercice.</div>'}${pastS ? `<a class="btn ghost" href="#/seance/${encodeURIComponent(s.id)}">Ouvrir la séance</a>` : ''}`;
 }
 function exoDatalist() {
   const names = [...new Set(biblio().exercices.map(e => e.nom).concat(S.data.seances.flatMap(s => s.exercices.map(x => x.nom)), allResults().map(r => r.exercice)))].sort((a, b) => a.localeCompare(b, 'fr'));
@@ -2633,7 +2647,7 @@ function vScores(sid) {
       <span style="font-size:12px;color:var(--mute);font-weight:700">${v.on ? 'Fait' : 'Pas fait'}</span><button class="tog ${v.on ? 'on' : ''}" data-act="scTog" data-id="${esc(x.id)}"></button></div><div style="height:12px"></div>${v.on ? inp + `<button class="btn ${v.saved || v.had ? 'ok' : 'ghost'} sc1 ${POP === 'sc:' + x.id ? 'pop' : ''}" data-act="scSave1" data-id="${esc(x.id)}">${v.saved || v.had ? 'Annuler la validation' : 'Valider'}</button>` : ''}</div>`;
   }).join('');
   return `<a class="back" href="#/seance/${encodeURIComponent(s.id)}">${esc(s.titre)}</a>
-    <h1 class="h1">Mes performances</h1>
+    <h1 class="h1 ptitle">Mes performances</h1>
     ${rows}<button class="btn big" data-act="saveScores">Tout valider</button>`;
 }
 async function saveScores(only) {
@@ -3329,8 +3343,8 @@ function roueStart() {
 }
 function vRoueEdit() {
   const L = roueList();
-  return `<a class="back" href="#/timer">Retour</a><button class="plus hp" data-act="roueForm" aria-label="Nouvelle activité">+</button>`
-    + (L.length ? L.map((x, i) => swipe(`<button class="card scard rerow" data-act="roueForm" data-id="${esc(x.id)}" data-lpe="roueLP"><span class="rdot" style="background:${roueCol(L, i)}"></span><span class="title grow">${esc(x.nom)}</span><span class="meta">${esc(RMODE_LBL(x.mode))}</span><span class="badge">×${rW(x)}</span></button>`, 'roueSwipe', `data-id="${esc(x.id)}"`)).join('') : '<div class="empty">Aucune activité.</div>');
+  return `<a class="back" href="#/timer" data-title="Roue">Retour</a><button class="plus hp" data-act="roueForm" aria-label="Nouvelle activité">+</button>`
+    + (L.length ? L.map((x, i) => swipe(`<button class="card scard rerow" data-act="roueForm" data-id="${esc(x.id)}" data-lpe="ordLP" data-lp2="roueLP" data-ord="roue" data-oid="${esc(x.id)}"><span class="rdot" style="background:${roueCol(L, i)}"></span><span class="title grow">${esc(x.nom)}</span><span class="meta">${esc(RMODE_LBL(x.mode))}</span><span class="badge">×${rW(x)}</span></button>`, 'roueSwipe', `data-id="${esc(x.id)}"`)).join('') : '<div class="empty">Aucune activité.</div>');
 }
 function roueSave(L) { saveUI({ roue: L }); render(); }
 function roueFormTot(v) {
@@ -3532,7 +3546,7 @@ function muscleAdvice(results, since, hist) {
 }
 function vProgres(results, base, titre, extraTop) {
   const groups = groupByKey(results).sort((a, b) => a.last < b.last ? 1 : -1);
-  let h = (extraTop || '') + (titre ? `<div class="h1row"><h1 class="h1">${esc(titre)}</h1></div>` : '');
+  let h = (extraTop || '') + (titre ? `<h1 class="h1 ptitle">${esc(titre)}</h1>` : '');
   if (!groups.length) return h + '<div class="empty">Aucun score pour l’instant.</div>';
   return h + (titre ? '' : '<h3>Records et courbes</h3>') + groups.map(g => {
     const days = bestPerDay(g.rs, g.type), b = bestOf(g.rs, g.type);
@@ -3573,7 +3587,7 @@ function vProgresDetail(results, key, base, canDelete, backLabel, who, pdc) {
       ${rs.map((r, i) => { const row = `<div class="s" ${canDelete ? `data-act="setForm" data-id="${esc(r.id)}" data-lpe="setForm" style="cursor:pointer"` : ''}><span class="n">${i + 1}</span><span class="v">${esc(setLabel(r))}</span>${pendingIds.has(r.id) ? '<span class="pend">Envoi…</span>' : ''}${canDelete ? '<span class="chev" style="font-size:18px">›</span>' : ''}</div>`; return canDelete ? swipe(row, 'setSwipe', `data-id="${esc(r.id)}"`) : row; }).join('')}</div></div>`;
   }).join('');
   const label = g.type === 'charge' ? 'Évolution du 1RM estimé (kg)' : g.type === 'temps' ? 'Évolution du meilleur temps' : 'Évolution du max de répétitions';
-  return `<a class="back" href="${base}">${backLabel || 'Progrès'}</a><h1 class="h1">${esc(g.nom)}</h1>${who ? `<div class="sub">${esc(who)}</div>` : ''}
+  return `<a class="back" href="${base}">${backLabel || 'Progrès'}</a><h1 class="h1 ptitle">${esc(g.nom)}</h1>${who ? `<div class="sub">${esc(who)}</div>` : ''}
     <div class="stat">${stats}</div><div class="card"><div class="stat" style="margin:0 0 6px;display:block"><div class="k">${label}</div></div>${chart(days, g.type)}</div>
     <h3>Historique</h3>${hist}`;
 }
@@ -3703,7 +3717,7 @@ function vGroupe(sid) {
   const cards = s.exercices.map(x => { const rows = others.map(o => { const L = (o.sets || {})[x.id] || []; return L.length ? { o, b: bestOfSets(L, x.type) } : null; }).filter(Boolean)
       .sort((p, q) => (q.b ? scoreOf(q.b, x.type) : 0) - (p.b ? scoreOf(p.b, x.type) : 0) || String(p.o.prenom).localeCompare(String(q.o.prenom), 'fr')).map(({ o, b }) => { return `<div class="lrow" style="cursor:default"><div class="grow"><div class="t" style="font-size:15px">${esc(o.prenom)}</div></div>${b ? `<b style="white-space:nowrap">${esc(setLabel(b))}</b>` : ''}</div>`; }).filter(Boolean);
     return rows.length ? `<div class="card" style="padding:4px 16px"><div class="ghead" style="margin:10px 0 0">${esc(x.nom)}</div>${rows.join('')}</div>` : ''; }).join('');
-  return `<a class="back" href="#/seance/${encodeURIComponent(sid)}">${esc(s.titre)}</a><h1 class="h1">Perfs des autres</h1>${cards || '<div class="empty">Personne d’autre n’a encore noté de perf.</div>'}`;
+  return `<a class="back" href="#/seance/${encodeURIComponent(sid)}">${esc(s.titre)}</a><h1 class="h1 ptitle">Perfs des autres</h1>${cards || '<div class="empty">Personne d’autre n’a encore noté de perf.</div>'}`;
 }
 function vHist(sid) {
   const se = findSeance(sid), R = allResults().filter(r => r.seance_id === sid);
@@ -3755,6 +3769,30 @@ function rgEnd() {
 document.addEventListener('pointermove', e => { if (RG) rgMove(e.clientY); });
 document.addEventListener('touchmove', e => { if (RG) { if (e.cancelable) e.preventDefault(); rgMove(e.touches[0].clientY); } }, { passive: false });
 document.addEventListener('pointerup', rgEnd); document.addEventListener('touchend', rgEnd); document.addEventListener('touchcancel', rgEnd);
+/* Appui long puis glisser = changer de place (sinon menu de la case) */
+let OD = null;
+const odItem = n => n && (n.matches('[data-ord]') ? n : n.hasAttribute('data-ordnode') ? n.querySelector('[data-ord]') : n.querySelector(':scope > [data-ord]'));
+function odMove(y) {
+  if (!OD) return; const n = OD.node;
+  const sib = d => { const x = d < 0 ? n.previousElementSibling : n.nextElementSibling, it = odItem(x); return it && it.dataset.ord === OD.key ? x : null; };
+  const nx = sib(1), pv = sib(-1), dy = y - OD.y;
+  if (nx && dy > nx.offsetHeight / 2) { const b = n.offsetTop; n.parentElement.insertBefore(nx, n); OD.y += n.offsetTop - b; OD.moved = true; haptic(); }
+  else if (pv && dy < -pv.offsetHeight / 2) { const b = n.offsetTop; n.parentElement.insertBefore(n, pv); OD.y += n.offsetTop - b; OD.moved = true; haptic(); }
+  n.style.transform = `translateY(${y - OD.y}px) scale(1.02)`;
+}
+function odEnd() {
+  if (!OD) return; const { el, node, key, moved, lp2 } = OD; OD = null;
+  node.classList.remove('dragging'); node.style.transform = ''; suppressClick = Date.now() + 400;
+  if (moved) { const ids = [...node.parentElement.querySelectorAll('[data-ord]')].filter(x => x.dataset.ord === key).map(x => x.dataset.oid); (ORD[key.split(':')[0]] || (() => {}))(ids, key); }
+  else if (lp2 && ACT[lp2]) ACT[lp2](el);
+}
+const ORD = {
+  roue: ids => { const L = roueList(); roueSave(ids.map(id => L.find(x => x.id === id)).filter(Boolean).concat(L.filter(x => !ids.includes(x.id)))); },
+  cat: ids => { const b = biblio(), C = b.cats, pos = C.map((c, i) => ids.includes(c.id) ? i : -1).filter(i => i >= 0), sorted = ids.map(id => C.find(c => c.id === id)); pos.forEach((p, k) => { C[p] = sorted[k]; }); saveBiblio('cats'); render(); }
+};
+document.addEventListener('pointermove', e => { if (OD) odMove(e.clientY); });
+document.addEventListener('touchmove', e => { if (OD) { if (e.cancelable) e.preventDefault(); odMove(e.touches[0].clientY); } }, { passive: false });
+document.addEventListener('pointerup', odEnd); document.addEventListener('touchend', odEnd); document.addEventListener('touchcancel', odEnd);
 function vReglages() {
   const row = (href, k) => `<a class="card scard rerow" href="${href}" draggable="false" data-lpe="rgLP" data-k="${k}"><span class="title grow">${esc(lbl(k))}</span><div class="chev">›</div></a>`;
   const brow = (act, k) => `<button class="card scard rerow" data-act="${act}" data-lpe="rgLP" data-k="${k}"><span class="title grow">${esc(lbl(k))}</span><div class="chev">›</div></button>`;
@@ -3798,7 +3836,7 @@ function vLibExos() {
   const L = biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), P = biblio().propositions || [];
   const props = P.length ? `<h3 style="margin-top:4px">${isCoach() ? 'À valider' : 'En attente de validation'}</h3>` + P.map(p => `<${isCoach() ? `button data-act="propOpen" data-id="${esc(p.id)}"` : 'div'} class="card scard rerow"><span class="title grow">${esc((p.exo || {}).nom || '')}</span>${isCoach() ? `<span class="meta">${esc(p.prenom || '')}</span><span class="chev">›</span>` : '<span class="badge">En attente</span>'}</${isCoach() ? 'button' : 'div'}>`).join('') + `<h3>${esc(lbl('exercices'))}</h3>` : '';
   const plusB = '<button class="plus hp" data-act="libExoForm" aria-label="Nouvel exercice">+</button>';
-  return `${isCoach() ? `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a>` : ''}
+  return `${isCoach() ? `<a class="back" href="#/reglages" data-title="${esc(lbl('exercices'))}">${esc(lbl('nav_reglages'))}</a>` : ''}
     <div class="exlib">${byZone(L, G => `<div class="exlist">${G.map(e => { const c = `<div class="exi ${ed ? 'jig' : ''}" data-act="libExoForm" data-n="${esc(e.nom)}" data-id="${esc(e.id)}" ${ed || !isCoach() ? '' : 'data-lpe="exLP"'}>${ed ? xdel('libExoDel', `data-id="${esc(e.id)}"`) : ''}<span class="grow">${esc(e.nom)}</span><span class="chev">›</span></div>`; return ed || !isCoach() ? c : swipe(c, 'libExoSwipe', `data-id="${esc(e.id)}"`); }).join('')}</div>`, '', plusB, props)}</div>
     ${ed ? '<button class="addtile" data-act="libExoForm">＋ Nouvel exercice</button>' : ''}`;
 }
@@ -3864,8 +3902,8 @@ function propagateExo(old, o) {
 }
 function vCats() {
   const C = biblio().cats, L = biblio().exercices;
-  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="catForm" aria-label="Nouvelle catégorie">+</button>
-    ${(() => { const one = (c, sub) => swipe(`<div class="card scard rerow ${sub ? 'subcat' : ''}" data-act="catForm" data-id="${esc(c.id)}" data-lpe="catForm"><span class="title grow">${esc(c.nom)}</span>${sub ? `<span class="meta">${L.filter(e => catsOf(e).includes(c.id)).length}</span>` : ''}<span class="chev">›</span></div>`, 'catSwipe', `data-id="${esc(c.id)}"`); return catTops().map(t => one(t, 0) + (catSubs(t.id).length ? `<div class="subwrap">${catSubs(t.id).map(c => one(c, 1)).join('')}</div>` : '')).join(''); })()}
+  return `<a class="back" href="#/reglages" data-title="${esc(lbl('categories'))}">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="catForm" aria-label="Nouvelle catégorie">+</button>
+    ${(() => { const one = (c, sub) => swipe(`<div class="card scard rerow ${sub ? 'subcat' : ''}" data-act="catForm" data-id="${esc(c.id)}" data-lpe="ordLP" data-lp2="catForm" data-ord="cat:${esc(sub ? c.parent : '')}" data-oid="${esc(c.id)}"><span class="title grow">${esc(c.nom)}</span>${sub ? `<span class="meta">${L.filter(e => catsOf(e).includes(c.id)).length}</span>` : ''}<span class="chev">›</span></div>`, 'catSwipe', `data-id="${esc(c.id)}"`); return `<div class="catlist">${catTops().map(t => `<div class="catblk" data-ordnode>${one(t, 0) + (catSubs(t.id).length ? `<div class="subwrap">${catSubs(t.id).map(c => one(c, 1)).join('')}</div>` : '')}</div>`).join('')}</div>`; })()}
     ${tagLabelsHtml()}
     `;
 }
@@ -3875,7 +3913,7 @@ function tagLabelsHtml() {
 }
 function vLibFormats() {
   const ed = EDIT === 'libformats', F = sortF(biblio().formats);
-  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="formatForm" aria-label="Nouveau format">+</button>
+  return `<a class="back" href="#/reglages" data-title="Formats de travail">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="formatForm" aria-label="Nouveau format">+</button>
     
     ${F.map(f => { const c = `<div class="card erow ${ed ? 'jig' : ''}" data-act="formatForm" data-id="${esc(f.id)}" ${ed ? '' : 'data-lpe="formatForm"'}>${ed ? xdel('formatDel', `data-id="${esc(f.id)}"`) : ''}
       <div class="grow"><div class="t">${esc(f.nom || formatLabel(f))}</div><div class="m">${f.nom ? esc(formatLabel(f)) : f.mode === 'circuit' ? 'Circuit : plusieurs exos enchaînés' : f.mode === 'temps' ? 'Série en temps + repos' : f.mode === 'cycle' ? 'Cycle, se relance tout seul' : 'Série en répétitions + repos'}</div></div></div>`; return ed ? c : swipe(c, 'formatSwipe', `data-id="${esc(f.id)}"`); }).join('')}
@@ -3931,7 +3969,7 @@ function vModeles() {
   let body = '';
   for (let d = 1; d <= 7; d++) { const L = sortM(all.filter(m => (m.jours || []).map(Number).includes(d))); curD = d; if (L.length) body += `<div class="dayhead">${JN[d - 1]}</div>` + L.map(card).join(''); }
   curD = 0; const none = sortM(all.filter(m => !(m.jours || []).length)); if (none.length) body += `<div class="dayhead">Sans jour</div>` + none.map(card).join('');
-  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="newModele" aria-label="Nouvelle séance type">+</button>
+  return `<a class="back" href="#/reglages" data-title="${esc(lbl('modeles'))}">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="newModele" aria-label="Nouvelle séance type">+</button>
     ${all.length ? body : '<div class="empty">Aucune séance type.</div>'}
     ${ed ? '<button class="addtile" data-act="newModele">＋ Nouvelle séance type</button>' : ''}
     ${ed ? '' : weekAnalysis(all)}`;
@@ -3951,7 +3989,7 @@ function vEleves() {
   const ed = EDIT === 'eleves';
   const E = (S.data.eleves || []).slice().sort((a, b) => (a.role === 'coach' ? -1 : b.role === 'coach' ? 1 : 0) || (a.actif === b.actif ? 0 : a.actif === 'oui' ? -1 : 1) || a.prenom.localeCompare(b.prenom, 'fr'));
   const row = e => `<div class="rerow"><span class="title grow">${esc((e.prenom + ' ' + (e.nom || '')).trim())}</span>${e.role === 'coach' ? '<span class="badge acc">Coach</span>' : e.actif !== 'oui' ? '<span class="badge">Désactivé</span>' : ''}${pdcNum(e.pdc) ? `<span class="meta">${fmtKg(pdcNum(e.pdc))} kg</span>` : ''}${ed ? '' : '<div class="chev">›</div>'}</div>`;
-  return `<a class="back" href="#/reglages">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="eleveForm" aria-label="Ajouter un élève">+</button>
+  return `<a class="back" href="#/reglages" data-title="${esc(lbl('eleves'))}">${esc(lbl('nav_reglages'))}</a><button class="plus hp" data-act="eleveForm" aria-label="Ajouter un élève">+</button>
     ${E.map(e => ed
       ? `<div class="card scard jig ${e.actif === 'oui' ? '' : 'off'}" data-act="eleveForm" data-e="${esc(e.email)}">${e.role !== 'coach' && e.actif === 'oui' ? xdel('eleveOffQ', `data-e="${esc(e.email)}"`) : ''}${row(e)}</div>`
       : (c => e.role !== 'coach' && e.actif === 'oui' ? swipe(c, 'eleveSwipe', `data-e="${esc(e.email)}"`) : c)(`<a class="card scard ${e.actif === 'oui' ? '' : 'off'}" data-lpe="eleveForm" data-e="${esc(e.email)}" href="#/eleve/${encodeURIComponent(e.email)}">${row(e)}</a>`)).join('')}
@@ -4277,6 +4315,7 @@ const ACT = {
   clKey: el => { LS.set('clKey', el.dataset.k); haptic(); render(); },
   rdList: () => { haptic(); openRdList(); },
   clSum: el => { haptic(); openClSum(+el.dataset.i); },
+  ordLP: el => { if (!isCoach()) return ACT[el.dataset.lp2] && ACT[el.dataset.lp2](el); const sw = el.closest('.swwrap') || el, blk = sw.parentElement && sw.parentElement.hasAttribute('data-ordnode') && sw.parentElement.firstElementChild === sw ? sw.parentElement : null, node = blk || sw; OD = { el, node, key: el.dataset.ord, y: LPZ.y, moved: false, lp2: el.dataset.lp2 }; node.classList.add('dragging'); },
   rgLP: el => { if (!isCoach()) return; const list = el.parentElement; RG = { el, list, key: list.dataset.key, y: LPZ.y, moved: false }; el.classList.add('dragging'); },
   lblEdit: el => { if (!isCoach()) return; const k = el.dataset.k2 || el.dataset.k; haptic();
     openForm({ title: 'Renommer', vals: { nom: lbl(k) }, fields: [{ k: 'nom', type: 'text', label: 'Nom', autofocus: true }],
@@ -4295,8 +4334,10 @@ const ACT = {
   openSeanceEdit: el => { S.nextEdit = 'seance'; location.hash = '#/seance/' + encodeURIComponent(el.dataset.id); },
   delSeanceQ: el => deleteSeance(el.dataset.id),
   seanceSettings: () => seanceSettings(),
-  seanceEditL: el => { const s = findSeance(el.dataset.id); if (!s) return; openForm({ title: 'Renommer', saveLabel: 'OK', vals: { titre: s.titre, heure: s.heure || '' },
+  seanceEditL: el => { const s = findSeance(el.dataset.id); if (!s) return; openForm({ title: s.titre, saveLabel: 'OK', vals: { titre: s.titre, heure: s.heure || '' },
     fields: [{ k: 'titre', type: 'text', label: 'Nom', autofocus: true }, { k: 'heure', type: 'time', label: 'Heure' }],
+    extra: [{ label: 'Modifier', fn: () => { closeForm(); ACT.editSeanceFull(el); } }],
+    onDelete: () => { closeForm(); ACT.seanceSwipe(el); },
     onSave: v => { s.titre = String(v.titre || '').trim() || s.titre; s.heure = v.heure || ''; saveSeanceObj(s); render(); } }); },
   seanceSwipe: el => {
     const s = findSeance(el.dataset.id); if (!s) return; const copy = JSON.parse(JSON.stringify(s));

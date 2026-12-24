@@ -557,8 +557,9 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 .card.scard{padding-top:15px;padding-bottom:15px}.card.scard:not(:has(.bar)){height:54px;display:flex;align-items:center}.card.scard>.row,.card.scard>.rerow,.card.scard>.grow{flex:1;min-width:0}.card.scard.rerow>.title{flex:1}.card.scard .badge{line-height:16px;padding:2px 8px}
 .rerow .title,.scard .title,.exi,.exlist .exi,.erow .t,.card.exo .title,.pcard .title,.circh b{font-size:16px;font-weight:400}.exlist .exi{border-color:transparent;height:54px;padding-top:0;padding-bottom:0}
 .circh .num,.exo .num{font-weight:500}
-.bz .exzone.chips,.bz .exsub.chips,.bzhead .exzone,.bzhead .exsub{display:flex!important;flex-wrap:wrap;gap:8px}
+.bz .exzone.chips,.bz .exsub.chips,.bzhead .exzone,.bzhead .exsub{display:flex;flex-wrap:wrap;gap:8px}.bzhead .exsub[style*='none'],.bzhead .exzone[style*='none'],.bz .exzone[style*='none'],.bz .exsub[style*='none']{display:none!important}
 .bz .exzone .chip,.bz .exsub .chip,.bzhead .exzone .chip,.bzhead .exsub .chip{flex:none;height:32px!important;padding:0 14px!important;font-size:14px!important;line-height:30px;width:auto!important}
+.exlist .swwrap+.swwrap .exi,.exlist>.exi+.exi{border-top-color:transparent}
 </style>
 </head>
 <body>
@@ -577,7 +578,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-24-312';
+const APP_V = '2026-12-24-313';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;

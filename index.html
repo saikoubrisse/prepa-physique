@@ -581,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-28-318';
+const APP_V = '2026-12-28-319';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2255,6 +2255,7 @@ function vSeance(id) {
     ${cards || (s.libre || can ? '' : '<div class="empty">Pas encore d’exercice dans cette séance.</div>')}
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
+    ${can && !ed && !s.libre && (!s.exercices.length || gcRerollable(s).length) ? `<button class="btn big ghost" data-act="seanceGen" data-s="${esc(s.id)}">Générer</button>` : ''}
     ${runS(s) && V.some(x => num(x.cycle) || circOf(x)) && !ed ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     ${s.exercices.length && !ed && (own || isIn) ? (() => { const allDone = V.every(x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id) || skipX(s, x));
       return `<button class="btn big ${allDone ? 'ghost' : 'ok'}" data-act="seanceVal" data-s="${esc(s.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`; })() : ''}
@@ -2400,6 +2401,10 @@ function gcForm(onDone) {
       const c = { id: uid(), nom: 'Circuit Training', mode: 'temps', prep: 10, work: Math.max(5, num(v.work)), rest: num(v.rest), trest: num(v.rest), tours: Math.max(1, Math.round(num(v.tours))), cycle: 180 };
       onDone(gcItems(libs, c)); } });
 }
+function gcRerollable(s) { const R = allResults(), seen = new Set(), out = [];
+  s.exercices.forEach(x => { const c = circOf(x); if (!c || c.mode !== 'temps' || seen.has(c.id)) return; seen.add(c.id); const its = s.exercices.filter(y => circOf(y) && circOf(y).id === c.id);
+    if (!its.some(y => R.some(r => r.seance_id === s.id && r.exercice_id === y.id))) out.push(its); });
+  return out; }
 function gcReroll(L, its) { const c = circOf(its[0]); if (!c) return false; const others = L.filter(x => !its.includes(x)).map(x => x.nom), libs = gcPick(gcLast().src, its.length, its.map(x => x.nom).concat(others));
   if (!libs.length) { toast('Aucun exercice Solo ne correspond'); return false; }
   const add = gcItems(libs, c); add.forEach((x, i) => { const o = its[i] || its[0]; if (o.opt) x.opt = o.opt; });
@@ -4311,6 +4316,9 @@ const ACT = {
     openForm({ title: o, vals: { nom: o }, fields: [{ k: 'nom', type: 'text', label: 'Nom' }],
       onSave: v => { const n = String(v.nom || '').trim(); if (!n) { toast('Donne un nom à l’option'); return false; } if (n !== o && optsOf(L).includes(n)) { toast('Ce nom existe déjà'); return false; } its.forEach(x => { x.opt = n; }); render(); },
       onDelete: () => { const before = L.slice(); DRAFT.exercices = L.filter(x => !its.includes(x)); render(); toastUndo('« ' + o + ' » supprimée', () => { if (DRAFT) { DRAFT.exercices = before; render(); } }); }, delLabel: 'Supprimer l’option' }); },
+  seanceGen: el => { const s = findSeance(el.dataset.s); if (!s) return;
+    if (!s.exercices.length) return gcForm(add => { s.exercices = add; saveSeanceObj(s); haptic(); render(); });
+    const G = gcRerollable(s); if (!G.length) return; let ok = false; G.forEach(its => { if (gcReroll(s.exercices, its)) ok = true; }); if (ok) { saveSeanceObj(s); render(); } },
   circReroll: el => { const s = findSeance(el.dataset.s); if (!s) return; const its = s.exercices.filter(x => circOf(x) && circOf(x).id === el.dataset.g); if (!its.length) return; if (gcReroll(s.exercices, its)) { saveSeanceObj(s); render(); } },
   drAddBlock: el => { DRSNAP = DRAFT ? new Set(DRAFT.exercices) : null; DRSNAPD = DRAFT; DROPT = (el && el.dataset && el.dataset.o) || ''; DROPTAUTO = false; const F = { cycle: () => drPickOne('cycle'), superset: () => ACT.drNewCirc({ dataset: { m: 'reps' } }), circuit: () => ACT.drNewCirc({ dataset: { m: 'temps' } }), series: () => drPickOne('series') };
     openChoice('Comment tu veux travailler ?', wtypes().map(t => ({ label: t.nom, sub: t.sub, k: t.k, lpe: 'wtEdit', fn: F[t.k] })).concat([{ label: 'Circuit Training au hasard', fn: () => setTimeout(() => gcForm(add => { if (!DRAFT) return; DRAFT.exercices.push(...add); haptic(); render(); }), 0) }])); },

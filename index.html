@@ -562,6 +562,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 .exlist .swwrap+.swwrap .exi,.exlist>.exi+.exi{border-top-color:transparent}
 .optitle{display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0 4px;padding:0 4px;cursor:pointer;border-radius:12px}.optitle:active{background:var(--card2)}.optitle .grow{font-size:16px;color:var(--txt)}.optpen{width:20px;height:20px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .optblk.dragging{background:var(--bg);border-radius:16px}
+.h1row{display:flex;align-items:center;gap:12px}.h1row .h1{flex:1;min-width:0}.h1row .crr{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--card2);color:var(--txt);display:flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
@@ -580,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-28-316';
+const APP_V = '2026-12-28-317';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1014,7 +1015,8 @@ function byZone(list, fn, plus, pre, mid) {
   const subs = tops.map(t => `<div class="chips wrap exsub" data-top="${esc(t.id)}" style="${EXF.top === t.id ? '' : 'display:none'}">${catSubs(t.id).map(c => [c.id, c.nom]).map(([id, n]) => `<button class="chip ${EXF.sub === id ? 'on' : ''}" data-act="exSub" data-s="${esc(id)}">${esc(n)}</button>`).join('')}</div>`).join('');
   const fx = fxTop(EXF.top);
   const zone = `<div class="chips wrap exzone" style="${fx ? 'display:none' : ''}">${[['haut', 'Haut du corps'], ['bas', 'Bas du corps'], ['entier', 'Corps entier']].map(([z, n]) => `<button class="chip ${EXF.zone === z ? 'on' : ''}" data-act="exZone" data-z="${z}">${n}</button>`).join('')}</div>`
-    + `<div class="chips wrap exzone exfx" style="${fx ? '' : 'display:none'}">${EXFMT().map(([f, n]) => `<button class="chip ${EXF.fx === f ? 'on' : ''}" data-act="exFx" data-f="${f}">${esc(n)}</button>`).join('')}</div>`;
+    + `<div class="chips wrap exzone exfx" style="${fx ? '' : 'display:none'}">${EXFMT().map(([f, n]) => `<button class="chip ${EXF.fx === f ? 'on' : ''}" data-act="exFx" data-f="${f}">${esc(n)}</button>`).join('')}</div>`
+    + `<div class="chips wrap exzone exfx" style="${fx ? '' : 'display:none'}">${[['n', 'Sans charge'], ['o', 'Avec charge']].map(([f, n]) => `<button class="chip ${EXF.chg === f ? 'on' : ''}" data-act="exChg" data-f="${f}">${n}</button>`).join('')}</div>`;
   const ph = `<div class="chips wrap exsub exph" style="visibility:hidden;${EXF.top ? 'display:none' : ''}"><button class="chip">-</button><button class="chip">-</button></div>`;
   const head = `${pre || ''}${plus ? `<div class="segrow exsrow">${search.replace('margin:4px 0 8px', 'margin:0')}${plus}</div>` : search}${topSeg}${subs}${ph}${zone}`;
   return `<div class="bz">${pre !== undefined ? `<div class="bzhead">${head}</div>${mid || ''}` : head}<div class="bzm">${zoneHtml(list.filter(e => !isFx(e, true)), fn, GROUPS, groupOf)}${(F => F.length ? `<div class="zgrp" data-z="fx"><div class="cgrp">${fn(F)}</div></div>` : '')(list.filter(e => isFx(e)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')))}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
@@ -1027,7 +1029,7 @@ function exApply(root) {
   biblio().exercices.forEach(e => { byId[e.id] = e; });
   const fam = [EXF.top].concat(catSubs(EXF.top).map(c => c.id));
   const fx = fxTop(EXF.top);
-  const okCat = e => { if (!e || !EXF.top) return true; const cs = catsOf(e); if (fx && EXF.fx && !(Array.isArray(e.fmt) && e.fmt.includes(EXF.fx))) return false; return EXF.sub ? cs.includes(EXF.sub) : cs.some(c => fam.includes(c)); };
+  const okCat = e => { if (!e || !EXF.top) return true; const cs = catsOf(e); if (fx && EXF.fx && !(Array.isArray(e.fmt) && e.fmt.includes(EXF.fx))) return false; if (fx && EXF.chg && !!e.chg !== (EXF.chg === 'o')) return false; return EXF.sub ? cs.includes(EXF.sub) : cs.some(c => fam.includes(c)); };
   root.querySelectorAll('.minilab').forEach(m => { m.style.display = 'none'; });
   let any = false;
   root.querySelectorAll('.zgrp').forEach(z => { const zok = z.dataset.z === 'fx' ? fx : !fx && (!EXF.zone || z.dataset.z === EXF.zone); let zv = false;
@@ -1049,6 +1051,7 @@ function exSync() {
     const fx = fxTop(EXF.top);
     root.querySelectorAll('.exzone').forEach(r => { r.style.display = r.classList.contains('exfx') === fx ? '' : 'none'; });
     root.querySelectorAll('[data-act=exFx]').forEach(b => b.classList.toggle('on', b.dataset.f === EXF.fx));
+    root.querySelectorAll('[data-act=exChg]').forEach(b => b.classList.toggle('on', b.dataset.f === EXF.chg));
     exApply(root); });
 }
 function byCat(list, fn) {
@@ -1364,7 +1367,7 @@ function circuitForm(c, o) {
         if (v.cmode === 'reps') return 'Durée : ' + fmtTime(circDur(cc, n || 1));
         return n ? 'Une boucle de ' + n + ' exo' + (n > 1 ? 's' : '') + ' = ' + fmtTime(n * num(v.work) + (n - 1) * num(v.rest)) + ' · × ' + v.tours + ' ≈ ' + fmtTime(circDur(cc, n)) : 'Exemple avec 3 exos : total ≈ ' + fmtTime(circDur(cc, 3)); } }]),
     onSave: v => { Object.assign(c, { prep: v.prepOn ? Math.max(5, num(v.prep)) : 0, nom: String(v.nom || '').trim(), mode: v.cmode, tours: Math.max(1, Math.round(num(v.tours))), work: Math.max(5, num(v.work)), rest: num(v.rest), trest: num(v.trest), cycle: Math.max(15, num(v.cycle)) }); haptic(); o.onSave(c); },
-    onDelete: o.onDelete || null, delLabel: 'Supprimer le circuit' });
+    extra: o.extra || null, onDelete: o.onDelete || null, delLabel: 'Supprimer le circuit' });
 }
 let MP = null;
 function openMultiPicker(title, onDone) {
@@ -2270,7 +2273,8 @@ function vCirc(sid, gid) {
   const R = allResults(), allDone = g.items.every(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id));
   const items = g.items.map((it, j) => { const x = it.x, mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x.id), N = num(x.series), done = N > 0 ? mine.length >= N : mine.length > 0;
     return `<a class="card exo ${done ? 'done' : ''}" href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}"><div class="num">${done ? '✓' : 'ABCDEFGHIJKL'.charAt(j)}</div><div class="body"><div class="title" style="margin:0">${esc(effX(s, x).nom)}</div></div><div class="chev">›</div></a>`; }).join('');
-  return `${back}<h1 class="h1">${esc(circTitle(g.c))}</h1>
+  const rr = canEditS(s) && g.c.mode === 'temps' && !g.items.some(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id));
+  return `${back}<div class="h1row"><h1 class="h1">${esc(circTitle(g.c))}</h1>${rr ? `<button class="crr" data-act="circReroll" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}" aria-label="Tirer d’autres exercices"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 5 10 9 10h6M3 17h3c1.6 0 2.7-1.6 3.6-3.4M14.4 10.4C15.3 8.6 16.4 7 18 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>` : ''}</div>
     <div class="sub">${esc(circLabel(g.c, g.items.length))}<span class="dur">≈ ${fmtDur(circDur(g.c, g.items.length))}</span></div>
     ${items}
     ${runS(s) ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
@@ -2377,11 +2381,34 @@ function genForm() {
       DRAFT = D0; persistUI(); setTimeout(() => { location.hash = '#/composer'; }, 0); }
   });
 }
+/* Circuit Training au hasard : exos Solo MMA / Crossfit (avec et sans charge) */
+const gcLast = () => Object.assign({ src: ['combat', 'crossfit'], nex: '5', work: 40, rest: 20, tours: 4 }, LS.get('gcLast', {}) || {});
+function gcPool(src) { const S0 = (src && src.length ? src : ['combat', 'crossfit']); return biblio().exercices.filter(e => catsOf(e).some(c => S0.includes(c)) && fmtOfE(e).includes('solo')); }
+function gcPick(src, n, avoid) { const P = gcPool(src), A = new Set((avoid || []).map(keyOf)), fresh = rShuffle(P.filter(e => !A.has(keyOf(e.nom)))); return fresh.concat(rShuffle(P.filter(e => A.has(keyOf(e.nom))))).slice(0, n); }
+function gcItems(libs, c) { const add = libs.map(e => { const it = itemFromLib(e); it.reps = ''; if (it.type === 'charge') { const w = lastWeight(it.nom); if (w) it.charge = String(w); } return it; }); setCirc(add, c); return add; }
+function gcForm(onDone) {
+  const l = gcLast();
+  openForm({ title: 'Circuit Training au hasard', saveLabel: 'Générer', vals: { src: l.src, nex: String(l.nex), work: num(l.work), rest: num(l.rest), tours: num(l.tours) },
+    fields: [{ k: 'src', type: 'multi', label: 'Exercices de', opts: ['combat', 'crossfit'].map(id => [id, ((biblio().cats || []).find(c => c.id === id) || { nom: id === 'combat' ? 'MMA' : 'Crossfit' }).nom]) },
+      { k: 'nex', type: 'chips', label: 'Exercices', opts: [['4', '4'], ['5', '5'], ['6', '6'], ['8', '8']] },
+      { k: 'work', type: 'step', label: 'Travail', step: 5, min: 5, time: true },
+      { k: 'rest', type: 'step', label: 'Changement d’exo', step: 5, min: 0, time: true },
+      { k: 'tours', type: 'step', label: 'Tours', step: 1, min: 1 }],
+    onSave: v => { const src = (v.src || []).length ? v.src : ['combat', 'crossfit'], n = Math.max(1, num(v.nex) || 5);
+      LS.set('gcLast', { src, nex: String(n), work: Math.max(5, num(v.work)), rest: num(v.rest), tours: Math.max(1, Math.round(num(v.tours))) });
+      const libs = gcPick(src, n); if (!libs.length) { toast('Aucun exercice Solo ne correspond'); return false; }
+      const c = { id: uid(), nom: 'Circuit Training', mode: 'temps', prep: 10, work: Math.max(5, num(v.work)), rest: num(v.rest), trest: num(v.rest), tours: Math.max(1, Math.round(num(v.tours))), cycle: 180 };
+      onDone(gcItems(libs, c)); } });
+}
+function gcReroll(L, its) { const c = circOf(its[0]); if (!c) return false; const others = L.filter(x => !its.includes(x)).map(x => x.nom), libs = gcPick(gcLast().src, its.length, its.map(x => x.nom).concat(others));
+  if (!libs.length) { toast('Aucun exercice Solo ne correspond'); return false; }
+  const add = gcItems(libs, c); add.forEach((x, i) => { const o = its[i] || its[0]; if (o.opt) x.opt = o.opt; });
+  const at = L.indexOf(its[0]); const rest = L.filter(x => !its.includes(x)); rest.splice(Math.max(0, Math.min(at, rest.length)), 0, ...add); L.length = 0; L.push(...rest); haptic(); return true; }
 function newSeance() {
   const M = isCoach() ? biblio().modeles : [];
   const create = () => { DRAFT = newDraft('seance'); location.hash = '#/composer'; };
   const pickM = () => setTimeout(() => openChoice('Séances types', M.map(m => ({ label: m.titre, sub: m.exercices.length + ' exercices' + (joursLabel(m.jours) ? ' · ' + joursLabel(m.jours).toLowerCase() + (m.heure ? ' à ' + m.heure : '') : ''), fn: () => instantiate(m) }))), 0);
-  openChoice('Nouvelle séance', [{ label: 'Générer une séance', fn: () => setTimeout(genForm, 0) }].concat(M.length ? [{ label: 'Choisir une séance type', fn: pickM }] : []).concat([{ label: 'Créer une nouvelle séance', primary: true, fn: create }]));
+  openChoice('Nouvelle séance', [{ label: 'Générer une séance', fn: () => setTimeout(genForm, 0) }, { label: 'Générer un circuit training', fn: () => setTimeout(() => gcForm(add => { const D0 = newDraft('seance'); D0.titre = 'Circuit Training'; D0.exercices = add; DRAFT = D0; persistUI(); setTimeout(() => { location.hash = '#/composer'; }, 0); }), 0) }].concat(M.length ? [{ label: 'Choisir une séance type', fn: pickM }] : []).concat([{ label: 'Créer une nouvelle séance', primary: true, fn: create }]));
 }
 function ensureWeek(force) {
   if (!isCoach()) return;
@@ -3234,7 +3261,7 @@ function rouePool() {
   const inSrc = e => a.src === 'mma' ? cs(e).includes('combat') : a.src === 'cf' ? cs(e).includes('crossfit') : cs(e).includes('combat') || cs(e).includes('crossfit');
   if (!a.src) return [];
   const f = a.src === 'balt' ? 'balt' : roueFx();
-  return E.filter(e => inSrc(e) && fmtOfE(e).includes(f)).map(e => e.nom);
+  return E.filter(e => inSrc(e) && !e.chg && fmtOfE(e).includes(f)).map(e => e.nom);
 }
 const GD_RE = / · (gauche|droite)$/, gdBase = s => String(s).replace(GD_RE, ''), isGD = nom => !!(libFind(nom) || {}).gd;
 function rouePick(pool, n, keep) {
@@ -3337,7 +3364,7 @@ function roueStart() {
   if (a.mode === 'cycle') return startRounds({ kind: 'cycle', work: TC.cy_w, rest: 0, rounds: TC.cy_n, prep: TC.prep, prepSec: TC.prepSec });
   if (a.mode === 'binome') return startRounds({ kind: 'circuit', phases: baltPhases(), rounds: TC.b_n });
   if (a.mode === 'cartes') { const E = biblio().exercices, cs = e => catsOf(e), src = a.src || 'all';
-    const pool = E.filter(e => (src === 'mma' ? cs(e).includes('combat') : src === 'cf' ? cs(e).includes('crossfit') : cs(e).includes('combat') || cs(e).includes('crossfit')) && fmtOfE(e).includes('solo')).map(e => e.nom);
+    const pool = E.filter(e => (src === 'mma' ? cs(e).includes('combat') : src === 'cf' ? cs(e).includes('crossfit') : cs(e).includes('combat') || cs(e).includes('crossfit')) && !e.chg && fmtOfE(e).includes('solo')).map(e => e.nom);
     const ph = [].concat([{ k: 'work', d: Math.max(60, num(TC.ca_dur) || 1200), r: 1, n: 1, lab: 'Cartes', cartes: true }]);
     startRounds({ kind: 'circuit', phases: ph, rounds: 1 });
     Object.assign(RD, { cartes: { pool, bag: [], rmin: Math.max(1, num(a.rmin) || 10), rmax: Math.max(1, num(a.rmax) || 50) }, cards: [] }); cardNext(); return render(); }
@@ -3852,8 +3879,8 @@ function libExoForm(id, after, prop) {
   const b = biblio(), coach = isCoach(), e0 = !prop && id && b.exercices.find(x => x.id === id), e = coach ? e0 : null, src = prop ? prop.exo : e0, isNew = !e;
   if (!coach && e0) return;
   const dk = isNew && coach && !prop ? 'exoDraft' : null, dv = dk && LS.get(dk);
-  openForm({ draft: dk, title: prop ? 'Proposé par ' + (prop.prenom || 'un élève') : isNew ? (coach ? 'Nouvel exercice' : 'Proposer un exercice') : e.nom, saveLabel: prop ? 'Valider' : coach ? null : 'Proposer', vals: (o => { const ct = catType(o); if (src && ct && ct !== o.type) o._free = 1; return o; })((e => ({ zone: e ? zoneOf(e) : '', perf: !!(e && e.perf), gd: !!(e && e.gd), materiel: e ? matOf(e) : 'barre', mats: e ? (m0 => [m0].concat((matOpts(e) || []).filter(m => m !== m0)))(matOf(e)) : ['barre'], nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', tops: e ? [...new Set(catsOf(e).map(c => { const k = biblio().cats.find(z => z.id === c); return k && k.parent ? k.parent : c; }))] : [], cats: e ? catsOf(e).slice() : [], full: e ? zoneOf(e) === 'entier' : false, muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '', fmt: e ? (e.fmt || []).slice() : ['solo'], mit: e && e.mit ? e.mit.slice() : ['sans'], qual: e && e.qual ? e.qual.slice() : [], barre: !!(e && e.barre) }))(src)),
-    ...(dv ? { vals: Object.assign({}, dv, { tops: [EXF.top] }, EXF.sub || (dv.tops || [])[0] !== EXF.top ? { cats: EXF.sub ? [EXF.sub] : [] } : {}, EXF.fx || (dv.tops || [])[0] !== EXF.top ? { fmt: EXF.fx ? [EXF.fx] : ['solo'] } : {}) } : dk ? { vals: Object.assign((e => ({ zone: '', perf: false, gd: false, materiel: 'barre', mats: ['barre'], nom: '', type: 'charge', mesure: 'reps', full: false, muscles: [], formatId: '', mit: ['sans'], qual: [], barre: false }))(), { tops: [EXF.top], cats: EXF.sub ? [EXF.sub] : [], fmt: EXF.fx ? [EXF.fx] : ['solo'] }) } : {}),
+  openForm({ draft: dk, title: prop ? 'Proposé par ' + (prop.prenom || 'un élève') : isNew ? (coach ? 'Nouvel exercice' : 'Proposer un exercice') : e.nom, saveLabel: prop ? 'Valider' : coach ? null : 'Proposer', vals: (o => { const ct = catType(o); if (src && ct && ct !== o.type) o._free = 1; return o; })((e => ({ zone: e ? zoneOf(e) : '', perf: !!(e && e.perf), gd: !!(e && e.gd), chg: e && e.chg ? 'oui' : 'non', materiel: e ? matOf(e) : 'barre', mats: e ? (m0 => [m0].concat((matOpts(e) || []).filter(m => m !== m0)))(matOf(e)) : ['barre'], nom: e ? e.nom : '', type: e ? (e.type === 'temps' ? 'reps' : e.type) : 'charge', mesure: e && e.type === 'temps' ? 'temps' : 'reps', tops: e ? [...new Set(catsOf(e).map(c => { const k = biblio().cats.find(z => z.id === c); return k && k.parent ? k.parent : c; }))] : [], cats: e ? catsOf(e).slice() : [], full: e ? zoneOf(e) === 'entier' : false, muscles: e ? (e.muscles || []).slice() : [], formatId: e ? e.formatId || '' : '', fmt: e ? (e.fmt || []).slice() : ['solo'], mit: e && e.mit ? e.mit.slice() : ['sans'], qual: e && e.qual ? e.qual.slice() : [], barre: !!(e && e.barre) }))(src)),
+    ...(dv ? { vals: Object.assign({}, dv, { tops: [EXF.top] }, EXF.sub || (dv.tops || [])[0] !== EXF.top ? { cats: EXF.sub ? [EXF.sub] : [] } : {}, EXF.fx || (dv.tops || [])[0] !== EXF.top ? { fmt: EXF.fx ? [EXF.fx] : ['solo'] } : {}) } : dk ? { vals: Object.assign((e => ({ zone: '', perf: false, gd: false, chg: EXF.chg === 'o' ? 'oui' : 'non', materiel: 'barre', mats: ['barre'], nom: '', type: 'charge', mesure: 'reps', full: false, muscles: [], formatId: '', mit: ['sans'], qual: [], barre: false }))(), { tops: [EXF.top], cats: EXF.sub ? [EXF.sub] : [], fmt: EXF.fx ? [EXF.fx] : ['solo'] }) } : {}),
     fields: [{ k: 'nom', type: 'text', label: 'Nom', ph: 'ex. Tractions', autofocus: isNew && !prop },
       { k: 'tops', type: 'multi', label: 'Exercice de', opts: catTops().map(t => [t.id, t.nom]) },
       { k: 'cats', type: 'multi', label: 'Catégorie', opts: v => (v.tops || []).flatMap(t => catSubs(t).map(c => [c.id, c.nom])), when: v => (v.tops || []).some(t => catSubs(t).length) },
@@ -3861,6 +3888,7 @@ function libExoForm(id, after, prop) {
       { k: 'mesure', type: 'chips', label: 'Compté en', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => (v.tops || []).length && (cardioOnly(v) || effType(v) !== 'charge') },
       { k: 'mats', type: 'multi', label: 'Matériel', opts: MATS.filter(m => m[0] !== 'aucun'), when: v => (v.tops || []).length && !cardioOnly(v) && effType(v) === 'charge' },
       { k: 'fmt', type: 'multi', label: 'Format', opts: EXFMT(), when: v => (v.cats || []).some(c => c === 'combat' || c === 'crossfit') },
+      { k: 'chg', type: 'chips', label: 'Charge', opts: [['non', 'Sans charge'], ['oui', 'Avec charge']], when: v => (v.cats || []).includes('crossfit') },
       { k: 'gd', type: 'toggle', label: 'Gauche et droite', when: v => (v.cats || []).some(c => c === 'combat' || c === 'crossfit') },
       { k: 'qual', type: 'multi', label: 'Qualités', opts: EXQUAL(), when: v => (v.tops || []).includes('muscu') },
       { k: 'barre', type: 'toggle', label: 'Besoin d’une barre ou d’anneaux', when: v => (v.tops || []).length && !cardioOnly(v) && effType(v) !== 'charge' },
@@ -3880,6 +3908,7 @@ function libExoForm(id, after, prop) {
       if ((cs.includes('combat') || cs.includes('crossfit')) && (v.fmt || []).length) o.fmt = v.fmt.slice(0, 1); else delete o.fmt; delete o.mit;
       if ((v.qual || []).length) o.qual = v.qual.slice(); else delete o.qual;
       if ((cs.includes('combat') || cs.includes('crossfit')) && v.gd) o.gd = true; else delete o.gd;
+      if (cs.includes('crossfit') && v.chg === 'oui') o.chg = true; else delete o.chg;
       if (ty !== 'charge' && v.barre) o.barre = true; else delete o.barre;
       if (coach && !prop) o.perf = !!v.perf;
       if (v.zone) { o.zone = v.zone; o.full = v.zone === 'entier'; } else { delete o.zone; delete o.full; }
@@ -4282,8 +4311,9 @@ const ACT = {
     openForm({ title: o, vals: { nom: o }, fields: [{ k: 'nom', type: 'text', label: 'Nom' }],
       onSave: v => { const n = String(v.nom || '').trim(); if (!n) { toast('Donne un nom à l’option'); return false; } if (n !== o && optsOf(L).includes(n)) { toast('Ce nom existe déjà'); return false; } its.forEach(x => { x.opt = n; }); render(); },
       onDelete: () => { const before = L.slice(); DRAFT.exercices = L.filter(x => !its.includes(x)); render(); toastUndo('« ' + o + ' » supprimée', () => { if (DRAFT) { DRAFT.exercices = before; render(); } }); }, delLabel: 'Supprimer l’option' }); },
+  circReroll: el => { const s = findSeance(el.dataset.s); if (!s) return; const its = s.exercices.filter(x => circOf(x) && circOf(x).id === el.dataset.g); if (!its.length) return; if (gcReroll(s.exercices, its)) { saveSeanceObj(s); render(); } },
   drAddBlock: el => { DRSNAP = DRAFT ? new Set(DRAFT.exercices) : null; DRSNAPD = DRAFT; DROPT = (el && el.dataset && el.dataset.o) || ''; DROPTAUTO = false; const F = { cycle: () => drPickOne('cycle'), superset: () => ACT.drNewCirc({ dataset: { m: 'reps' } }), circuit: () => ACT.drNewCirc({ dataset: { m: 'temps' } }), series: () => drPickOne('series') };
-    openChoice('Comment tu veux travailler ?', wtypes().map(t => ({ label: t.nom, sub: t.sub, k: t.k, lpe: 'wtEdit', fn: F[t.k] }))); },
+    openChoice('Comment tu veux travailler ?', wtypes().map(t => ({ label: t.nom, sub: t.sub, k: t.k, lpe: 'wtEdit', fn: F[t.k] })).concat([{ label: 'Circuit Training au hasard', fn: () => setTimeout(() => gcForm(add => { if (!DRAFT) return; DRAFT.exercices.push(...add); haptic(); render(); }), 0) }])); },
   wtEdit: el => { if (!isCoach()) return; const L = wtypes(), i = L.findIndex(t => t.k === el.dataset.k); if (i < 0) return; const t = L[i]; haptic();
     openForm({ title: 'Modifier', vals: { nom: t.nom, sub: t.sub, pos: i + 1 },
       fields: [{ k: 'nom', type: 'text', label: 'Nom' }, { k: 'sub', type: 'text', label: 'Petite ligne (facultatif)' }, { k: 'pos', type: 'step', label: 'Position dans la liste', step: 1, min: 1, max: L.length }],
@@ -4292,7 +4322,7 @@ const ACT = {
   drNewCirc: el => openMultiPicker(el.dataset.m === 'reps' ? 'Les exos du superset' : 'Les exos de ta boucle', libs => { const m = el.dataset.m === 'reps' ? 'reps' : 'temps', c = Object.assign({ id: uid(), nom: '', mode: m }, circDefaults(m));
     circuitForm(c, { isNew: true, n: libs.length, names: libs.map(e => e.nom), onSave: () => { if (!c.nom && c.mode === 'reps') c.nom = libs.length === 3 ? 'Triset' : 'Superset'; addCircExos(DRAFT.exercices, c, libs); rememberCirc(c, libs.length); render(); } }); }),
   drCirc: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); if (!its.length) return; const c = circOf(its[0]);
-    circuitForm(c, { n: its.length, names: its.map(x => x.nom), onSave: () => { setCirc(its, c); rememberCirc(c, its.length); render(); }, onDelete: () => { const before = L.slice(); DRAFT.exercices = L.filter(x => !its.includes(x)); render(); toastUndo('Circuit retiré', () => { if (DRAFT) { DRAFT.exercices = before; render(); } }); } }); },
+    circuitForm(c, { n: its.length, names: its.map(x => x.nom), extra: c.mode === 'temps' ? [{ label: 'Tirer d’autres exercices', fn: () => { closeForm(); if (gcReroll(DRAFT.exercices, its)) render(); } }] : null, onSave: () => { setCirc(its, c); rememberCirc(c, its.length); render(); }, onDelete: () => { const before = L.slice(); DRAFT.exercices = L.filter(x => !its.includes(x)); render(); toastUndo('Circuit retiré', () => { if (DRAFT) { DRAFT.exercices = before; render(); } }); } }); },
   drCircAdd: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); if (!its.length) return; const c = circOf(its[0]);
     DRSNAP = new Set(L); DRSNAPD = DRAFT; DROPT = optName(its[0]); DROPTAUTO = false;
     openMultiPicker('Ajouter au circuit', libs => { addCircExos(L, c, libs, L.indexOf(its[its.length - 1]) + 1); render(); }); },
@@ -4390,6 +4420,7 @@ const ACT = {
   exTop: el => { if (EXF.top === el.dataset.t) return; EXF.top = el.dataset.t; EXF.sub = ''; LS.set('exf', EXF); exSync(); haptic(); },
   exSub: el => { EXF.sub = EXF.sub === el.dataset.s ? '' : el.dataset.s; LS.set('exf', EXF); exSync(); haptic(); },
   exFx: el => { EXF.fx = EXF.fx === el.dataset.f ? '' : el.dataset.f; LS.set('exf', EXF); exSync(); haptic(); },
+  exChg: el => { EXF.chg = EXF.chg === el.dataset.f ? '' : el.dataset.f; LS.set('exf', EXF); exSync(); haptic(); },
   exZone: el => { EXF.zone = EXF.zone === el.dataset.z ? '' : el.dataset.z; LS.set('exf', EXF); exSync(); haptic(); },
   exMode: el => { EXMODE = el.dataset.m; LS.set('exmode', EXMODE); document.querySelectorAll('.bz').forEach(z => { z.classList.toggle('mov', EXMODE === 'mouv'); z.classList.toggle('cat', EXMODE === 'cat'); }); document.querySelectorAll('.exseg button').forEach(x => x.classList.toggle('on', x.dataset.m === EXMODE)); haptic(); },
   bodyF: el => { BODYF = el.dataset.f; haptic(); render(); },

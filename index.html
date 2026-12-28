@@ -581,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-28-319';
+const APP_V = '2026-12-28-320';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2255,7 +2255,7 @@ function vSeance(id) {
     ${cards || (s.libre || can ? '' : '<div class="empty">Pas encore d’exercice dans cette séance.</div>')}
     ${(ed && !s.libre) || (can && !s.libre && !s.exercices.length) ? '<button class="addtile" data-act="exForm" data-i="-1">＋ Ajouter un exercice</button>' : ''}
     ${addForm}
-    ${can && !ed && !s.libre && (!s.exercices.length || gcRerollable(s).length) ? `<button class="btn big ghost" data-act="seanceGen" data-s="${esc(s.id)}">Générer</button>` : ''}
+    ${can && !ed && !s.libre && !s.exercices.length ? `<button class="btn big ghost" data-act="seanceGen" data-s="${esc(s.id)}">Générer</button>` : ''}
     ${runS(s) && V.some(x => num(x.cycle) || circOf(x)) && !ed ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="seanceCycle">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
     ${s.exercices.length && !ed && (own || isIn) ? (() => { const allDone = V.every(x => R.some(r => r.seance_id === s.id && r.exercice_id === x.id) || skipX(s, x));
       return `<button class="btn big ${allDone ? 'ghost' : 'ok'}" data-act="seanceVal" data-s="${esc(s.id)}">${allDone ? 'Annuler la validation' : 'Valider'}</button>`; })() : ''}

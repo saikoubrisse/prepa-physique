@@ -560,6 +560,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 .bz .exzone.chips,.bz .exsub.chips,.bzhead .exzone,.bzhead .exsub{display:flex;flex-wrap:wrap;gap:8px}.bzhead .exsub[style*='none'],.bzhead .exzone[style*='none'],.bz .exzone[style*='none'],.bz .exsub[style*='none']{display:none!important}
 .bz .exzone .chip,.bz .exsub .chip,.bzhead .exzone .chip,.bzhead .exsub .chip{flex:none;height:32px!important;padding:0 14px!important;font-size:14px!important;line-height:30px;width:auto!important}
 .exlist .swwrap+.swwrap .exi,.exlist>.exi+.exi{border-top-color:transparent}
+.optitle{display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0 4px;padding:0 4px;cursor:pointer;border-radius:12px}.optitle:active{background:var(--card2)}.optitle .grow{font-size:16px;color:var(--txt)}.optpen{width:20px;height:20px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 </style>
 </head>
 <body>
@@ -578,7 +579,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-28-314';
+const APP_V = '2026-12-28-315';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2490,7 +2491,7 @@ function vComposer() {
     ${drMulti(D) ? `<div class="seg">${drSems(D).map(n => `<button class="${n === DRW ? 'on' : ''}" data-act="drWeek" data-n="${n}">Sem. ${n}</button>`).join('')}</div>` : ''}
     ${drList(D.exercices, x => !optName(x)) || ''}
     <button class="btn big" data-act="drAddBlock" style="margin-top:6px">＋ Ajouter</button>
-    ${OPTS.map(o => `<div class="dayhead optitle" data-act="drOpt" data-lpe="drOpt" data-o="${esc(o)}">${esc(o)}</div>${drList(D.exercices, x => optName(x) === o)}<button class="addtile sm" data-act="drAddBlock" data-o="${esc(o)}">＋ Ajouter</button>`).join('')}
+    ${OPTS.map(o => `<div class="dayhead optitle" data-act="drOpt" data-lpe="drOpt" data-o="${esc(o)}"><span class="grow">${esc(o)}</span><svg class="optpen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></div>${drList(D.exercices, x => optName(x) === o)}<button class="addtile sm" data-act="drAddBlock" data-o="${esc(o)}">＋ Ajouter</button>`).join('')}
     <button class="btn ghost" data-act="drNewOpt" style="margin-top:${OPTS.length ? 6 : 10}px">＋ Ajouter une option</button>
     <h3>Programmation</h3>
     ${isM ? days + `<div class="row" style="gap:10px;margin-top:10px">${HR}</div>` : `<div class="row" style="gap:10px"><div class="field grow" style="flex:1.4"><input class="inp" type="date" data-dr="date" value="${esc(D.date)}"></div>${HR}</div>`}

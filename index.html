@@ -581,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-28-317';
+const APP_V = '2026-12-28-318';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1016,7 +1016,7 @@ function byZone(list, fn, plus, pre, mid) {
   const fx = fxTop(EXF.top);
   const zone = `<div class="chips wrap exzone" style="${fx ? 'display:none' : ''}">${[['haut', 'Haut du corps'], ['bas', 'Bas du corps'], ['entier', 'Corps entier']].map(([z, n]) => `<button class="chip ${EXF.zone === z ? 'on' : ''}" data-act="exZone" data-z="${z}">${n}</button>`).join('')}</div>`
     + `<div class="chips wrap exzone exfx" style="${fx ? '' : 'display:none'}">${EXFMT().map(([f, n]) => `<button class="chip ${EXF.fx === f ? 'on' : ''}" data-act="exFx" data-f="${f}">${esc(n)}</button>`).join('')}</div>`
-    + `<div class="chips wrap exzone exfx" style="${fx ? '' : 'display:none'}">${[['n', 'Sans charge'], ['o', 'Avec charge']].map(([f, n]) => `<button class="chip ${EXF.chg === f ? 'on' : ''}" data-act="exChg" data-f="${f}">${n}</button>`).join('')}</div>`;
+    + `<div class="chips wrap exzone exfx" style="${fx ? '' : 'display:none'}">${[['n', 'Sans matériel'], ['o', 'Avec matériel']].map(([f, n]) => `<button class="chip ${EXF.chg === f ? 'on' : ''}" data-act="exChg" data-f="${f}">${n}</button>`).join('')}</div>`;
   const ph = `<div class="chips wrap exsub exph" style="visibility:hidden;${EXF.top ? 'display:none' : ''}"><button class="chip">-</button><button class="chip">-</button></div>`;
   const head = `${pre || ''}${plus ? `<div class="segrow exsrow">${search.replace('margin:4px 0 8px', 'margin:0')}${plus}</div>` : search}${topSeg}${subs}${ph}${zone}`;
   return `<div class="bz">${pre !== undefined ? `<div class="bzhead">${head}</div>${mid || ''}` : head}<div class="bzm">${zoneHtml(list.filter(e => !isFx(e, true)), fn, GROUPS, groupOf)}${(F => F.length ? `<div class="zgrp" data-z="fx"><div class="cgrp">${fn(F)}</div></div>` : '')(list.filter(e => isFx(e)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')))}</div><div class="empty exnone" style="display:none">Aucun exo trouvé.</div></div>`;
@@ -3888,7 +3888,7 @@ function libExoForm(id, after, prop) {
       { k: 'mesure', type: 'chips', label: 'Compté en', opts: [['reps', 'Répétitions'], ['temps', 'Durée']], when: v => (v.tops || []).length && (cardioOnly(v) || effType(v) !== 'charge') },
       { k: 'mats', type: 'multi', label: 'Matériel', opts: MATS.filter(m => m[0] !== 'aucun'), when: v => (v.tops || []).length && !cardioOnly(v) && effType(v) === 'charge' },
       { k: 'fmt', type: 'multi', label: 'Format', opts: EXFMT(), when: v => (v.cats || []).some(c => c === 'combat' || c === 'crossfit') },
-      { k: 'chg', type: 'chips', label: 'Charge', opts: [['non', 'Sans charge'], ['oui', 'Avec charge']], when: v => (v.cats || []).includes('crossfit') },
+      { k: 'chg', type: 'chips', label: 'Matériel', opts: [['non', 'Sans matériel'], ['oui', 'Avec matériel']], when: v => (v.cats || []).some(c => c === 'combat' || c === 'crossfit') },
       { k: 'gd', type: 'toggle', label: 'Gauche et droite', when: v => (v.cats || []).some(c => c === 'combat' || c === 'crossfit') },
       { k: 'qual', type: 'multi', label: 'Qualités', opts: EXQUAL(), when: v => (v.tops || []).includes('muscu') },
       { k: 'barre', type: 'toggle', label: 'Besoin d’une barre ou d’anneaux', when: v => (v.tops || []).length && !cardioOnly(v) && effType(v) !== 'charge' },
@@ -3908,7 +3908,7 @@ function libExoForm(id, after, prop) {
       if ((cs.includes('combat') || cs.includes('crossfit')) && (v.fmt || []).length) o.fmt = v.fmt.slice(0, 1); else delete o.fmt; delete o.mit;
       if ((v.qual || []).length) o.qual = v.qual.slice(); else delete o.qual;
       if ((cs.includes('combat') || cs.includes('crossfit')) && v.gd) o.gd = true; else delete o.gd;
-      if (cs.includes('crossfit') && v.chg === 'oui') o.chg = true; else delete o.chg;
+      if ((cs.includes('combat') || cs.includes('crossfit')) && v.chg === 'oui') o.chg = true; else delete o.chg;
       if (ty !== 'charge' && v.barre) o.barre = true; else delete o.barre;
       if (coach && !prop) o.perf = !!v.perf;
       if (v.zone) { o.zone = v.zone; o.full = v.zone === 'entier'; } else { delete o.zone; delete o.full; }

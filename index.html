@@ -581,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-29-326';
+const APP_V = '2026-12-29-328';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2231,14 +2231,14 @@ function vSeance(id) {
     const card = `<a class="card exo ${done ? 'done' : ''} ${sk ? 'skipped' : ''}" ${can ? `data-lpe="exForm" data-i="${i}"` : ''} href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}">
       <div class="num">${done ? '✓' : sk ? '–' : i + 1}</div>
       <div class="body"><div class="title" style="margin:0">${esc(effX(s, x).nom)}</div></div>
-      ${!done && (own || isIn) && !s.libre ? `<button class="xskip ${sk ? 'on' : ''}" data-act="exoSkip" data-s="${esc(s.id)}" data-e="${esc(x.id)}" aria-label="Pas fait">✕</button>` : '<div class="chev">›</div>'}</a>`;
+      <div class="chev">›</div></a>`;
     return can ? swipe(card, 'exSwipe', `data-i="${i}"`) : card;
   });
   const vis = new Set(visX(s)), V = s.exercices.filter(x => vis.has(x));
   const cards = ed ? cardA.join('') : groupItems(s.exercices).filter(g => vis.has(g.c ? g.items[0].x : g.x)).map((g, k) => {
     if (!g.c) return cardA[g.i].replace(/<div class="num">(\d+)<\/div>/, '<div class="num">' + (k + 1) + '</div>');
     const csk = g.items.every(it => skipX(s, it.x)), cdone = !csk && g.items.every(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id) || skipX(s, it.x));
-    return `<a class="card exo ${cdone ? 'done' : ''} ${csk ? 'skipped' : ''}" href="#/circ/${encodeURIComponent(s.id)}/${encodeURIComponent(g.c.id)}"><div class="num">${cdone ? '✓' : csk ? '–' : k + 1}</div><div class="body"><div class="title" style="margin:0">${g.items.map(it => esc(effX(s, it.x).nom)).join(' · ')}</div></div>${!cdone && (own || isIn) && !s.libre ? `<button class="xskip ${csk ? 'on' : ''}" data-act="circSkip" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}" aria-label="Pas fait">✕</button>` : '<div class="chev">›</div>'}</a>`;
+    return `<a class="card exo ${cdone ? 'done' : ''} ${csk ? 'skipped' : ''}" href="#/circ/${encodeURIComponent(s.id)}/${encodeURIComponent(g.c.id)}"><div class="num">${cdone ? '✓' : csk ? '–' : k + 1}</div><div class="body"><div class="title" style="margin:0">${g.items.map(it => esc(effX(s, it.x).nom)).join(' · ')}</div></div><div class="chev">›</div></a>`;
   }).join('');
   const target = next || s.exercices[0];
   const addForm = s.libre && s.date === today() && !ed ? `<h3>Ajouter un exercice</h3><div class="wrapchips">${biblio().exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(e => `<button class="chip" data-act="libreAdd" data-id="${esc(e.id)}" ${isCoach() ? 'data-lpe="libExoForm"' : ''}>${esc(e.nom)}</button>`).join('')}<button class="chip addtile" data-act="exForm" data-i="-1">＋ Autre</button></div>` : '';
@@ -2273,9 +2273,9 @@ function vCirc(sid, gid) {
   if (!g) return back + '<div class="empty">Circuit introuvable.</div>';
   const R = allResults(), allDone = g.items.every(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id));
   const items = g.items.map((it, j) => { const x = it.x, mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x.id), N = num(x.series), done = N > 0 ? mine.length >= N : mine.length > 0;
-    return `<a class="card exo ${done ? 'done' : ''}" href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}"><div class="num">${done ? '✓' : 'ABCDEFGHIJKL'.charAt(j)}</div><div class="body"><div class="title" style="margin:0">${esc(effX(s, x).nom)}</div></div><div class="chev">›</div></a>`; }).join('');
-  const rr = false && !g.items.some(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id));
-  return `${back}<div class="h1row"><h1 class="h1">${esc(circTitle(g.c))}</h1>${rr ? `<button class="crr" data-act="circReroll" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}" aria-label="Tirer d’autres exercices"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 5 10 9 10h6M3 17h3c1.6 0 2.7-1.6 3.6-3.4M14.4 10.4C15.3 8.6 16.4 7 18 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>` : ''}</div>
+    const sk = !done && skipX(s, x); return `<a class="card exo ${done ? 'done' : ''} ${sk ? 'skipped' : ''}" href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}"><div class="num">${done ? '✓' : sk ? '–' : 'ABCDEFGHIJKL'.charAt(j)}</div><div class="body"><div class="title" style="margin:0">${esc(effX(s, x).nom)}</div></div><div class="chev">›</div></a>`; }).join('');
+  const csk = g.items.every(it => skipX(s, it.x)), cdn = !csk && g.items.every(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id) || skipX(s, it.x)), cin = !s.libre && (ownS(s) || joined(s));
+  return `${back}<div class="h1x"><h1 class="h1 ${csk ? 'strike' : ''}">${esc(circTitle(g.c))}</h1>${cin && !cdn ? `<button class="xskip big ${csk ? 'on' : ''}" data-act="circSkip" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}" aria-label="Pas fait">✕</button>` : ''}</div>
     <div class="sub">${esc(circLabel(g.c, g.items.length))}<span class="dur">≈ ${fmtDur(circDur(g.c, g.items.length))}</span></div>
     ${items}
     ${runS(s) ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}

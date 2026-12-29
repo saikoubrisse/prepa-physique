@@ -562,7 +562,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 .exlist .swwrap+.swwrap .exi,.exlist>.exi+.exi{border-top-color:transparent}
 .optitle{display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0 4px;padding:0 4px;cursor:pointer;border-radius:12px}.optitle:active{background:var(--card2)}.optitle .grow{font-size:16px;color:var(--txt)}.optpen{width:20px;height:20px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .optblk.dragging{background:var(--bg);border-radius:16px}
-.h1row{display:flex;align-items:center;gap:12px}.h1row .h1{flex:1;min-width:0}.h1row .crr{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--card2);color:var(--txt);display:flex;align-items:center;justify-content:center}
+.h1row{display:flex;align-items:center;gap:12px}.h1row .h1{flex:1;min-width:0}.h1row .crr,.h1x .crr{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--card2);color:var(--txt);display:flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
@@ -581,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-29-328';
+const APP_V = '2026-12-29-329';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2275,7 +2275,7 @@ function vCirc(sid, gid) {
   const items = g.items.map((it, j) => { const x = it.x, mine = R.filter(r => r.seance_id === s.id && r.exercice_id === x.id), N = num(x.series), done = N > 0 ? mine.length >= N : mine.length > 0;
     const sk = !done && skipX(s, x); return `<a class="card exo ${done ? 'done' : ''} ${sk ? 'skipped' : ''}" href="#/exo/${encodeURIComponent(s.id)}/${encodeURIComponent(x.id)}"><div class="num">${done ? '✓' : sk ? '–' : 'ABCDEFGHIJKL'.charAt(j)}</div><div class="body"><div class="title" style="margin:0">${esc(effX(s, x).nom)}</div></div><div class="chev">›</div></a>`; }).join('');
   const csk = g.items.every(it => skipX(s, it.x)), cdn = !csk && g.items.every(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id) || skipX(s, it.x)), cin = !s.libre && (ownS(s) || joined(s));
-  return `${back}<div class="h1x"><h1 class="h1 ${csk ? 'strike' : ''}">${esc(circTitle(g.c))}</h1>${cin && !cdn ? `<button class="xskip big ${csk ? 'on' : ''}" data-act="circSkip" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}" aria-label="Pas fait">✕</button>` : ''}</div>
+  return `${back}<div class="h1x"><h1 class="h1 ${csk ? 'strike' : ''}">${esc(circTitle(g.c))}</h1>${canEditS(s) && isCT(s, g.c) && !g.items.some(it => R.some(r => r.seance_id === s.id && r.exercice_id === it.x.id)) ? `<button class="crr" data-act="circReroll" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}" aria-label="Tirer d’autres exercices"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 5 10 9 10h6M3 17h3c1.6 0 2.7-1.6 3.6-3.4M14.4 10.4C15.3 8.6 16.4 7 18 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>` : ''}${cin && !cdn ? `<button class="xskip big ${csk ? 'on' : ''}" data-act="circSkip" data-s="${esc(s.id)}" data-g="${esc(g.c.id)}" aria-label="Pas fait">✕</button>` : ''}</div>
     <div class="sub">${esc(circLabel(g.c, g.items.length))}<span class="dur">≈ ${fmtDur(circDur(g.c, g.items.length))}</span></div>
     ${items}
     ${runS(s) ? `<button class="btn big ${RD.run ? 'ghost' : ''}" data-act="circRun" data-g="${esc(g.c.id)}">${RD.run ? 'Timer en cours' : 'Démarrer'}</button>` : ''}
@@ -2401,6 +2401,7 @@ function gcForm(onDone) {
       const c = { id: uid(), nom: 'Circuit Training', mode: 'temps', prep: 10, work: Math.max(5, num(v.work)), rest: num(v.rest), trest: num(v.rest), tours: Math.max(1, Math.round(num(v.tours))), cycle: 180 };
       onDone(gcItems(libs, c)); } });
 }
+const isCT = (s, c) => !!c && c.mode === 'temps' && /circuit\s*training/i.test((c.nom || '') + ' ' + ((s && s.titre) || ''));
 function gcRerollable(s) { const R = allResults(), seen = new Set(), out = [];
   s.exercices.forEach(x => { const c = circOf(x); if (!c || c.mode !== 'temps' || seen.has(c.id)) return; seen.add(c.id); const its = s.exercices.filter(y => circOf(y) && circOf(y).id === c.id);
     if (!its.some(y => R.some(r => r.seance_id === s.id && r.exercice_id === y.id))) out.push(its); });
@@ -4340,7 +4341,7 @@ const ACT = {
   drNewCirc: el => openMultiPicker(el.dataset.m === 'reps' ? 'Les exos du superset' : 'Les exos de ta boucle', libs => { const m = el.dataset.m === 'reps' ? 'reps' : 'temps', c = Object.assign({ id: uid(), nom: '', mode: m }, circDefaults(m));
     circuitForm(c, { isNew: true, n: libs.length, names: libs.map(e => e.nom), onSave: () => { if (!c.nom && c.mode === 'reps') c.nom = libs.length === 3 ? 'Triset' : 'Superset'; addCircExos(DRAFT.exercices, c, libs); rememberCirc(c, libs.length); render(); } }); }),
   drCirc: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); if (!its.length) return; const c = circOf(its[0]);
-    circuitForm(c, { n: its.length, names: its.map(x => x.nom), extra: null, onSave: () => { setCirc(its, c); rememberCirc(c, its.length); render(); }, onDelete: () => { const before = L.slice(); DRAFT.exercices = L.filter(x => !its.includes(x)); render(); toastUndo('Circuit retiré', () => { if (DRAFT) { DRAFT.exercices = before; render(); } }); } }); },
+    circuitForm(c, { n: its.length, names: its.map(x => x.nom), extra: isCT(DRAFT, c) ? [{ label: 'Tirer d’autres exercices', fn: () => { closeForm(); if (gcReroll(DRAFT.exercices, its)) render(); } }] : null, onSave: () => { setCirc(its, c); rememberCirc(c, its.length); render(); }, onDelete: () => { const before = L.slice(); DRAFT.exercices = L.filter(x => !its.includes(x)); render(); toastUndo('Circuit retiré', () => { if (DRAFT) { DRAFT.exercices = before; render(); } }); } }); },
   drCircAdd: el => { const L = DRAFT.exercices, g = el.dataset.g, its = L.filter(x => circOf(x) && circOf(x).id === g); if (!its.length) return; const c = circOf(its[0]);
     DRSNAP = new Set(L); DRSNAPD = DRAFT; DROPT = optName(its[0]); DROPTAUTO = false;
     openMultiPicker('Ajouter au circuit', libs => { addCircExos(L, c, libs, L.indexOf(its[its.length - 1]) + 1); render(); }); },

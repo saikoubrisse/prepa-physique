@@ -581,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-29-321';
+const APP_V = '2026-12-29-322';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2810,7 +2810,7 @@ function propagateCharge(s, x, poids) {
 }
 let POP = '';
 // page d'un exercice : plus de bouton Valider (on valide depuis la séance) ; si l'exercice est déjà validé, une correction est enregistrée toute seule
-const tChg = x => !!x && x.type === 'temps' && !circOf(x) && (e => (e.cats || []).includes('avecpoids') || e.cat === 'avecpoids')(libFind(x.nom) || {});
+const tChg = x => !!x && x.type === 'temps' && !circOf(x) && (!['aucun', 'lest', ''].includes(matOf(x)) || (e => (e.cats || []).includes('avecpoids') || e.cat === 'avecpoids')(libFind(x.nom) || {}));
 function lestable(x) { if (!x || x.type !== 'reps') return false; const e = libFind(x.nom) || {}; return matOf(x) === 'lest' || (e.cats || []).includes('avecpoids') || e.cat === 'avecpoids'; }
 function todayScore(s, x, c) {
   const pv = pvGet(s.id, x.id) || {}, reps = num(pv.reps) > 0 ? num(pv.reps) : parseInt(x.reps, 10) || 0, poids = num(pv.poids), duree = num(pv.duree);
@@ -2821,7 +2821,7 @@ function todayScore(s, x, c) {
 function askPerfs(s, L, again) {
   const F = [], V = {};
   L.forEach(([x, c]) => { const pv = pvGet(s.id, x.id) || {}, id = x.id, tg = parseInt(x.reps, 10) > 0;
-    if (x.type === 'temps') { if (tChg(x)) { F.push({ k: 'p_' + id, type: 'npill', label: x.nom, unit: 'kg', decimal: true }); V['p_' + id] = num(pv.poids) > 0 ? num(pv.poids) : ''; } F.push({ k: 'd_' + id, type: 'tpill', label: tChg(x) ? 'Durée' : x.nom }); V['d_' + id] = num(pv.duree); return; }
+    if (x.type === 'temps') { if (tChg(x)) { F.push({ k: 'p_' + id, type: 'npill', label: x.nom, unit: 'kg', decimal: true }); V['p_' + id] = num(pv.poids) > 0 ? num(pv.poids) : ''; } if (!tChg(x) || !(num(pv.duree) > 0)) { F.push({ k: 'd_' + id, type: 'tpill', label: tChg(x) ? 'Durée' : x.nom }); V['d_' + id] = num(pv.duree); } return; }
     const rF = () => { F.push({ k: 'r_' + id, type: 'npill', label: x.nom, unit: 'reps' }); V['r_' + id] = num(pv.reps) > 0 ? num(pv.reps) : ''; };
     if (!tg && lestable(x)) rF();
     const lb = x.nom + (tg ? ' · ' + parseInt(x.reps, 10) + ' reps' : '');

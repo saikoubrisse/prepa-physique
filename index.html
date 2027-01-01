@@ -581,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2027-01-01-332';
+const APP_V = '2027-01-01-333';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -1673,7 +1673,7 @@ async function refresh0() {
     S.data.seances.forEach(se => fixCycles(se.exercices, se.cycle));
     normData(S.data);
     if (d.me.role === 'coach') { missing.forEach(saveBiblio); migrateLib(); try { ensureWeek(); } catch (e) {} if (!S.data.biblio.ui && (Object.keys(LS.get('labels', {}) || {}).length || LS.get('wtypes', null))) saveUI({}); }
-    LS.set('data', S.data); S.online = true;
+    LS.set('data', S.data); S.online = true; S.loadedAt = Date.now();
     softRender(); setTimeout(askNom, 400); setTimeout(askPdc, 900);
   } catch (e) {
     if (e.offline) S.online = false; else if (S.token) toast(e.message);
@@ -3690,12 +3690,28 @@ function openClSum(i) {
     <div class="card tccard" style="padding:4px 16px">${ex}</div></div>`;
   sh.classList.remove('hidden');
 }
+/* Classement du serveur + mes propres séries déjà notées sur ce téléphone (visibles tout de suite) */
+function clsWithMine() {
+  const C = JSON.parse(JSON.stringify(S.data.classement || [])), me = S.data.me || {}, pdc = pdcNum(me.pdc);
+  const sc = (r, type) => { const p = num(r.poids), n = num(r.reps), d = num(r.duree); return type === 'charge' ? (p > 0 && n > 0 ? (n <= 1 ? p : p * (1 + n / 30)) : 0) : type === 'temps' ? d : n > 0 ? p * 1000 + n : 0; };
+  allResults().forEach(r => { const k = keyOf(r.exercice); if (!k) return;
+    let g = C.find(c => c.key === k); if (!g) { g = { key: k, nom: r.exercice, type: r.type, rows: [] }; C.push(g); }
+    if (r.type !== g.type) return; const s = sc(r, g.type); if (s <= 0) return;
+    const row = g.rows.find(x => x.moi);
+    if (row && Math.round(s * 10) / 10 <= num(row.score)) return;
+    const o = { prenom: row ? row.prenom : ((me.prenom || '') + ' ' + (me.nom || '')).trim(), moi: true, score: Math.round(s * 10) / 10, poids: r.poids, reps: r.reps, duree: r.duree, date: r.date, pdc: row && num(row.pdc) ? row.pdc : pdc };
+    if (isCoach()) o.email = me.email;
+    if (row) Object.assign(row, o); else g.rows.push(o);
+    g.rows.sort((a, b) => b.score - a.score); });
+  return C.sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
+}
 function vClassement(key) {
   setTimeout(prefetchViews, 1500);
+  if (!DEMO && Date.now() - (S.loadedAt || 0) > 20000) setTimeout(refresh, 0);
   const noAbs = k => keyOf(k) !== 'abdominaux';
   const B = biblio().exercices, anyP = B.some(e => typeof e.perf === 'boolean');
   const isP = c => { if (!anyP) return true; const e = B.find(x => keyOf(x.nom) === keyOf(c.nom || '') || keyOf(x.nom) === c.key); return !!(e && e.perf); };
-  const C = (S.data.classement || []).filter(c => noAbs(c.nom) && noAbs(c.key) && isP(c) && (c.rows || []).some(r => num(r.poids) > 0) && c.type !== 'temps');
+  const C = clsWithMine().filter(c => noAbs(c.nom) && noAbs(c.key) && isP(c) && (c.rows || []).some(r => num(r.poids) > 0) && c.type !== 'temps');
   const mine = allResults().filter(r => noAbs(r.exercice));
   let h = '';
   if (!C.length) return h + '<div class="empty">Le classement apparaîtra dès les premiers scores.</div>';

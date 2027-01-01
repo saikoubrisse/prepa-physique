@@ -581,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2027-01-01-330';
+const APP_V = '2027-01-01-331';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -2843,11 +2843,15 @@ function askPerfs(s, L, again) {
       if (miss.length) { toast('Il manque : ' + miss.join(', '), 3000); return false; }
       setTimeout(again, 0); } });
 }
+function perfLbl(x, b) { const kg = n => fmtKg(num(n)) + ' kg';
+  return x.type === 'temps' || (num(b.duree) > 0 && !(num(b.reps) > 0)) ? (num(b.poids) > 0 ? kg(b.poids) + ' · ' : '') + fmtTime(num(b.duree)) : x.type === 'charge' ? kg(b.poids) + ' × ' + num(b.reps) : num(b.reps) + ' reps' + (num(b.poids) > 0 ? ' · lest ' + kg(b.poids) : ''); }
 function lastPerfTxt(x, sid) {
   const p = lastSession(x, sid); if (!p || !p.length) return '';
-  const b = p.slice().sort((a, b) => x.type === 'temps' ? num(b.duree) - num(a.duree) : num(b.poids) - num(a.poids) || num(b.reps) - num(a.reps))[0], kg = n => fmtKg(num(n)) + ' kg';
-  const v = x.type === 'temps' || (num(b.duree) > 0 && !(num(b.reps) > 0)) ? (num(b.poids) > 0 ? kg(b.poids) + ' · ' : '') + fmtTime(num(b.duree)) : x.type === 'charge' ? kg(b.poids) + ' × ' + num(b.reps) : num(b.reps) + ' reps' + (num(b.poids) > 0 ? ' · lest ' + kg(b.poids) : '');
-  return `<div class="lastperf">Dernière fois : <b>${esc(v)}</b><span>${fmtDate(b.date)}</span></div>`;
+  const b = p.slice().sort((a, b) => x.type === 'temps' ? num(b.duree) - num(a.duree) : num(b.poids) - num(a.poids) || num(b.reps) - num(a.reps))[0];
+  const k = keyOf(x.nom), pdc = pdcNum(S.data.me && S.data.me.pdc);
+  const sc = r => x.type === 'charge' ? (num(r.reps) > 0 ? e1rm(num(r.poids), num(r.reps)) : 0) : x.type === 'temps' ? num(r.poids) * 100000 + num(r.duree) : pdc > 0 ? e1rm(pdc + num(r.poids), num(r.reps)) : num(r.poids) * 1000 + num(r.reps);
+  const rec = allResults().filter(r => keyOf(r.exercice) === k && r.seance_id !== sid && r.type === x.type).sort((a, b) => sc(b) - sc(a) || (a.date < b.date ? -1 : 1))[0];
+  return `<div class="lastperf">Dernière fois : <b>${esc(perfLbl(x, b))}</b><span>${fmtDate(b.date)}</span></div>` + (rec ? `<div class="lastperf">Record : <b>${esc(perfLbl(x, rec))}</b><span>${fmtDate(rec.date)}</span></div>` : '');
 }
 let EXSAVE = null;
 function exoAutoSave() { clearTimeout(EXSAVE); const sid = W.sid, eid = W.eid; EXSAVE = setTimeout(() => { if (!W || W.sid !== sid || W.eid !== eid) return; const s = findSeance(sid), x = findExo(s, eid); if (!x) return;

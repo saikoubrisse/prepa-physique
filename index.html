@@ -581,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2027-01-01-333';
+const APP_V = '2027-01-02-334';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -3620,8 +3620,8 @@ function vProgresDetail(results, key, base, canDelete, backLabel, who, pdc) {
     stats = `<div class="card"><div class="k">Meilleur temps</div><div class="v">${fmtTime(num(b.duree))}</div><div class="d">${fmtDate(b.date)}</div></div>
       <div class="card"><div class="k">Séances</div><div class="v">${days.length}</div></div>`;
   } else if (lest && pdc) {
-    const bl = g.rs.filter(r => num(r.poids) > 0).reduce((m, r) => e1rm(pdc + num(r.poids), num(r.reps)) > e1rm(pdc + num(m.poids), num(m.reps)) ? r : m), one = e1rm(pdc + num(bl.poids), num(bl.reps));
-    stats = `<div class="card"><div class="k">1RM estimé</div><div class="v">${fmtKg(Math.round(one * 10) / 10)} kg</div><div class="d">Lest ${fmtKg(num(bl.poids))} kg × ${num(bl.reps)}</div></div>` + pp(one / pdc, fmtKg(pdc) + ' kg de corps');
+    const bl = g.rs.filter(r => num(r.poids) > 0).reduce((m, r) => num(r.poids) > num(m.poids) || (num(r.poids) === num(m.poids) && num(r.reps) > num(m.reps)) ? r : m);
+    stats = `<div class="card"><div class="k">Lest le plus lourd</div><div class="v">${fmtKg(num(bl.poids))} kg</div><div class="d">× ${num(bl.reps)} reps</div></div>` + pp(num(bl.poids) / pdc, fmtKg(pdc) + ' kg de corps');
   } else {
     stats = `<div class="card"><div class="k">Max en 1 série</div><div class="v">${num(b.reps)} reps</div><div class="d">${num(b.poids) > 0 ? 'Lest ' + fmtKg(num(b.poids)) + ' kg' : fmtDate(b.date)}</div></div>
       <div class="card"><div class="k">Séances</div><div class="v">${days.length}</div></div>`;
@@ -3718,7 +3718,7 @@ function vClassement(key) {
   key = key || LS.get('clKey', '');
   const hasPdc = C.some(c => c.rows.some(r => num(r.pdc) > 0));
   // rapport au poids de corps : charge soulevée ÷ poids de corps (lest : poids de corps + lest)
-  const rat = (c, r) => { const p = num(r.pdc); if (!p) return 0; if (isFarm(c)) return num(r.poids) / p; if (c.type === 'charge') return num(r.score) / p; if (c.type === 'reps' && num(r.poids) > 0) return e1rm(p + num(r.poids), num(r.reps)) / p; return 0; };
+  const rat = (c, r) => { const p = num(r.pdc); if (!p) return 0; if (isFarm(c)) return num(r.poids) / p; if (c.type === 'charge') return num(r.score) / p; if (c.type === 'reps' && num(r.poids) > 0) return num(r.poids) / p; return 0; };
   const pdcV = key === '_pdc' && hasPdc;
   const gen = !pdcV && (key === '_gen' || key === '_pdc') && C.length > 1;
   const g = gen || pdcV ? null : C.find(c => c.key === key) || C[0];
@@ -3733,7 +3733,7 @@ function vClassement(key) {
       const fv = x => pdcV ? x.toFixed(2).replace('.', ',') + ' × son poids' : fmtKg(x) + ' kg', top = rows.filter(r => Math.abs(v(r) - best) < 1e-9).map(r => r.prenom);
       EX.push({ nom: c.nom, n: rows.length, best: fv(best), top });
       rows.forEach(r => { const o = P[r.prenom] || (P[r.prenom] = { prenom: r.prenom, moi: r.moi, s: [], d: {} }); if (r.moi) o.moi = true; if (num(r.pdc) > 0) o.pdc = num(r.pdc); o.s.push(v(r) / best * 100);
-        const ch = c.type === 'charge' && !isFarm(c), fa = ch ? ', fait avec ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : num(r.poids) > 0 ? ', fait avec lest ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : ', fait sans lest × ' + num(r.reps), sub = pdcV ? (ch ? '1RM estimé ' + fmtKg(num(r.score)) + ' kg' + fa : isFarm(c) ? fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : '1RM estimé ' + fmtKg(Math.round(e1rm(num(r.pdc) + num(r.poids), num(r.reps)) * 10) / 10) + ' kg' + fa) : (ch ? '1RM estimé' + fa : isFarm(c) ? '× ' + num(r.reps) : 'Lest × ' + num(r.reps) + ' reps');
+        const ch = c.type === 'charge' && !isFarm(c), fa = ch ? ', fait avec ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : num(r.poids) > 0 ? ', fait avec lest ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : ', fait sans lest × ' + num(r.reps), sub = pdcV ? (ch ? '1RM estimé ' + fmtKg(num(r.score)) + ' kg' + fa : isFarm(c) ? fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : 'Lest ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps)) : (ch ? '1RM estimé' + fa : isFarm(c) ? '× ' + num(r.reps) : 'Lest × ' + num(r.reps) + ' reps');
         o.d[c.nom] = { val: fv(v(r)), sub, pct: v(r) / best * 100, rk: rows.filter(x => v(x) > v(r) + 1e-9).length + 1 }; }); });
     const nEx = C.length, need = 1;
     const L = Object.values(P).filter(o => o.s.length >= need).map(o => Object.assign(o, { m: o.s.reduce((a, b) => a + b, 0) / o.s.length })).sort((a, b) => b.m - a.m || String(a.prenom).localeCompare(String(b.prenom), 'fr'));

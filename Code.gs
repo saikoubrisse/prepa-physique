@@ -103,7 +103,7 @@ function router(req) {
     case 'ajouterEleve':      exigerCoach(moi); return ajouterEleve(d);
     case 'modifierEleve':     exigerCoach(moi); return modifierEleve(moi, d);
     case 'rejoindre':         return rejoindre(moi, d.seance_id);
-    case 'monNom':            return monNom(moi, d.nom);
+    case 'monNom':            return monNom(moi, d.nom, d.prenom);
     case 'monPoids':          return monPoids(moi, d.pdc);
     case 'retirerParticipant': exigerCoach(moi); return retirerParticipant(d.seance_id, d.email);
     case 'enregistrerBiblio': exigerCoach(moi); return enregistrerBiblio(d.cle, d.valeur);
@@ -160,10 +160,11 @@ function demanderCode(email, prenom) {
 
 function nomComplet(e) { return (String(e.prenom || '') + ' ' + String(e.nom || '')).trim(); }
 
-function monNom(moi, nom) {
+function monNom(moi, nom, prenom) {
   nom = txt(nom, 40); if (!nom) throw new Error('Indique ton nom.');
+  prenom = txt(prenom, 40);
   const lock = verrou();
-  try { const ex = lire('Eleves').find(function (r) { return r.email === moi.email; }); if (ex) { ex.nom = nom; majLigne('Eleves', ex._ligne, ex); } return { nom: nom }; }
+  try { const ex = lire('Eleves').find(function (r) { return r.email === moi.email; }); if (ex) { ex.nom = nom; if (prenom) ex.prenom = prenom; majLigne('Eleves', ex._ligne, ex); } return { nom: nom, prenom: prenom || (ex ? ex.prenom : '') }; }
   finally { lock.releaseLock(); }
 }
 

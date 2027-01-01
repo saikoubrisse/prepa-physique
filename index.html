@@ -581,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2026-12-29-329';
+const APP_V = '2027-01-01-330';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -4099,8 +4099,9 @@ function vEleve(email, key) {
 function openAccount() {
   FORM = null;
   const me = S.data.me, sh = $('#sheet');
-  sh.innerHTML = `<div class="in"><div style="font-size:20px;font-weight:900">${esc(me.prenom)}</div><div class="meta" style="color:var(--mute);margin-bottom:16px">${esc(me.email)} · ${me.role === 'coach' ? 'coach' : 'élève'}</div>
+  sh.innerHTML = `<div class="in"><div style="font-size:22px;font-weight:400">${esc(me.prenom)}${me.nom ? ' ' + esc(me.nom) : ''}</div><div class="meta" style="color:var(--mute);margin-bottom:16px">${esc(me.email)} · ${me.role === 'coach' ? 'coach' : 'élève'}</div>
     ${S.pending.length ? `<div class="hint" style="color:var(--gold)">${S.pending.length} série(s) pas encore envoyée(s). Reste connecté et ouvre l’appli avec du réseau.</div>` : ''}
+    <button class="btn ghost" data-act="myInfo">Mes infos</button>
     <button class="btn ghost" data-act="refreshNow">↻ Actualiser</button>
     ${DEMO ? '<button class="btn ghost" data-act="demoReset">Réinitialiser la démo</button>' : ''}
     <button class="btn danger" data-act="logout">Se déconnecter</button><button class="btn ghost" data-act="closeSheet">Fermer</button></div>`;
@@ -4127,6 +4128,16 @@ const ACT = {
     if (RD.run) return; try { unlockAudio(true); } catch (e) {} setTimeout(() => bellStart(), 60); },
   go: el => { location.hash = el.dataset.h; },
   account: openAccount, closeSheet,
+  myInfo: () => { const me = S.data.me;
+    openForm({ title: 'Mes infos', saveLabel: 'Enregistrer', vals: { prenom: me.prenom || '', nom: me.nom || '', pdc: pdcNum(me.pdc) ? String(me.pdc).replace('.', ',') : '' },
+      fields: [{ k: 'prenom', type: 'text', label: 'Prénom', ph: 'Prénom' }, { k: 'nom', type: 'text', label: 'Nom de famille', ph: 'Nom' }, { k: 'pdc', type: 'text', label: 'Poids de corps (kg)', ph: 'kg', decimal: true }],
+      onSave: async v => { const prenom = String(v.prenom || '').trim(), nom = String(v.nom || '').trim(), p = pdcNum(v.pdc);
+        if (!prenom) { toast('Indique ton prénom'); return false; } if (!nom) { toast('Indique ton nom'); return false; } if (p < 30 || p > 300) { toast('Indique ton poids en kg'); return false; }
+        try {
+          if (prenom !== me.prenom || nom !== me.nom) { const r = await api('monNom', { nom, prenom }); me.nom = nom; if (r && r.prenom === prenom) me.prenom = prenom; else if (prenom !== me.prenom) toast('Le prénom sera modifiable après la mise à jour du serveur', 4000); }
+          if (p !== pdcNum(me.pdc)) { const r = await api('monPoids', { pdc: p }); me.pdc = r.pdc; me.pdc_le = r.pdc_le; }
+        } catch (e) { toast(e.offline ? 'Pas de connexion' : e.message); return false; }
+        LS.set('data', S.data); toast('Enregistré'); refresh(); } }); },
   logout: async () => { if (S.pending.length && !(await ask('Des séries ne sont pas encore envoyées, elles seront perdues. Se déconnecter ?', 'Se déconnecter'))) return; S.pending = []; LS.set('pending', []); logout(false); },
   refreshNow: () => { closeSheet(); refresh().then(() => toast('À jour')); flush(); },
   demoReset: () => { localStorage.removeItem('ppdemo_db'); S.pending = []; LS.set('pending', []); closeSheet(); refresh(); toast('Démo réinitialisée'); },
@@ -4531,7 +4542,7 @@ const Demo = {
     const email = String(token || '').replace(/^demo:/, '');
     const e = db.eleves.find(x => x.email === email && x.actif === 'oui');
     if (!e) throw this.err('Session expirée, reconnecte-toi.', 'AUTH');
-    return { email, prenom: e.prenom, role: e.role === 'coach' ? 'coach' : 'eleve', pdc: e.pdc || '', pdc_le: e.pdc_le || '' };
+    return { email, prenom: e.prenom, nom: e.nom || '', role: e.role === 'coach' ? 'coach' : 'eleve', pdc: e.pdc || '', pdc_le: e.pdc_le || '' };
   },
   route({ action, data, token }) {
     const db = this.db();
@@ -4609,7 +4620,7 @@ const Demo = {
         this.save(db); return {};
       }
       case 'monPoids': { const ex = db.eleves.find(e => e.email === me.email), p = String(Math.round(num(data.pdc) * 10) / 10), le = moisCour(); if (ex) { ex.pdc = p; ex.pdc_le = le; } this.save(db); return { pdc: p, pdc_le: le }; }
-      case 'monNom': { const ex = db.eleves.find(e => e.email === me.email); if (ex) ex.nom = data.nom; this.save(db); return { nom: data.nom }; }
+      case 'monNom': { const ex = db.eleves.find(e => e.email === me.email); if (ex) { ex.nom = data.nom; if (data.prenom) ex.prenom = data.prenom; } this.save(db); return { nom: data.nom, prenom: data.prenom || (ex && ex.prenom) }; }
       case 'resultatsEleve': need(); return { results: db.resultats.filter(r => r.email === data.email) };
     }
     throw this.err('Action inconnue');

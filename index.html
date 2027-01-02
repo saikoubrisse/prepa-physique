@@ -581,7 +581,7 @@ body:has(#view .plus) #view{padding-bottom:calc(176px + var(--sb))}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwiuG2vkcqL0pAiVJo_hpndSnvN1o2T05GG43YuTkue2gmIMHV8IXZT8ADdEIIB9FRv/exec';
 
 const DEMO = !API_URL;
-const APP_V = '2027-01-02-334';
+const APP_V = '2027-01-02-335';
 let NEWV = null;
 async function checkUpdate() {
   if (DEMO || !/^https?:/.test(location.protocol)) return;
@@ -642,6 +642,8 @@ const fmtDate = (iso, long) => {
   return new Date(y, m - 1, d).toLocaleDateString('fr-FR', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
 };
 const e1rm = (p, r) => r <= 1 ? p : p * (1 + r / 30);
+/* 1RM estimé du lest (tractions, dips…) : lest max pour 1 répétition, calculé avec le poids de corps */
+const lest1RM = (l, n, p) => { l = num(l); n = num(n); p = num(p); if (!(l > 0)) return 0; return Math.round((p > 0 ? e1rm(p + l, n) - p : e1rm(l, n)) * 10) / 10; };
 function scoreOf(r, type) {
   type = type || r.type;
   if (type === 'charge') return (num(r.poids) > 0 && num(r.reps) > 0) ? e1rm(num(r.poids), num(r.reps)) : 0;
@@ -3620,8 +3622,8 @@ function vProgresDetail(results, key, base, canDelete, backLabel, who, pdc) {
     stats = `<div class="card"><div class="k">Meilleur temps</div><div class="v">${fmtTime(num(b.duree))}</div><div class="d">${fmtDate(b.date)}</div></div>
       <div class="card"><div class="k">Séances</div><div class="v">${days.length}</div></div>`;
   } else if (lest && pdc) {
-    const bl = g.rs.filter(r => num(r.poids) > 0).reduce((m, r) => num(r.poids) > num(m.poids) || (num(r.poids) === num(m.poids) && num(r.reps) > num(m.reps)) ? r : m);
-    stats = `<div class="card"><div class="k">Lest le plus lourd</div><div class="v">${fmtKg(num(bl.poids))} kg</div><div class="d">× ${num(bl.reps)} reps</div></div>` + pp(num(bl.poids) / pdc, fmtKg(pdc) + ' kg de corps');
+    const bl = g.rs.filter(r => num(r.poids) > 0).reduce((m, r) => lest1RM(r.poids, r.reps, pdc) > lest1RM(m.poids, m.reps, pdc) ? r : m), one = lest1RM(bl.poids, bl.reps, pdc);
+    stats = `<div class="card"><div class="k">1RM estimé du lest</div><div class="v">${fmtKg(one)} kg</div><div class="d">Lest ${fmtKg(num(bl.poids))} kg × ${num(bl.reps)}</div></div>` + pp(one / pdc, fmtKg(pdc) + ' kg de corps');
   } else {
     stats = `<div class="card"><div class="k">Max en 1 série</div><div class="v">${num(b.reps)} reps</div><div class="d">${num(b.poids) > 0 ? 'Lest ' + fmtKg(num(b.poids)) + ' kg' : fmtDate(b.date)}</div></div>
       <div class="card"><div class="k">Séances</div><div class="v">${days.length}</div></div>`;
@@ -3718,7 +3720,7 @@ function vClassement(key) {
   key = key || LS.get('clKey', '');
   const hasPdc = C.some(c => c.rows.some(r => num(r.pdc) > 0));
   // rapport au poids de corps : charge soulevée ÷ poids de corps (lest : poids de corps + lest)
-  const rat = (c, r) => { const p = num(r.pdc); if (!p) return 0; if (isFarm(c)) return num(r.poids) / p; if (c.type === 'charge') return num(r.score) / p; if (c.type === 'reps' && num(r.poids) > 0) return num(r.poids) / p; return 0; };
+  const rat = (c, r) => { const p = num(r.pdc); if (!p) return 0; if (isFarm(c)) return num(r.poids) / p; if (c.type === 'charge') return num(r.score) / p; if (c.type === 'reps' && num(r.poids) > 0) return lest1RM(r.poids, r.reps, p) / p; return 0; };
   const pdcV = key === '_pdc' && hasPdc;
   const gen = !pdcV && (key === '_gen' || key === '_pdc') && C.length > 1;
   const g = gen || pdcV ? null : C.find(c => c.key === key) || C[0];
@@ -3729,11 +3731,11 @@ function vClassement(key) {
     // score de chaque personne = moyenne de ses perfs en % du meilleur, exercice par exercice
     const P = {};
     const EX = [];
-    C.forEach(c => { const v = pdcV ? r => rat(c, r) : r => c.type === 'charge' && !isFarm(c) ? num(r.score) : num(r.poids), rows = c.rows.filter(r => v(r) > 0), best = Math.max(0, ...rows.map(v)); if (!best) return;
+    C.forEach(c => { const v = pdcV ? r => rat(c, r) : r => c.type === 'charge' && !isFarm(c) ? num(r.score) : c.type === 'reps' ? lest1RM(r.poids, r.reps, r.pdc) : num(r.poids), rows = c.rows.filter(r => v(r) > 0), best = Math.max(0, ...rows.map(v)); if (!best) return;
       const fv = x => pdcV ? x.toFixed(2).replace('.', ',') + ' × son poids' : fmtKg(x) + ' kg', top = rows.filter(r => Math.abs(v(r) - best) < 1e-9).map(r => r.prenom);
       EX.push({ nom: c.nom, n: rows.length, best: fv(best), top });
       rows.forEach(r => { const o = P[r.prenom] || (P[r.prenom] = { prenom: r.prenom, moi: r.moi, s: [], d: {} }); if (r.moi) o.moi = true; if (num(r.pdc) > 0) o.pdc = num(r.pdc); o.s.push(v(r) / best * 100);
-        const ch = c.type === 'charge' && !isFarm(c), fa = ch ? ', fait avec ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : num(r.poids) > 0 ? ', fait avec lest ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : ', fait sans lest × ' + num(r.reps), sub = pdcV ? (ch ? '1RM estimé ' + fmtKg(num(r.score)) + ' kg' + fa : isFarm(c) ? fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : 'Lest ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps)) : (ch ? '1RM estimé' + fa : isFarm(c) ? '× ' + num(r.reps) : 'Lest × ' + num(r.reps) + ' reps');
+        const ch = c.type === 'charge' && !isFarm(c), fa = ch ? ', fait avec ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : num(r.poids) > 0 ? ', fait avec lest ' + fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : ', fait sans lest × ' + num(r.reps), sub = pdcV ? (ch ? '1RM estimé ' + fmtKg(num(r.score)) + ' kg' + fa : isFarm(c) ? fmtKg(num(r.poids)) + ' kg × ' + num(r.reps) : '1RM estimé du lest ' + fmtKg(lest1RM(r.poids, r.reps, r.pdc)) + ' kg' + fa) : (ch ? '1RM estimé' + fa : isFarm(c) ? '× ' + num(r.reps) : '1RM estimé du lest' + fa);
         o.d[c.nom] = { val: fv(v(r)), sub, pct: v(r) / best * 100, rk: rows.filter(x => v(x) > v(r) + 1e-9).length + 1 }; }); });
     const nEx = C.length, need = 1;
     const L = Object.values(P).filter(o => o.s.length >= need).map(o => Object.assign(o, { m: o.s.reduce((a, b) => a + b, 0) / o.s.length })).sort((a, b) => b.m - a.m || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
@@ -3741,19 +3743,19 @@ function vClassement(key) {
     CLSUM = { L, rk, EX };
     return h + chips + `<div class="rkhead" style="visibility:hidden">0</div>` + (L.length ? L.map((o, i) => `<div class="rank rkc ${o.moi ? 'me' : ''}" data-act="clSum" data-i="${i}" style="cursor:pointer"><div class="pos">${rk[i]}</div><div class="who">${esc(o.prenom)}</div><small>${o.s.length} exo${o.s.length > 1 ? 's' : ''}</small><div class="rmv"><span style="visibility:hidden">0</span>${hasPdc ? '<small class="rpdc" style="visibility:hidden">0</small>' : ''}</div></div>`).join('') : `<div class="empty">Il faut des perfs sur au moins ${need} exercices.</div>`);
   }
-  const farm = isFarm(g), val = r => farm ? num(r.poids) * 1000 + num(r.reps) : g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.poids) * 1000 + num(r.reps);
+  const farm = isFarm(g), val = r => farm ? num(r.poids) * 1000 + num(r.reps) : g.type === 'charge' ? num(r.score) : g.type === 'temps' ? num(r.duree) : num(r.poids) > 0 ? lest1RM(r.poids, r.reps, r.pdc) * 1000 : num(r.reps);
   const lestG = g.type === 'reps' && g.rows.some(r => num(r.poids) > 0);
   const sorted = g.rows.filter(r => !lestG || num(r.poids) > 0).sort((a, b) => val(b) - val(a) || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
   const rk = sorted.map((r, i) => sorted.findIndex(o => Math.abs(val(o) - val(r)) < 1e-9) + 1);
   const rows = sorted.map((r, i0) => { const i = rk[i0] - 1;
     const lest = g.type === 'reps' && num(r.poids) > 0;
     const rr = hasPdc ? rat(g, r) : 0, rtag = hasPdc && (g.type === 'charge' || lestG || farm) ? `<small class="rpdc" style="${rr ? '' : 'visibility:hidden'}">${rr ? rr.toFixed(2).replace('.', ',') : '0'} ×</small>` : '';
-    const main = farm ? fmtKg(num(r.poids)) + ' kg' : g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : lest ? fmtKg(num(r.poids)) + ' kg' : num(r.reps) + ' reps';
-    const small = farm ? `× ${num(r.reps)}` : g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : lest ? `× ${num(r.reps)} reps` : g.type === 'reps' ? 'Sans lest' : '';
+    const main = farm ? fmtKg(num(r.poids)) + ' kg' : g.type === 'charge' ? fmtKg(r.score) + ' kg' : g.type === 'temps' ? fmtTime(num(r.duree)) : lest ? fmtKg(lest1RM(r.poids, r.reps, r.pdc)) + ' kg' : num(r.reps) + ' reps';
+    const small = farm ? `× ${num(r.reps)}` : g.type === 'charge' ? `${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : lest ? `lest ${fmtKg(num(r.poids))} kg × ${num(r.reps)}` : g.type === 'reps' ? 'Sans lest' : '';
     const em = isCoach() ? perfEmail(r) : '';
     return `<div class="rank rkc ${r.moi ? 'me' : ''}" ${em ? `data-act="perfEdit" data-e="${esc(em)}" data-k="${esc(g.key)}" style="cursor:pointer"` : ''}><div class="pos">${i + 1}</div><div class="who">${esc(r.prenom)}</div>${small ? `<small>${esc(small)}</small>` : ''}<div class="rmv">${esc(main)}${rtag}</div></div>`;
   }).join('');
-  const lab = (farm ? 'Charge la plus lourde' : g.type === 'charge' ? '1RM estimé' : lestG ? 'Lest le plus lourd' : '') + (hasPdc && (g.type === 'charge' || lestG || farm) ? ' · × son poids' : '');
+  const lab = (farm ? 'Charge la plus lourde' : g.type === 'charge' ? '1RM estimé' : lestG ? '1RM estimé du lest' : '') + (hasPdc && (g.type === 'charge' || lestG || farm) ? ' · × son poids' : '');
   return h + chips + (lab ? `<div class="rkhead">${lab}</div>` : '') + rows;
 }
 function sumSets(day, type) {
